@@ -76,11 +76,9 @@ struct ProfileScreen: View {
 //        }
         .task {
             await viewModel.loadIfNeeded()
-//            await ordersViewModel.loadIfNeeded()
         }
         .refreshable {
             await viewModel.refresh()
-//            await ordersViewModel.refresh()
         }
     }
 }

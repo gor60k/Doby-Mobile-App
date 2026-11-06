@@ -53,7 +53,7 @@ final class AppContainer {
 //        chatStorage = ChatStorage(actor: chatStorageActor)
         
         viewContextService = ViewContextService(
-            currentUserProvider: userStorage
+//            currentUserProvider: userStorage as! CurrentUserProviding
         )
         
         tokenManager = TokenManager(

@@ -39,17 +39,6 @@ struct ProfileQRBottomView: View {
         .padding(.horizontal)
         .padding(.bottom, 32)
         .background(.white)
-//        .background(.ultraThinMaterial)
-//        .overlay {
-//            UnevenRoundedRectangle(
-//                topLeadingRadius: 24,
-//                bottomLeadingRadius: 55,
-//                bottomTrailingRadius: 55,
-//                topTrailingRadius: 24,
-//                style: .continuous
-//            )
-//            .stroke(.white.opacity(0.25), lineWidth: 1)
-//        }
         .clipShape(
             UnevenRoundedRectangle(
                 topLeadingRadius: 24,

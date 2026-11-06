@@ -25,24 +25,24 @@ struct PrimaryEmptyView: View {
                     .fontWeight(.semibold)
                     .multilineTextAlignment(.center)
                 
-                if viewContextService.isCurrentUser {
-                    Text(description)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
-                }
+//                if viewContextService.isCurrentUser {
+//                    Text(description)
+//                        .font(.subheadline)
+//                        .foregroundColor(.secondary)
+//                        .multilineTextAlignment(.center)
+//                }
             }
             
-            if viewContextService.isCurrentUser {
-                PrimaryButton(
-                    title: buttonTitle,
-                    icon: buttonIcon,
-                    action: {
-                        action()
-                    },
-                    size: .medium
-                )
-            }
+//            if viewContextService.isCurrentUser {
+//                PrimaryButton(
+//                    title: buttonTitle,
+//                    icon: buttonIcon,
+//                    action: {
+//                        action()
+//                    },
+//                    size: .medium
+//                )
+//            }
             
             Spacer()
         }

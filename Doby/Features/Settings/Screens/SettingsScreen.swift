@@ -38,7 +38,7 @@ struct SettingsScreen: View {
         Form {
             PrimaryPhotoPicker(
                 viewModel: viewModel.photoPickerViewModel,
-                currentPhotoURL: viewModel.currentPhotoURL,
+                currentPhotoURL: viewModel.photoURL,
                 onImageReady: { data in
                     await viewModel.uploadPhoto(data)
                 },
@@ -82,22 +82,8 @@ struct SettingsScreen: View {
         .toolbar(.hidden, for: .tabBar)
         .settingsToolbar(onSave: { saveChanges() })
         .task {
-            await viewModel.load()
+//            await viewModel.load()
         }
     }
 }
-
-//#Preview {
-//    SettingsScreen(
-//        viewModel: .mock,
-//        settingsNavigation: SettingsNavigation(
-//            openSettingsAppearance: {},
-//            openSettingsPrivacy: {},
-//            openSettingsNotifications: {}
-//        )
-//    )
-//    .PreviewAppEnvironment()
-//    .environment(ProfileRouter())
-//    .environment(UserStorage())
-//}
 

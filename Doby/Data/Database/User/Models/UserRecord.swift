@@ -16,6 +16,6 @@ struct UserRecord: Codable, FetchableRecord, PersistableRecord {
     var lastName: String?
     var patronymic: String?
     var phone: String?
-    var cityId: Int
+    var cityId: Int?
     var bio: String?
 }

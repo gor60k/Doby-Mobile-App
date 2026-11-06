@@ -1,148 +1,118 @@
-import SwiftUI
 import Foundation
 import Observation
-import PhotosUI
 
+@MainActor
 @Observable
 final class SettingsViewModel: ViewModel {
-    // MARK: - Dependencies
+    // MARK: - Зависимости
     private let authRepository: AuthRepositoryProtocol
     private let userRepository: UserRepositoryProtocol
     private let userStorage: UserStorage
-    private let cityStorage: CityStorage
 
-    // MARK: - Private Properties
-    private let baseURL = APIConstants.getImageBaseURL()
-
-    // MARK: - Child ViewModels
     let photoPickerViewModel = PrimaryPhotoPickerViewModel()
 
-    // MARK: - User Data
-    var personalInfo = PersonalInfo()
-    var email: String = ""
-    var bio: String = ""
+    // MARK: - Состояние
+    private(set) var state: LoadState<SettingsFormData> = .idle
 
-    // MARK: - Photos
-    var photos: [Data] = []
-    var currentPhotoURL: URL?
+    /// Редактируемые поля — единственный источник правды, живут внутри .loaded
+    var form: SettingsFormData {
+        get {
+            if case .loaded(let data) = state { return data }
+            return SettingsFormData()
+        }
+        set {
+            guard case .loaded = state else { return }
+            state = .loaded(newValue)
+        }
+    }
 
-    // MARK: - Location
-    var selectedCityId: Int?
-    var cities: [City] = []
-    
-    // MARK: - Initialization
+    // Справочные данные, не являются полями пользователя
+    private(set) var cities: [City] = []
+    private(set) var photoURL: URL?
+    private var photosCount = 0
+
+    private let baseURL = APIConstants.getImageBaseURL()
+
+    // init без изменений
     init(
-        authRespository: AuthRepositoryProtocol,
+        authRepository: AuthRepositoryProtocol,
         userRepository: UserRepositoryProtocol,
-        userStorage: UserStorage,
-        cityStorage: CityStorage
+        userStorage: UserStorage
     ) {
-        self.authRepository = authRespository
+        self.authRepository = authRepository
         self.userRepository = userRepository
         self.userStorage = userStorage
-        self.cityStorage = cityStorage
     }
-    
-    // MARK: - User Actions
-    func load() async {
-        await perform {
-            async let userTask = userRepository.getMe()
-            async let citiesTask = userRepository.getCities()
 
-            _ = try await userTask
-            let cities = try await citiesTask
-            print(cities)
-            self.cities = cities
-            syncFromStorage()
-        }
+    // MARK: - Публичные методы
+    func loadIfNeeded() async {
+        guard case .idle = state else { return }
+        await load()
     }
-    
-    func fetchUser() async {
-        await perform {
-            _ = try await userRepository.getMe()
-            syncFromStorage()
-        }
+
+    func refresh() async {
+        await load(showsLoading: false)
     }
-    
-    func fetchCities() async {
-        await perform {
-            self.cities = try await userRepository.getCities()
-            print("ГОРОДА", self.cities)
-        }
-    }
-    
+
     func updateUser() async {
         await perform {
             let input = UpdateUserInput(
-                firstName: personalInfo.firstName.nilIfEmpty,
-                lastName: personalInfo.lastName.nilIfEmpty,
-                phone: personalInfo.phone.nilIfEmpty,
-                city: selectedCityId,
-                bio: bio.nilIfEmpty,
+                firstName: form.firstName.nilIfEmpty,
+                lastName: form.lastName.nilIfEmpty,
+                phone: form.phone.nilIfEmpty,
+                city: form.selectedCityId,
+                bio: form.bio.nilIfEmpty
             )
-            
             try await userRepository.updateMe(input)
-            syncFromStorage()
         }
     }
-    
+
     func uploadPhoto(_ data: Data) async {
         await perform {
             let input = PhotoInput(
                 image: data,
-                orderNumber: photos.count + 1,
-                isMain: photos.isEmpty
+                orderNumber: photosCount + 1,
+                isMain: photosCount == 0
             )
-            
             try await userRepository.uploadPhoto(input)
-            syncFromStorage()
+            if let user = userStorage.user { applyPhotos(from: user) }
         }
     }
-    
+
     func logout() async {
-        await perform {
-            try await authRepository.logout()
+        await perform { try await authRepository.logout() }
+    }
+
+    // MARK: - Загрузка
+    private func load(showsLoading: Bool = true) async {
+        let previous = state
+        if showsLoading { state = .loading }
+
+        do {
+            async let user = userRepository.getMe()
+            async let cities = userRepository.getCities()
+            let (loadedUser, loadedCities) = try await (user, cities)
+
+            self.cities = loadedCities
+            applyPhotos(from: loadedUser)
+            state = .loaded(SettingsFormData(user: loadedUser))
+        } catch is CancellationError {
+            state = previous
+        } catch {
+            if case .loaded = previous, !showsLoading { state = previous }
+            else { state = .error(error) }
         }
     }
-    
-    // MARK: - Private Helpers
-    private func syncFromStorage() {
-        guard let user = userStorage.user else { return }
 
-        currentPhotoURL = makeCurrentPhotoURL(from: user)
-        
-        personalInfo.firstName = user.firstName ?? ""
-        personalInfo.lastName = user.lastName ?? ""
-        personalInfo.phone = user.phone ?? ""
-        
-        email = user.username
-        bio = user.bio ?? ""
-        selectedCityId = user.city?.id
+    private func applyPhotos(from user: User) {
+        photoURL = makePhotoURL(from: user)
+        photosCount = user.photos?.count ?? 0
     }
 
-    private func makeCurrentPhotoURL(from user: User) -> URL? {
-        guard let photoPath = user.photos?.first(where: { $0.isMain })?.imageURL
+    private func makePhotoURL(from user: User) -> URL? {
+        guard let path = user.photos?.first(where: { $0.isMain })?.imageURL
                 ?? user.photos?.first?.imageURL,
-              !photoPath.isEmpty else {
-            return nil
-        }
-
-        return baseURL.appendingPathComponent(photoPath)
+              !path.isEmpty else { return nil }
+        return baseURL.appendingPathComponent(path)
     }
 }
-
-//extension SettingsViewModel {
-//    static var mock: SettingsViewModel {
-//        let authRepository = MockAuthRepository()
-//        let userRepository = MockUserRepository()
-//        let userStorage = UserStorage()
-//        let cityStorage = CityStorage()
-//        
-//        return SettingsViewModel(
-//            authRespository: authRepository,
-//            userRepository: userRepository,
-//            userStorage: userStorage,
-//            cityStorage: cityStorage
-//        )
-//    }
-//}

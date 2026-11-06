@@ -16,13 +16,21 @@ actor UserStorageActor {
         try await dbPool.write { db in
             if let city = snapshot.city { try city.save(db) }
             try snapshot.user.save(db)
-
-            try UserPhotoRecord
-                .filter(Column("user_uuid") == snapshot.user.uuid)
-                .deleteAll(db)
-            for photo in snapshot.photos { try photo.insert(db) }
-
+            try Self.replacePhotos(snapshot.photos, userUUID: snapshot.user.uuid, in: db)
             try PetRecord.replaceAll(snapshot.pets, ownerUuid: snapshot.user.uuid, in: db)
+        }
+    }
+    
+    func updateProfile(_ user: UserRecord, city: CityRecord?) async throws {
+        try await dbPool.write { db in
+            if let city { try city.save(db) }
+            try user.save(db)
+        }
+    }
+    
+    func updatePhotos(_ photos: [UserPhotoRecord], userUUID: String) async throws {
+        try await dbPool.write { db in
+            try Self.replacePhotos(photos, userUUID: userUUID, in: db)
         }
     }
 
@@ -40,5 +48,10 @@ actor UserStorageActor {
             .including(all: UserRecord.photos)
             .including(all: UserRecord.pets.including(all: PetRecord.photos))
             .asRequest(of: UserSnapshot.self)
+    }
+    
+    private static func replacePhotos(_ photos: [UserPhotoRecord], userUUID: String, in db: Database) throws {
+        try UserPhotoRecord.filter(Column("user_uuid") == userUUID).deleteAll(db)
+        for photo in photos { try photo.insert(db) }
     }
 }

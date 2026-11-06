@@ -1,6 +1,10 @@
 import Foundation
 import Observation
 
+enum UserStorageError: Error {
+    case noCurrentUser
+}
+
 @MainActor
 @Observable
 final class UserStorage {
@@ -17,7 +21,6 @@ final class UserStorage {
 
     // MARK: - Подписка
 
-    /// Вызывать после входа или при смене пользователя
     func start(userUUID: String) {
         guard self.userUUID != userUUID else { return }
         stop()
@@ -35,7 +38,6 @@ final class UserStorage {
         }
     }
 
-    /// Вызывать при логауте
     func stop() {
         observationTask?.cancel()
         observationTask = nil
@@ -43,39 +45,50 @@ final class UserStorage {
         user = nil
     }
 
-    // MARK: - CRUD
+    // MARK: - Полная синхронизация (GetMe, GetUser: сервер отдаёт всё)
 
-    /// Create / Update: полная синхронизация (пользователь, город, фото, питомцы)
     func save(_ user: User) async throws {
         let snapshot = UserRecordMapper.mapToRecord(from: user)
         try await actor.save(snapshot)
     }
 
-    /// Read: разовое чтение, например чужого профиля
+    // MARK: - Точечные обновления (экран настроек)
+
+    /// Обновить поля профиля и город. Фото и питомцы не затрагиваются.
+    func updateProfile(_ user: User) async throws {
+        let snapshot = UserRecordMapper.mapToRecord(from: user)
+        try await actor.updateProfile(snapshot.user, city: snapshot.city)
+    }
+
+    /// Заменить фото пользователя (после UploadUserPhoto или удаления фото)
+//    func updatePhotos(_ user: User) async throws {
+//        let snapshot = UserRecordMapper.mapToRecord(from: user)
+//        try await actor.updatePhotos(snapshot.photos, userUUID: snapshot.user.uuid)
+//    }
+    
+    func updatePhotos(_ photos: [Photo], userUUID: String) {
+        let records = photos.enumerated().map { index, photo in
+            UserPhotoRecordMapper.mapToRecord(from: photo, userUUID: "")
+        }
+    }
+
+    // MARK: - Чтение
+
+    /// Разовое чтение, например чужого профиля
     func user(uuid: String) async throws -> User? {
         try await actor.fetch(uuid: uuid).map(UserRecordMapper.mapToDomain(from:))
     }
 
-    /// Update: изменение полей текущего пользователя
-    func patch(mutate: (inout User) -> Void) async throws {
-        guard var user else { return }
-        mutate(&user)
-        try await save(user)
-    }
+    // MARK: - Удаление и очистка
 
-    /// Delete: удалить пользователя из кэша (питомцы и фото уйдут каскадом)
     func remove(uuid: String) async throws {
         try await actor.delete(uuid: uuid)
     }
 
-    /// Очистка при логауте или удалении аккаунта
+    /// Логаут или удаление аккаунта
     func clear() async throws {
-        guard let userUUID else { return }
-        try await actor.delete(uuid: userUUID)
+        let uuid = userUUID
         stop()
+        if let uuid { try await actor.delete(uuid: uuid) }
     }
-}
-
-extension UserStorage: CurrentUserProviding {
-    var currentUserUUID: String? { user?.uuid }
 }

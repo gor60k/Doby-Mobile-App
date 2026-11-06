@@ -45,14 +45,15 @@ final class UserRepository: UserRepositoryProtocol {
         let response = try await api.updateMe(request)
         let user = UserMapper.mapToDomain(from: response)
         
-        try await userStorage.patch { currentUser in
-            currentUser.firstName = user.firstName
-            currentUser.lastName = user.lastName
-            currentUser.patronymic = user.patronymic
-            currentUser.phone = user.phone
-            currentUser.city = user.city
-            currentUser.bio = user.bio
-        }
+        try await userStorage.updateProfile(user)
+//        try await userStorage.patch { currentUser in
+//            currentUser.firstName = user.firstName
+//            currentUser.lastName = user.lastName
+//            currentUser.patronymic = user.patronymic
+//            currentUser.phone = user.phone
+//            currentUser.city = user.city
+//            currentUser.bio = user.bio
+//        }
     }
     
     func getCities() async throws -> [City] {
@@ -72,8 +73,6 @@ final class UserRepository: UserRepositoryProtocol {
         let response = try await api.uploadPhoto(request)
         let photos = UserPhotoMapper.mapToDomain(from: response)
         
-        try await userStorage.patch { user in
-            user.photos = photos
-        }
+        try await userStorage.updatePhotos(photos, userUUID: "")
     }
 }

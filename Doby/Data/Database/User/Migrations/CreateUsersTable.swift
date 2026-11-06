@@ -10,7 +10,7 @@ extension MigrationsManager {
                 t.column("last_name", .text)
                 t.column("patronymic", .text)
                 t.column("phone", .text)
-                t.column("city_id", .integer).notNull()
+                t.column("city_id", .integer)
                 t.column("bio", .text)
             }
         }

@@ -40,16 +40,6 @@ struct ProfileQRImageView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity)
-//        .background(
-//            LinearGradient(
-//                colors: [
-//                    Color.white,
-//                    Color.white.opacity(0.96)
-//                ],
-//                startPoint: .top,
-//                endPoint: .bottom
-//            )
-//        )
         .background(.ultraThinMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
         .overlay(
