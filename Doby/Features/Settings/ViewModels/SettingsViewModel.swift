@@ -14,7 +14,6 @@ final class SettingsViewModel: ViewModel {
     // MARK: - Состояние
     private(set) var state: LoadState<SettingsFormData> = .idle
 
-    /// Редактируемые поля — единственный источник правды, живут внутри .loaded
     var form: SettingsFormData {
         get {
             if case .loaded(let data) = state { return data }
@@ -26,14 +25,12 @@ final class SettingsViewModel: ViewModel {
         }
     }
 
-    // Справочные данные, не являются полями пользователя
     private(set) var cities: [City] = []
     private(set) var photoURL: URL?
     private var photosCount = 0
 
     private let baseURL = APIConstants.getImageBaseURL()
 
-    // init без изменений
     init(
         authRepository: AuthRepositoryProtocol,
         userRepository: UserRepositoryProtocol,

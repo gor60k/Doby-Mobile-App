@@ -3,12 +3,13 @@ import SwiftUI
 struct ProfileAboutView: View {
     @Environment(PrimaryColorService.self) private var primaryColorService
     @Environment(ViewContextService.self) private var viewContextService
+    @Environment(\.userTarget) private var target
     
     let bio: String
     let action: () -> Void
     
     private var emptyViewTitle: String {
-        if viewContextService.isCurrentUser {
+        if target.isCurrentUser {
             return "Расскажите о себе"
         } else {
             return "Пользователь не заполнил описание"
@@ -34,12 +35,4 @@ struct ProfileAboutView: View {
             }
         }
     }
-}
-
-#Preview {
-    ProfileAboutView(
-        bio: "",
-        action: {}
-    )
-    .environment(PrimaryColorService())
 }

@@ -3,9 +3,7 @@ import PhotosUI
 
 struct SettingsScreen: View {
     @Environment(ProfileRouter.self) private var router
-    @Environment(UserStorage.self) private var userStorage
     @Environment(\.appContainer) private var appContainer
-    @Environment(\.dismiss) private var dismiss
     
     @State private var viewModel: SettingsViewModel
     
@@ -26,6 +24,16 @@ struct SettingsScreen: View {
         }
     }
     
+    private var actions: SettingsContentActions {
+        .init(
+            uploadPhoto: viewModel.uploadPhoto(_:),
+            openAppearance: settingsNavigation.openSettingsAppearance,
+            openPrivacy: settingsNavigation.openSettingsPrivacy,
+            openNotifications: settingsNavigation.openSettingsNotifications,
+            logout: logout
+        )
+    }
+    
     init(
         viewModel: SettingsViewModel,
         settingsNavigation: SettingsNavigation,
@@ -35,45 +43,28 @@ struct SettingsScreen: View {
     }
     
     var body: some View {
-        Form {
-            PrimaryPhotoPicker(
-                viewModel: viewModel.photoPickerViewModel,
-                currentPhotoURL: viewModel.photoURL,
-                onImageReady: { data in
-                    await viewModel.uploadPhoto(data)
-                },
-                
-                placeholderIcon: "person.fill",
-                title: "Ваш профиль",
-                subtitle: "Управляйте своими данными и настройками приложения"
-            )
-            
-            SettingsPersonalInfoView(
-                name: $viewModel.personalInfo.firstName,
-                surname: $viewModel.personalInfo.lastName,
-                phone: $viewModel.personalInfo.phone,
-                selectedCityId: $viewModel.selectedCityId,
-                cities: viewModel.cities,
-            )
-            
-            SettingsBIOView(bio: $viewModel.bio)
-            
-            SettingsAccountInfoView(
-                email: $viewModel.email
-            )
-            
-            SettingsAppView(
-                appearanceAction: { settingsNavigation.openSettingsAppearance() },
-                privacyAction: { settingsNavigation.openSettingsPrivacy() },
-                notificationsAction: { settingsNavigation.openSettingsNotifications() }
-            )
-            
-            Section("Аккаунт") {
-                Button("Выйти") {
-                    logout()
-                }
-                .foregroundColor(.red)
-                .frame(maxWidth: .infinity, alignment: .center)
+        Group {
+            switch viewModel.state {
+            case .idle:
+                Text("Не загружен экран")
+                    .frame(maxWidth: .infinity)
+                    .padding()
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 40)
+            case .loaded:
+                SettingsContentView(
+                    form: $viewModel.form,
+                    cities: viewModel.cities,
+                    photoURL: viewModel.photoURL,
+                    photoPickerViewModel: viewModel.photoPickerViewModel,
+                    actions: actions
+                )
+            case .error(let error):
+                Text(error.localizedDescription)
+                    .frame(maxWidth: .infinity)
+                    .padding()
             }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -82,7 +73,7 @@ struct SettingsScreen: View {
         .toolbar(.hidden, for: .tabBar)
         .settingsToolbar(onSave: { saveChanges() })
         .task {
-//            await viewModel.load()
+            await viewModel.loadIfNeeded()
         }
     }
 }

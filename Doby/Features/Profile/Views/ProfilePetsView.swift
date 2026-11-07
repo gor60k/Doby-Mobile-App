@@ -3,6 +3,7 @@ import SwiftUI
 struct ProfilePetsView: View {
     @Environment(PrimaryColorService.self) private var primaryColorService
     @Environment(ViewContextService.self) private var viewContextService
+    @Environment(\.userTarget) private var target
     
     @State var currentPage: Int = 0
     
@@ -13,7 +14,7 @@ struct ProfilePetsView: View {
     let openPetProfile: (Int) -> Void
     
     private var emptyViewTitle: String {
-        if viewContextService.isCurrentUser {
+        if target.isCurrentUser {
             return "Вы пока не добавили ни одного питомца"
         } else {
             return "Пользователь пока не добавил ни одного питомца"
@@ -59,7 +60,7 @@ struct ProfilePetsView: View {
                     }
                 }
                 .overlay(alignment: .topTrailing) {
-                    if viewContextService.isCurrentUser {
+                    if target.isCurrentUser {
                         UtilityButton(
                             action: { openPetAdding() },
                             icon: "plus"
