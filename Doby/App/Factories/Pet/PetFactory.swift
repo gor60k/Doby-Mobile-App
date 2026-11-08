@@ -1,10 +1,9 @@
 extension AppContainer {
     // MARK: - PetView
-    func makePetViewModel(ownerUUID: String) -> PetViewModel {
+    func makePetViewModel() -> PetViewModel {
         PetViewModel(
             repository: petRepository,
-            storage: petStorage,
-            ownerUUID: ownerUUID
+            storage: petStorage
         )
     }
     

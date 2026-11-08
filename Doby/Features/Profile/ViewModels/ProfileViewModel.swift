@@ -12,7 +12,7 @@ final class ProfileViewModel: ViewModel {
     let target: ProfileTarget
     private(set) var state: LoadState<ProfileContent> = .idle
 
-    var isCurrentUser: Bool { target == .currentUser }
+//    var isCurrentUser: Bool { target == .currentUser }
     
     var content: ProfileContent? {
         if case .loaded(let content) = state { return content }
@@ -48,7 +48,7 @@ final class ProfileViewModel: ViewModel {
 
         do {
             let user = try await fetchUser()
-            let pets = try await petRepository.fetchPets(from: user.uuid)
+            let pets = try await petRepository.fetchPets()
             state = .loaded(ProfileContent(user: user, pets: pets))
         } catch is CancellationError {
             state = previous

@@ -39,7 +39,7 @@ final class AuthRepository: AuthRepositoryProtocol {
         session.setRegistered(true)
         
         try await storage.save(user)
-        await startStorages(for: user.uuid)
+        startStorages(for: user.uuid)
     }
     
     func login(input: LoginInput) async throws {
@@ -56,17 +56,16 @@ final class AuthRepository: AuthRepositoryProtocol {
         
         print(user)
         
-        session.setAuthenticated(true)
-        session.setRegistered(true)
+        session.start(userUUID: user.uuid)
         
         try await storage.save(user)
-        await startStorages(for: user.uuid)
+        startStorages(for: user.uuid)
     }
     
     func logout() async throws {
         try await api.logout()
         deleteTokens()
-        session.setAuthenticated(false)
+        session.clear()
     }
     
     func refresh(input: RefreshInput) async throws {

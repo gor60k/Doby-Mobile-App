@@ -6,6 +6,9 @@ import Observation
 final class SessionService {
     private let authStorageKey = "isAuthenticated" 
     private let regStorageKey = "isRegistered"
+    private let currentUserUUIDKey = "isCurrentUserUUID"
+    
+    private(set) var currentUserUUID: String?
     
     var isRegistered: Bool {
         didSet { persist() }
@@ -16,8 +19,23 @@ final class SessionService {
     }
     
     init() {
-        self.isRegistered = UserDefaults.standard.bool(forKey: regStorageKey)
-        self.isAuthenticated = UserDefaults.standard.bool(forKey: authStorageKey)
+        let defualts = UserDefaults.standard
+        self.isRegistered = defualts.bool(forKey: regStorageKey)
+        self.isAuthenticated = defualts.bool(forKey: authStorageKey)
+        self.currentUserUUID = defualts.string(forKey: currentUserUUIDKey)
+    }
+    
+    func start(userUUID: String) {
+        let userUUID = userUUID
+        UserDefaults.standard.set(userUUID, forKey: currentUserUUIDKey)
+        isRegistered = true
+        isAuthenticated = true
+    }
+    
+    func clear() {
+        currentUserUUID = nil
+        UserDefaults.standard.removeObject(forKey: currentUserUUIDKey)
+        isAuthenticated = false
     }
     
     func setAuthenticated(_ value: Bool) {
@@ -31,7 +49,8 @@ final class SessionService {
     }
     
     private func persist() {
-        UserDefaults.standard.set(isRegistered, forKey: regStorageKey)
-        UserDefaults.standard.set(isAuthenticated, forKey: authStorageKey)
+        let defaults = UserDefaults.standard
+        defaults.set(isRegistered, forKey: regStorageKey)
+        defaults.set(isAuthenticated, forKey: authStorageKey)
     }
 }

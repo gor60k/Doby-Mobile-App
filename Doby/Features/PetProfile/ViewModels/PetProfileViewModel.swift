@@ -42,7 +42,7 @@ final class PetProfileViewModel: ViewModel {
         }
         
         do {
-            let pet = try await repository.fetchPet(with: petId, from: ownerUUID)
+            let pet = try await repository.fetchPet(with: petId)
             state = .loaded(pet)
         } catch {
             state = .failed(error.localizedDescription)

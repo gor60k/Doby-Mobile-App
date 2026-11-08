@@ -52,7 +52,7 @@ final class PetSettingsViewModel: ViewModel {
     /// Загружает питомца и инициализирует форму
     func loadPet() async {
         await perform {
-            let pet = try await petRepository.fetchPet(with: petId, from: ownerUUID)
+            let pet = try await petRepository.fetchPet(with: petId)
             self.pet = pet
             self.form = PetSettingsForm(from: pet)
             self.currentPhotoURL = self.makeCurrentPhotoURL(from: pet)

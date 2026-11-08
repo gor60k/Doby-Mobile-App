@@ -25,7 +25,7 @@ final class MockPetRepository: PetRepositoryProtocol {
             )
     }
     
-    func fetchPets(from ownerUUID: String) async throws -> [Pet] { return
+    func fetchPets() async throws -> [Pet] { return
         [
             Pet(
                 id: 0,
@@ -48,7 +48,7 @@ final class MockPetRepository: PetRepositoryProtocol {
         ]
     }
     
-    func fetchPet(with petId: Int, from ownerUUID: String) async throws -> Pet {
+    func fetchPet(with petId: Int) async throws -> Pet {
         return Pet(
                 id: 0,
                 petType: .dog,

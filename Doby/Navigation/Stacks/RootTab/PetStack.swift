@@ -5,8 +5,6 @@ struct PetStack: View {
     @Environment(UserStorage.self) private var userStorage
     @Environment(PetStorage.self) private var petStorage
     
-    private var ownerUUID: String { userStorage.user?.uuid ?? "" }
-    
     @State private var petRouter = PetRouter()
     
     private func openPetProfile() {
@@ -36,8 +34,7 @@ struct PetStack: View {
 extension PetStack {
     func createPetScreen() -> PetScreen {
         PetScreen(
-            viewModel: appContainer.makePetViewModel(ownerUUID: ownerUUID),
-            ownerUUID: userStorage.user?.uuid ?? "",
+            viewModel: appContainer.makePetViewModel(),
             openPetAdding: { petRouter.push(.petAdding) },
             openPetProfile: { id in
                 petRouter.push(.profile(id: id)) }
@@ -58,10 +55,10 @@ extension PetStack {
         PetSettingsScreen(
             viewModel: appContainer.makePetSettingsViewModel(
                 petId: petId,
-                ownerUUID: ownerUUID
+                ownerUUID: ""
             ),
             petId: petId,
-            ownerUUID: ownerUUID,
+            ownerUUID: "",
             openPetProfile: openPetProfile
         )
     }

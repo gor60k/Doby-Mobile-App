@@ -49,9 +49,9 @@ struct ProfileScreen: View {
         .navigationTitle("Профиль")
         .navigationBarTitleDisplayMode(.inline)
         .scrollIndicators(.hidden)
-        .toolbar(viewModel.isCurrentUser ? .visible : .hidden, for: .tabBar)
+        .toolbar(viewModel.target.isCurrentUser ? .visible : .hidden, for: .tabBar)
         .profileToolbar(
-            isCurrentUser: viewModel.isCurrentUser,
+            isCurrentUser: viewModel.target.isCurrentUser,
             onEditTap: { profileNavigation.openSettings() },
             onQRScanTap: { showQRSheet = true }
         )

@@ -81,7 +81,8 @@ final class AppContainer {
         
         petRepository = PetRepository(
             api: PetAPI(apiClient: apiClient),
-            storage: petStorage
+            storage: petStorage,
+            session: sessionService
         )
         
 //        chatRepository = ChatRepository(
