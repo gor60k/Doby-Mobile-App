@@ -1,19 +1,6 @@
-import SwiftUI
 import Foundation
-import Observation
-
-enum PetError: LocalizedError {
-    case notAuthorized
-    
-    var errorDescription: String? {
-        switch self {
-        case .notAuthorized: "Требуется авторизация"
-        }
-    }
-}
 
 @MainActor
-@Observable
 final class PetRepository: PetRepositoryProtocol {
     private var api: PetAPIProtocol
     private var storage: PetStorage

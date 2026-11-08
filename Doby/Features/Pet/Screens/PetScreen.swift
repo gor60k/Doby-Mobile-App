@@ -62,7 +62,7 @@ struct PetScreen: View {
             await viewModel.loadIfNeeded()
         }
         .refreshable {
-            await viewModel.loadIfNeeded()
+            await viewModel.refresh()
         }
     }
 }

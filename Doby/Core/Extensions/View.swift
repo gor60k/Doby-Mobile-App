@@ -1,7 +1,6 @@
 import SwiftUI
 
 extension View {
-    
     @MainActor
     func PreviewAppEnvironment() -> some View {
         appEnvironment(
@@ -23,7 +22,6 @@ extension View {
             .environment(container.petStorage)
             .environment(container.userStorage)
             .environment(container.cityStorage)
-//            .environment(container.chatStorage)
         
             .environment(container.sessionService)
             .environment(container.viewContextService)
@@ -83,5 +81,25 @@ struct LoadingPlaceholder: ViewModifier {
 extension View {
     func loadingPlaceholder(isLoading: Bool) -> some View {
         modifier(LoadingPlaceholder(isLoading: isLoading))
+    }
+}
+
+extension View {
+    func errorAlert(_ error: Binding<Error?>) -> some View {
+        alert(
+            "Ошибка",
+            isPresented: Binding(
+                get: { error.wrappedValue != nil },
+                set: { if !$0 { error.wrappedValue = nil } }
+            ),
+            presenting: error.wrappedValue
+        ) { _ in
+            Button("ОК", role: .cancel) {}
+        } message: { error in
+            let local = error as? LocalizedError
+            Text([local?.errorDescription, local?.recoverySuggestion]
+                .compactMap { $0 }
+                .joined(separator: "\n"))
+        }
     }
 }

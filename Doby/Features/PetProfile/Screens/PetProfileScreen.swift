@@ -62,14 +62,3 @@ struct PetProfileScreen: View {
         .petProfileToolbar(onEdit: { openSettings(petId) })
     }
 }
-
-//#Preview {
-//    NavigationStack {
-//        PetProfileScreen(
-//            viewModel: .mock,
-//            petId: 1,
-//            openSettings: {_ in }
-//        )
-//    }
-//    .PreviewAppEnvironment()
-//}
