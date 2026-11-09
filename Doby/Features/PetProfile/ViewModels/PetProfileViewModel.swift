@@ -1,51 +1,51 @@
-import SwiftUI
+import Foundation
 import Observation
 
-enum PetProfileState {
-    case loading
-    case loaded(Pet)
-    case failed(String)
-}
-
+@MainActor
 @Observable
 final class PetProfileViewModel: ViewModel {
-    private let repository: PetRepositoryProtocol
-    private let petStorage: PetStorage
-    private let userStorage: UserStorage
-    
-    var currentPage = 0
-    
-    private(set) var state: PetProfileState = .loading
-    
-    var user: User? { userStorage.user }
-    
-    private let petId: Int
-    
-    private(set) var infoItems: [PetProfileInfoItem] = []
-    
-    init(
-        repository: PetRepositoryProtocol,
-        userStorage: UserStorage,
-        petStorage: PetStorage,
-        petId: Int
-    ) {
-        self.repository = repository
-        self.userStorage = userStorage
-        self.petStorage = petStorage
+    // MARK: - Зависимости
+    private let petRepository: PetRepositoryProtocol
+
+    // MARK: - Состояние
+    let petId: Int
+    private(set) var state: LoadState<Pet> = .idle
+
+    var pet: Pet? {
+        if case .loaded(let pet) = state { return pet }
+        return nil
+    }
+
+    var infoItems: [PetProfileInfoItem] { [] }
+
+    // MARK: - Init
+    init(petRepository: PetRepositoryProtocol, petId: Int) {
+        self.petRepository = petRepository
         self.petId = petId
     }
-    
-    func fetchPet() async {
-        guard let ownerUUID = user?.uuid else {
-            state = .failed("User not found")
-            return
-        }
-        
+
+    // MARK: - Публичные методы
+    func loadIfNeeded() async {
+        guard case .idle = state else { return }
+        await load()
+    }
+
+    func refresh() async {
+        await load(showsLoading: false)
+    }
+
+    // MARK: - Загрузка
+    private func load(showsLoading: Bool = true) async {
+        let previous = state
+        if showsLoading { state = .loading }
+
         do {
-            let pet = try await repository.fetchPet(with: petId)
-            state = .loaded(pet)
+            state = .loaded(try await petRepository.fetchPet(with: petId))
+        } catch is CancellationError {
+            state = previous
         } catch {
-            state = .failed(error.localizedDescription)
+            if case .loaded = previous, !showsLoading { state = previous }
+            else { state = .error(error) }
         }
     }
 }

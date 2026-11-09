@@ -2,7 +2,7 @@ import SwiftUI
 
 struct PrimaryEmptyView: View {
     @Environment(PrimaryColorService.self) private var primaryColorService
-    @Environment(ViewContextService.self) private var viewContextService
+    @Environment(\.userTarget) private var target
     
     let icon: String
     let title: String
@@ -25,24 +25,24 @@ struct PrimaryEmptyView: View {
                     .fontWeight(.semibold)
                     .multilineTextAlignment(.center)
                 
-//                if viewContextService.isCurrentUser {
-//                    Text(description)
-//                        .font(.subheadline)
-//                        .foregroundColor(.secondary)
-//                        .multilineTextAlignment(.center)
-//                }
+                if target.isCurrentUser {
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                }
             }
             
-//            if viewContextService.isCurrentUser {
-//                PrimaryButton(
-//                    title: buttonTitle,
-//                    icon: buttonIcon,
-//                    action: {
-//                        action()
-//                    },
-//                    size: .medium
-//                )
-//            }
+            if target.isCurrentUser {
+                PrimaryButton(
+                    title: buttonTitle,
+                    icon: buttonIcon,
+                    action: {
+                        action()
+                    },
+                    size: .medium
+                )
+            }
             
             Spacer()
         }

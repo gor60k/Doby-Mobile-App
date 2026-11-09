@@ -11,8 +11,6 @@ final class ProfileViewModel: ViewModel {
     // MARK: - Состояние
     let target: ProfileTarget
     private(set) var state: LoadState<ProfileContent> = .idle
-
-//    var isCurrentUser: Bool { target == .currentUser }
     
     var content: ProfileContent? {
         if case .loaded(let content) = state { return content }

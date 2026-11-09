@@ -65,11 +65,4 @@ struct ProfileContentView: View {
             }
         }
     }
-
-    /// Единые отступы для всех секций
-    private func section<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            .padding(.horizontal)
-            .padding(.bottom, 10)
-    }
 }

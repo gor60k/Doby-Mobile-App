@@ -1,11 +1,13 @@
 import SwiftUI
 
 struct PetProfileContentView: View {
+    
     let pet: Pet
-    @Binding var currentPage: Int
     let infoItems: [PetProfileInfoItem]
-    @Binding var selection: PetProfileScreen.PetDetailsTab
-    let options: [PetProfileScreen.PetDetailsTab]
+
+    // Локальное UI-состояние
+    @State private var currentPage = 0
+    @State private var selection: PetDetailsTab = .about
     
     var body: some View {
         VStack(spacing: 0) {
@@ -21,49 +23,49 @@ struct PetProfileContentView: View {
                 gender: pet.gender
             )
             
-            PrimaryCollapsibleSection(title: "Подробнее") {
-                VStack(spacing: 10) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(infoItems.enumerated()), id: \.offset) { _, item in
-                            PetProfileInfoCardView(item: item)
+            section {
+                PrimaryCollapsibleSection(title: "Подробнее") {
+                    VStack(spacing: 10) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(infoItems.enumerated()), id: \.offset) { _, item in
+                                PetProfileInfoCardView(item: item)
+                            }
                         }
+                        
+                        PetProfileDetailsView(
+                            selection: $selection,
+                            aboutValue: .about,
+                            feedbackValue: .feedback,
+                            options: PetDetailsTab.allCases,
+                            title: \.title,
+                            description: pet.additionalInfo,
+                            buttonAction: {}
+                        )
                     }
-                    
-                    PetProfileDetailsView(
-                        selection: $selection,
-                        aboutValue: .about,
-                        feedbackValue: .feedback,
-                        options: options,
-                        title: { $0.rawValue },
-                        description: pet.additionalInfo,
-                        buttonAction: {}
+                }
+            }
+            
+            section {
+                PrimaryCollapsibleSection(title: "Мои особенности") {
+                    PetProfileTagsView(tags: pet.specificTags)
+                }
+            }
+            
+            section {
+                PrimaryCollapsibleSection(title: "Что я ем") {
+                    PetProfileDietView(
+                        dietType: pet.dietType,
+                        dietPatterns: pet.dietPatterns,
+                        dietAdditionalInfo: pet.dietAdditionalInfo
                     )
                 }
             }
-            .padding(.horizontal)
-            .padding(.bottom, 10)
             
-            PrimaryCollapsibleSection(title: "Мои особенности") {
-                PetProfileTagsView(tags: pet.specificTags)
+            section {
+                PrimaryCollapsibleSection(title: "Важные предупреждения!") {
+                    PetProfileTagsView(tags: pet.warningTags)
+                }
             }
-            .padding(.horizontal)
-            .padding(.bottom, 10)
-            
-            PrimaryCollapsibleSection(title: "Что я ем") {
-                PetProfileDietView(
-                    dietType: pet.dietType,
-                    dietPatterns: pet.dietPatterns,
-                    dietAdditionalInfo: pet.dietAdditionalInfo
-                )
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 10)
-            
-            PrimaryCollapsibleSection(title: "Важные предупреждения!") {
-                PetProfileTagsView(tags: pet.warningTags)
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 10)
         }
     }
 }

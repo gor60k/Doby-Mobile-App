@@ -52,7 +52,6 @@ extension OrdersStack {
     func createPetProfileScreen(petId: Int) -> PetProfileScreen {
         PetProfileScreen(
             viewModel: appContainer.makePetProfileViewModel(petId: petId),
-            petId: petId,
             openSettings: { id in }
         )
     }

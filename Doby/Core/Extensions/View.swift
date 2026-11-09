@@ -103,3 +103,11 @@ extension View {
         }
     }
 }
+
+extension View {
+    func section<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(.horizontal)
+            .padding(.bottom, 10)
+    }
+}

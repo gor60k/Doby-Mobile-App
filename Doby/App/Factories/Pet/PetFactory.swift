@@ -1,10 +1,7 @@
 extension AppContainer {
     // MARK: - PetView
     func makePetViewModel() -> PetViewModel {
-        PetViewModel(
-            repository: petRepository,
-            storage: petStorage
-        )
+        PetViewModel(repository: petRepository)
     }
     
     // MARK: - PetAdding
@@ -15,9 +12,7 @@ extension AppContainer {
     // MARK: - PetProfile
     func makePetProfileViewModel(petId: Int) -> PetProfileViewModel {
         PetProfileViewModel(
-            repository: petRepository,
-            userStorage: userStorage,
-            petStorage: petStorage,
+            petRepository: petRepository,
             petId: petId
         )
     }

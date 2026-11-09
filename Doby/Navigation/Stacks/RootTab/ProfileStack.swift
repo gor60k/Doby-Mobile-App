@@ -106,8 +106,6 @@ extension ProfileStack {
     func createPetProfileScreen(petId: Int) -> PetProfileScreen {
         PetProfileScreen(
             viewModel: appContainer.makePetProfileViewModel(petId: petId),
-            
-            petId: petId,
             openSettings: { id in
                 profileRouter.push(.petSettings(id: id))
             }
