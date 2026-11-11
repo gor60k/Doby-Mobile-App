@@ -7,18 +7,15 @@ final class AppContainer {
     let dbPool: DatabasePool
     let userStorageActor: UserStorageActor
     let petStorageActor: PetStorageActor
-//    let chatStorageActor: ChatStorageActor
     
     // MARK: - Хранилища
     let userStorage: UserStorage
     let petStorage: PetStorage
     let cityStorage = CityStorage()
-//    let chatStorage: ChatStorage
     
     // MARK: - Сервисы инфраструктуры
     let keychainService = KeychainService()
     let sessionService = SessionService()
-    let viewContextService: ViewContextService
     let tokenManager: TokenManager
     
     // MARK: - API
@@ -29,7 +26,6 @@ final class AppContainer {
     let authRepository: AuthRepositoryProtocol
     let userRepository: UserRepositoryProtocol
     let petRepository: PetRepositoryProtocol
-//    let chatRepository: ChatRepositoryProtocol
     
     init() throws {
         authApiClient = AppContainer.makePlainClient()
@@ -48,13 +44,6 @@ final class AppContainer {
         
         petStorageActor = PetStorageActor(dbPool: dbPool)
         petStorage = PetStorage(actor: petStorageActor)
-        
-//        chatStorageActor = ChatStorageActor(dbPool: dbPool)
-//        chatStorage = ChatStorage(actor: chatStorageActor)
-        
-        viewContextService = ViewContextService(
-//            currentUserProvider: userStorage as! CurrentUserProviding
-        )
         
         tokenManager = TokenManager(
             authAPI: AuthAPI(apiClient: authApiClient),
@@ -84,11 +73,6 @@ final class AppContainer {
             storage: petStorage,
             session: sessionService
         )
-        
-//        chatRepository = ChatRepository(
-//            api: ChatAPI(apiClient: apiClient),
-//            storage: chatStorage
-//        )
     }
 }
 

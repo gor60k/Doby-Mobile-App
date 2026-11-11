@@ -22,8 +22,7 @@ struct dobyApp: App {
                 .appEnvironment(
                     container: appContainer,
                     themeService: themeService,
-                    primaryColorService: primaryColorService,
-//                    viewContextService: appContainer.viewContextService
+                    primaryColorService: primaryColorService
                 )
         }
     }

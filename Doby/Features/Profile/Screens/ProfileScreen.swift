@@ -23,6 +23,45 @@ struct ProfileScreen: View {
     }
 
     var body: some View {
+        content
+            .navigationTitle("Профиль")
+            .navigationBarTitleDisplayMode(.inline)
+            .scrollIndicators(.hidden)
+            .toolbar(viewModel.target.isCurrentUser ? .visible : .hidden, for: .tabBar)
+            .profileToolbar(
+                isCurrentUser: viewModel.target.isCurrentUser,
+                onEditTap: { profileNavigation.openSettings() },
+                onQRScanTap: { showQRSheet = true }
+            )
+            .fullScreenCover(isPresented: $showQRSheet) {
+                if let user = viewModel.user {
+                    ProfileQRScreen(
+                        showQRSheet: $showQRSheet,
+                        userUUID: user.uuid,
+                        userImageURL: user.photos?.first?.imageURL,
+                        onScanCompleted: { showQRSheet = false }
+                    )
+                }
+            }
+            .fullScreenCover(isPresented: $showPhotoGallery) {
+                if let user = viewModel.user {
+                    PrimaryGallary(
+                        fullName: user.username,
+                        photos: user.photos ?? [],
+                        hidePhotoGallary: { showPhotoGallery = false }
+                    )
+                }
+            }
+            .task {
+                await viewModel.loadIfNeeded()
+            }
+            .refreshable {
+                await viewModel.refresh()
+            }
+    }
+    
+    @ViewBuilder
+    private var content: some View {
         ScrollView {
             switch viewModel.state {
             case .idle:
@@ -45,40 +84,6 @@ struct ProfileScreen: View {
                     .frame(maxWidth: .infinity)
                     .padding()
             }
-        }
-        .navigationTitle("Профиль")
-        .navigationBarTitleDisplayMode(.inline)
-        .scrollIndicators(.hidden)
-        .toolbar(viewModel.target.isCurrentUser ? .visible : .hidden, for: .tabBar)
-        .profileToolbar(
-            isCurrentUser: viewModel.target.isCurrentUser,
-            onEditTap: { profileNavigation.openSettings() },
-            onQRScanTap: { showQRSheet = true }
-        )
-//        .fullScreenCover(isPresented: $showQRSheet) {
-//            if let user = viewModel.user {
-//                ProfileQRScreen(
-//                    showQRSheet: $showQRSheet,
-//                    userUUID: user.uuid,
-//                    userImageURL: user.photos?.first ?? [],
-//                    onScanCompleted: { showQRSheet = false }
-//                )
-//            }
-//        }
-//        .fullScreenCover(isPresented: $showPhotoGallery) {
-//            if let user = viewModel.user {
-//                PrimaryGallary(
-//                    fullName: user.username,
-//                    photos: user.photos,
-//                    hidePhotoGallary: { showPhotoGallery = false }
-//                )
-//            }
-//        }
-        .task {
-            await viewModel.loadIfNeeded()
-        }
-        .refreshable {
-            await viewModel.refresh()
         }
     }
 }

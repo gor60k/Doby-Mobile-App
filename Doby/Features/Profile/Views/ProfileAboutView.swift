@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ProfileAboutView: View {
     @Environment(PrimaryColorService.self) private var primaryColorService
-    @Environment(ViewContextService.self) private var viewContextService
     @Environment(\.userTarget) private var target
     
     let bio: String

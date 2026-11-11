@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct ProfileToolbarModifier: ViewModifier {
-    @Environment(ViewContextService.self) private var viewContextService
-    
     let isCurrentUser: Bool
     let onEditTap: () -> Void
     let onQRScanTap: () -> Void

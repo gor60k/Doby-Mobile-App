@@ -24,7 +24,6 @@ extension View {
             .environment(container.cityStorage)
         
             .environment(container.sessionService)
-            .environment(container.viewContextService)
         
             .environment(themeService)
             .environment(primaryColorService)

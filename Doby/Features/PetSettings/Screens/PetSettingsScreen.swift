@@ -1,7 +1,6 @@
 import SwiftUI
 import PhotosUI
 
-//TODO: добавить изменение недостоющих полей в форме и изменение фотографий питомца
 struct PetSettingsScreen: View {
     @State private var viewModel: PetSettingsViewModel
     @State private var selectedPhotoItem: PhotosPickerItem?
@@ -25,6 +24,26 @@ struct PetSettingsScreen: View {
     }
     
     var body: some View {
+        content
+        .navigationTitle(viewModel.pet?.name ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Готово") {
+                    Task {
+                        await viewModel.updatePet()
+                        openPetProfile()
+                    }
+                }
+            }
+        }
+        .task {
+            await viewModel.loadPet()
+        }
+    }
+    
+    @ViewBuilder
+    private var content: some View {
         Form {
             PrimaryPhotoPicker(
                 viewModel: viewModel.photoPickerViewModel,
@@ -60,30 +79,5 @@ struct PetSettingsScreen: View {
                 title: "Особенности"
             )
         }
-        .navigationTitle(viewModel.pet?.name ?? "")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Готово") {
-                    Task {
-                        await viewModel.updatePet()
-                        openPetProfile()
-                    }
-                }
-            }
-        }
-        .task {
-            await viewModel.loadPet()
-        }
     }
 }
-
-//#Preview {
-//    PetSettingsScreen(
-//        viewModel: .mock,
-//        petId: 1,
-//        ownerUUID: "",
-//        openPetProfile: {}
-//    )
-//    .PreviewAppEnvironment()
-//}

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ProfilePetsView: View {
     @Environment(PrimaryColorService.self) private var primaryColorService
-    @Environment(ViewContextService.self) private var viewContextService
     @Environment(\.userTarget) private var target
     
     @State var currentPage: Int = 0

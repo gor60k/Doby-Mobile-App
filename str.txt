@@ -285,21 +285,25 @@
 │   │   │   │   └── Order.swift
 │   │   │   ├── Pet
 │   │   │   │   ├── Pet.swift
+│   │   │   │   ├── PetError.swift
 │   │   │   │   ├── PetGender.swift
 │   │   │   │   ├── PetPhoto.swift
 │   │   │   │   └── PetType.swift
 │   │   │   ├── Shared
 │   │   │   │   ├── City.swift
 │   │   │   │   ├── DeepLink.swift
-│   │   │   │   ├── DisplayMode.swift
 │   │   │   │   ├── Gender.swift
+│   │   │   │   ├── LoadState.swift
 │   │   │   │   ├── Photo.swift
 │   │   │   │   ├── PhotoInput.swift
 │   │   │   │   ├── ProfileTarget.swift
+│   │   │   │   ├── ScreenState.swift
 │   │   │   │   ├── SitterProfile.swift
-│   │   │   │   └── TagType.swift
+│   │   │   │   ├── TagType.swift
+│   │   │   │   └── ViewContext.swift
 │   │   │   └── User
 │   │   │       ├── User.swift
+│   │   │       ├── UserError.swift
 │   │   │       ├── UserPhoto.swift
 │   │   │       └── UserTarget.swift
 │   │   └── Protocols
@@ -346,6 +350,8 @@
 │   │   │       └── OrdersListView.swift
 │   │   ├── Pet
 │   │   │   ├── Models
+│   │   │   │   ├── PetContent.swift
+│   │   │   │   └── PetContentActions.swift
 │   │   │   ├── Modifiers
 │   │   │   │   └── PetToolbarModifier.swift
 │   │   │   ├── Screens
@@ -353,7 +359,8 @@
 │   │   │   ├── ViewModels
 │   │   │   │   └── PetViewModel.swift
 │   │   │   └── Views
-│   │   │       └── PetCard.swift
+│   │   │       ├── PetCard.swift
+│   │   │       └── PetContentView.swift
 │   │   ├── PetAdding
 │   │   │   ├── Models
 │   │   │   │   └── CreatePetInput.swift
@@ -375,6 +382,7 @@
 │   │   │   │   └── PetProfileLabelView.swift
 │   │   │   ├── Models
 │   │   │   │   ├── PetAvaratSlide.swift
+│   │   │   │   ├── PetDetailsTab.swift
 │   │   │   │   └── PetProfileInfoItem.swift
 │   │   │   ├── Modifiers
 │   │   │   │   └── PetProfileToolbarModifier.swift
@@ -412,8 +420,10 @@
 │   │   │   │   ├── ProfileQRAvatarView.swift
 │   │   │   │   └── ProfileServiceButtonView.swift
 │   │   │   ├── Models
+│   │   │   │   ├── ProfileContent.swift
 │   │   │   │   ├── ProfileDetailsTab.swift
-│   │   │   │   └── ProfilePetsSlide.swift
+│   │   │   │   ├── ProfilePetsSlide.swift
+│   │   │   │   └── ProfileScreenState.swift
 │   │   │   ├── Modifiers
 │   │   │   │   └── ProfileToolbarModifier.swift
 │   │   │   ├── Screens
@@ -426,6 +436,7 @@
 │   │   │   │   └── ProfileViewModel.swift
 │   │   │   └── Views
 │   │   │       ├── ProfileAboutView.swift
+│   │   │       ├── ProfileContentView.swift
 │   │   │       ├── ProfileDetailsView.swift
 │   │   │       ├── ProfileHeaderView.swift
 │   │   │       ├── ProfilePetsView.swift
@@ -441,6 +452,9 @@
 │   │   ├── Settings
 │   │   │   ├── Models
 │   │   │   │   ├── PersonalInfo.swift
+│   │   │   │   ├── SettingsContentActions.swift
+│   │   │   │   ├── SettingsContentData.swift
+│   │   │   │   ├── SettingsFormData.swift
 │   │   │   │   ├── UpdateUserInput.swift
 │   │   │   │   └── UserPhotoInput.swift
 │   │   │   ├── Modifiers
@@ -458,6 +472,7 @@
 │   │   │       ├── SettingsAccountInfoView.swift
 │   │   │       ├── SettingsAppView.swift
 │   │   │       ├── SettingsBIOView.swift
+│   │   │       ├── SettingsContentView.swift
 │   │   │       ├── SettingsPersonalInfoView.swift
 │   │   │       └── SettingsPetServicesView.swift
 │   │   └── Welcome
@@ -495,7 +510,6 @@
 │   │       │   ├── PetStorage.swift
 │   │       │   └── PetStorageActor.swift
 │   │       └── User
-│   │           ├── CurrentUserProviding.swift
 │   │           ├── UserStorage.swift
 │   │           └── UserStorageActor.swift
 │   ├── Mocks
@@ -676,4 +690,4 @@
 │           └── OldAPIEndpointProtocol.swift
 └── str.txt
 
-268 directories, 409 files
+268 directories, 423 files
