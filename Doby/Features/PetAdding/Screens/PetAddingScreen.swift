@@ -21,35 +21,24 @@ struct PetAddingScreen: View {
     }
 
     var body: some View {
-        Group {
-            switch viewModel.state {
-            case .idle:
-                Text("Экран не начал загружаться")
-                    .frame(maxWidth: .infinity)
-                    .padding()
-            case .loading:
-                ProgressView()
-            case .loaded:
-                PetAddingContentView(
-                    form: $viewModel.form,
-                    selectedPhotoItems: $viewModel.selectedPhotoItems,
-                    warningTagsViewModel: $viewModel.warningTagsViewModel,
-                    featureTagsViewModel: $viewModel.featureTagsViewModel,
-                    addPet: addPet,
-                    isLoading: viewModel.isLoading
-                )
-            case .error(let error):
-                Text(error.localizedDescription)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-            }
+        PetAddingContentView(
+            form: $viewModel.form,
+            selectedPhotoItems: $viewModel.selectedPhotoItems,
+            warningTagsViewModel: $viewModel.warningTagsViewModel,
+            featureTagsViewModel: $viewModel.featureTagsViewModel,
+            addPet: addPet,
+            isLoading: viewModel.isLoading
+        )
+        .alert("Не удалось добавить питомца",
+               isPresented: $viewModel.isErrorPresented,
+               presenting: viewModel.error) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { error in
+            Text(error)
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Добавьте питомца!")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .task {
-            await viewModel.loadIfNeeded()
-        }
     }
 }

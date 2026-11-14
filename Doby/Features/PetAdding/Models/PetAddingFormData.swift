@@ -8,7 +8,7 @@ struct PetAddingFormData: Equatable {
     var weight: Int = 1
     var description: String = ""
     var dietType: String = ""
-    var dietPettern: String = ""
+    var dietPattern: String = ""
     var dietAdditionalInfo: String = ""
 }
 
@@ -24,7 +24,7 @@ extension PetAddingFormData {
             weight: pet.weight,
             description: pet.additionalInfo,
             dietType: pet.dietType,
-            dietPettern: pet.dietPatterns,
+            dietPattern: pet.dietPatterns,
             dietAdditionalInfo: pet.dietAdditionalInfo
         )
     }

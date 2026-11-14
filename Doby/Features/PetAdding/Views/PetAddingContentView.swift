@@ -29,7 +29,7 @@ struct PetAddingContentView: View {
             
             PetAddingNutritionView(
                 feedingType: $form.dietType,
-                feedingSchedule: $form.dietPettern,
+                feedingSchedule: $form.dietPattern,
                 feedingNotes: $form.dietAdditionalInfo
             )
             
