@@ -21,53 +21,35 @@ struct PetAddingScreen: View {
     }
 
     var body: some View {
-        Form {
-            PetAddingInfoView(
-                petType: $viewModel.petType,
-                petGender: $viewModel.petGender,
-                name: $viewModel.name,
-                breedName: $viewModel.breedName,
-                age: $viewModel.age
-            )
-            
-            PetAddingDetailsView(
-                height: $viewModel.height,
-                weight: $viewModel.weight,
-                description: $viewModel.description
-            )
-            
-            PetAddingNutritionView(
-                feedingType: $viewModel.dietType,
-                feedingSchedule: $viewModel.dietPattern,
-                feedingNotes: $viewModel.dietAdditionalInfo
-            )
-            
-            PetAddingPhotoView(
-                selectedPhotoItems: $viewModel.selectedPhotoItems
-            )
-            
-            PetAddingTagsView(
-                viewModel: $viewModel.warningTagsViewModel,
-                title: "Особые предупреждения"
-            )
-            
-            PetAddingTagsView(
-                viewModel: $viewModel.featureTagsViewModel,
-                title: "Особенности"
-            )
-        
-            PetAddingSubmitView(
-                addPet: {
-                    addPet()
-                },
-                isLoading: viewModel.isLoading
-            )
+        Group {
+            switch viewModel.state {
+            case .idle:
+                Text("Экран не начал загружаться")
+                    .frame(maxWidth: .infinity)
+                    .padding()
+            case .loading:
+                ProgressView()
+            case .loaded:
+                PetAddingContentView(
+                    form: $viewModel.form,
+                    selectedPhotoItems: $viewModel.selectedPhotoItems,
+                    warningTagsViewModel: $viewModel.warningTagsViewModel,
+                    featureTagsViewModel: $viewModel.featureTagsViewModel,
+                    addPet: addPet,
+                    isLoading: viewModel.isLoading
+                )
+            case .error(let error):
+                Text(error.localizedDescription)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Добавьте питомца!")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
+        .task {
+            await viewModel.loadIfNeeded()
         }
     }
-}
-
-#Preview {
-    PetAddingScreen(viewModel: .mock)
-        .PreviewAppEnvironment()
-        .environment(PetRouter())
 }

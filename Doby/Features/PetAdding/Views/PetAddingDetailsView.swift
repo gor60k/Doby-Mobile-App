@@ -1,16 +1,30 @@
 import SwiftUI
 
 struct PetAddingDetailsView: View {
-    @Binding var height: Int?
-    @Binding var weight: Int?
+    @Binding var height: Int
+    @Binding var weight: Int
     @Binding var description: String
+    
+    var heightString: Binding<String> {
+        Binding<String>(
+            get: { String(self.height) },
+            set: { self.height = Int($0) ?? 0 }
+        )
+    }
+    
+    var weightString: Binding<String> {
+        Binding<String>(
+            get: { String(self.weight) },
+            set: { self.weight = Int($0) ?? 0 }
+        )
+    }
     
     var body: some View {
         Section("Параметры и описание") {
             HStack {
                 PrimaryFormSectionHeader(title: "Высота", isRequired: true)
                 Spacer()
-                TextField("см", text: $height.stringValue)
+                TextField("см", text: heightString)
                     .multilineTextAlignment(.trailing)
                     .keyboardType(.numberPad)
             }
@@ -18,7 +32,7 @@ struct PetAddingDetailsView: View {
             HStack {
                 PrimaryFormSectionHeader(title: "Вес", isRequired: true)
                 Spacer()
-                TextField("кг", text: $weight.stringValue)
+                TextField("кг", text: weightString)
                     .multilineTextAlignment(.trailing)
                     .keyboardType(.numberPad)
             }
@@ -42,16 +56,5 @@ extension Binding where Value == Int? {
             get: { wrappedValue.map(String.init) ?? "" },
             set: { wrappedValue = Int($0) }
         )
-    }
-}
-
-#Preview {
-    Form {
-        PetAddingDetailsView(
-            height: .constant(100),
-            weight: .constant(100),
-            description: .constant("")
-        )
-        .PreviewAppEnvironment()
     }
 }

@@ -8,6 +8,19 @@ import PhotosUI
 final class PetAddingViewModel: ViewModel {
     private let repository: PetRepositoryProtocol
     
+    private(set) var state: LoadState<PetAddingFormData> = .idle
+    
+    var form: PetAddingFormData {
+        get {
+            if case .loaded(let data) = state { return data }
+            return PetAddingFormData()
+        }
+        set {
+            guard case .loaded = state else { return }
+            state = .loaded(newValue)
+        }
+    }
+    
     // MARK: - Обязательные поля
     var petType: PetType?
     var name: String = ""
@@ -80,6 +93,27 @@ final class PetAddingViewModel: ViewModel {
             )
             
             _ = try await repository.createPet(input: input)
+        }
+    }
+    
+    func loadIfNeeded() async {
+        guard case .idle = state else {
+            return
+        }
+        await load()
+    }
+    
+    private func load(showsLoading: Bool = true) async {
+        let previous = state
+        if showsLoading { state = .loading }
+        
+        do {
+            state = .loaded(PetAddingFormData())
+        } catch is CancellationError {
+            state = previous
+        } catch {
+            if case .loaded = previous, !showsLoading { state = previous }
+            else { state = .error(error) }
         }
     }
 }
