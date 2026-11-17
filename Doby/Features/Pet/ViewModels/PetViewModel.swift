@@ -7,7 +7,7 @@ final class PetViewModel: ViewModel {
     private let repository: PetRepositoryProtocol
 
     private(set) var state: LoadState<PetContent> = .idle
-    private(set) var actionError: Error?
+    var actionError: Error?
 
     var content: PetContent? {
         if case .loaded(let content) = state { return content }

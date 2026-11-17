@@ -13,14 +13,18 @@ struct SettingsScreen: View {
     private func logout() {
         Task {
             await viewModel.logout()
-            sessionService.setAuthenticated(false)
+            if viewModel.error == nil {
+                sessionService.setAuthenticated(false)
+            }
         }
     }
     
     private func saveChanges() {
         Task {
             await viewModel.updateUser()
-            router.pop()
+            if viewModel.error == nil {
+                router.pop()
+            }
         }
     }
     
@@ -71,10 +75,15 @@ struct SettingsScreen: View {
         .navigationTitle("Настройки")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
+        .toolbar {
+            Button("Выйти") {
+                logout()
+            }
+        }
         .settingsToolbar(onSave: { saveChanges() })
         .task {
             await viewModel.loadIfNeeded()
         }
+        .errorAlert($viewModel.error)
     }
 }
-

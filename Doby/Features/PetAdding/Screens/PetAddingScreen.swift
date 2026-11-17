@@ -29,13 +29,7 @@ struct PetAddingScreen: View {
             addPet: addPet,
             isLoading: viewModel.isLoading
         )
-        .alert("Не удалось добавить питомца",
-               isPresented: $viewModel.isErrorPresented,
-               presenting: viewModel.error) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { error in
-            Text(error)
-        }
+        .errorAlert($viewModel.error)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Добавьте питомца!")
         .navigationBarTitleDisplayMode(.inline)

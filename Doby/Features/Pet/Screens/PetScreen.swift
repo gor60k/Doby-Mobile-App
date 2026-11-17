@@ -64,5 +64,6 @@ struct PetScreen: View {
         .refreshable {
             await viewModel.refresh()
         }
+        .errorAlert($viewModel.actionError)
     }
 }

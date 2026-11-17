@@ -95,8 +95,8 @@ extension View {
         ) { _ in
             Button("ОК", role: .cancel) {}
         } message: { error in
-            let local = error as? LocalizedError
-            Text([local?.errorDescription, local?.recoverySuggestion]
+            let local = error as? any LocalizedError
+            Text([local?.errorDescription ?? error.localizedDescription, local?.recoverySuggestion]
                 .compactMap { $0 }
                 .joined(separator: "\n"))
         }

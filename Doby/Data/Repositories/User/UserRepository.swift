@@ -46,14 +46,6 @@ final class UserRepository: UserRepositoryProtocol {
         let user = UserMapper.mapToDomain(from: response)
         
         try await userStorage.updateProfile(user)
-//        try await userStorage.patch { currentUser in
-//            currentUser.firstName = user.firstName
-//            currentUser.lastName = user.lastName
-//            currentUser.patronymic = user.patronymic
-//            currentUser.phone = user.phone
-//            currentUser.city = user.city
-//            currentUser.bio = user.bio
-//        }
     }
     
     func getCities() async throws -> [City] {

@@ -104,6 +104,7 @@ struct SignInScreen: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .errorAlert($viewModel.error)
     }
 }
 

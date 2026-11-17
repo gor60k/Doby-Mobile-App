@@ -92,6 +92,7 @@ struct SignUpScreen: View {
             }
         }
         .padding(.horizontal, 16)
+        .errorAlert($viewModel.error)
     }
 }
 

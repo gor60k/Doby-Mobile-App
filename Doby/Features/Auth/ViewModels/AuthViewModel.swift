@@ -43,12 +43,12 @@ final class AuthViewModel: ViewModel {
     @MainActor
     func register() async {
         guard isEmailValid else {
-            error = "Некорректный email"
+            error = AppError.validation(message: "Введите корректный email")
             return
         }
         
         guard isRegisterPasswordValid else {
-            error = "Пароли не совпадают или слишком короткие"
+            error = AppError.validation(message: "Пароли не совпадают или слишком короткие")
             return
         }
         
@@ -65,12 +65,12 @@ final class AuthViewModel: ViewModel {
     @MainActor
     func login() async {
         guard isEmailValid else {
-            error = "Некорректный email"
+            error = AppError.validation(message: "Введите корректный email")
             return
         }
         
         guard isLoginPasswordValid else {
-            error = "Введите пароль"
+            error = AppError.validation(message: "Введите пароль длиной не менее 8 символов")
             return
         }
         

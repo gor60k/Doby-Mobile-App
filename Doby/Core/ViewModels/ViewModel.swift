@@ -5,7 +5,7 @@ import Observation
 @Observable
 class ViewModel {
     var isLoading = false
-    var error: String?
+    var error: Error?
     
     func perform(
         _ action: () async throws -> Void
@@ -15,8 +15,10 @@ class ViewModel {
         
         do {
             try await action()
+        } catch is CancellationError {
+            return
         } catch {
-            self.error = error.localizedDescription
+            self.error = (error as? any LocalizedError) ?? AppError.from(error)
         }
     }
 }
