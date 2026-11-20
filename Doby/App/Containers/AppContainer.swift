@@ -65,7 +65,8 @@ final class AppContainer {
             api: UserAPI(apiClient: apiClient),
             userStorage: userStorage,
             petStorage: petStorage,
-            cityStorage: cityStorage
+            cityStorage: cityStorage,
+            session: sessionService
         )
         
         petRepository = PetRepository(

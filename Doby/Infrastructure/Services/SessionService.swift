@@ -26,7 +26,7 @@ final class SessionService {
     }
     
     func start(userUUID: String) {
-        let userUUID = userUUID
+        currentUserUUID = userUUID
         UserDefaults.standard.set(userUUID, forKey: currentUserUUIDKey)
         isRegistered = true
         isAuthenticated = true
@@ -40,12 +40,10 @@ final class SessionService {
     
     func setAuthenticated(_ value: Bool) {
         isAuthenticated = value
-        persist()
     }
     
     func setRegistered(_ value: Bool) {
         isRegistered = value
-        persist()
     }
     
     private func persist() {

@@ -7,8 +7,15 @@ struct PetRecord: Codable, Identifiable, FetchableRecord, PersistableRecord {
     static let databaseColumnDecodingStrategy: DatabaseColumnDecodingStrategy = .convertFromSnakeCase
     
     
-    static let photos = hasMany(PetPhotoRecord.self).order(Column("order_number"))
-    static let owner = belongsTo(UserRecord.self, using: ForeignKey(["owner_uuid"]))
+    static let photos = hasMany(
+        PetPhotoRecord.self,
+        key: "photos")
+        .order(Column("order_number"))
+    
+    static let owner = belongsTo(
+        UserRecord.self,
+        using: ForeignKey(["owner_uuid"])
+    )
     
     let id: Int
     let petType: PetType

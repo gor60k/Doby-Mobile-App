@@ -11,7 +11,9 @@ final class ProfileViewModel: ViewModel {
     // MARK: - Состояние
     let target: ProfileTarget
     private(set) var state: LoadState<ProfileContent> = .idle
-    
+    /// true, если показаны данные из кэша, а обновить их из сети не удалось
+    private(set) var isStale = false
+
     var content: ProfileContent? {
         if case .loaded(let content) = state { return content }
         return nil
@@ -42,19 +44,42 @@ final class ProfileViewModel: ViewModel {
     // MARK: - Загрузка
     private func load(showsLoading: Bool = true) async {
         let previous = state
-        if showsLoading { state = .loading }
 
+        // 1. Сразу показываем то, что есть: либо уже загруженное, либо кэш
+        if content == nil {
+            if let cached = await cachedContent() {
+                state = .loaded(cached)
+            } else if showsLoading {
+                state = .loading
+            }
+        }
+
+        // 2. Актуализируем из сети
         do {
             let user = try await fetchUser()
-            let pets = try await petRepository.fetchPets()
+            let pets = try await fetchPets()
             state = .loaded(ProfileContent(user: user, pets: pets))
+            isStale = false
         } catch is CancellationError {
-            state = previous
+            // если ничего не показывали, возвращаемся к исходному состоянию
+            if content == nil { state = previous }
         } catch {
-            // при refresh не затираем уже показанный профиль ошибкой
-            if case .loaded = previous, !showsLoading { state = previous }
-            else { state = .error(error) }
+            if content != nil {
+                // есть что показать (кэш или прошлая загрузка), ошибку не показываем
+                isStale = true
+            } else {
+                state = .error(error)
+            }
         }
+    }
+
+    // MARK: - Источники данных
+    private func cachedContent() async -> ProfileContent? {
+        // кэш есть только для текущего пользователя
+        guard case .currentUser = target,
+              let user = await userRepository.cachedMe() else { return nil }
+        let pets = petRepository.cachedPets() ?? []
+        return ProfileContent(user: user, pets: pets)
     }
 
     private func fetchUser() async throws -> User {
@@ -64,5 +89,9 @@ final class ProfileViewModel: ViewModel {
         case .user(let uuid):
             return try await userRepository.getUser(with: uuid)
         }
+    }
+
+    private func fetchPets() async throws -> [Pet] {
+        try await petRepository.fetchPets()
     }
 }

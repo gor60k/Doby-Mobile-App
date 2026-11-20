@@ -25,6 +25,10 @@ final class PetRepository: PetRepositoryProtocol {
         return pet
     }
     
+    func cachedPets() -> [Pet]? {
+        storage.pets
+    }
+    
     func fetchPets() async throws -> [Pet] {
         guard let ownerUUID = session.currentUserUUID else { throw PetError.notAuthorized }
         

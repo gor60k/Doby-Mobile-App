@@ -10,6 +10,10 @@ final class MockUserRepository: UserRepositoryProtocol {
         return User(uuid: "", username: "")
     }
     
+    func cachedMe() -> User? {
+        return User(uuid: "", username: "")
+    }
+    
     func getUser(with uuid: String) async throws -> User {
         return User(uuid: "", username: "")
     }

@@ -25,6 +25,29 @@ final class MockPetRepository: PetRepositoryProtocol {
             )
     }
     
+    func cachedPets() -> [Pet]? {
+        [
+            Pet(
+                id: 0,
+                petType: .dog,
+                ownerUUID: "",
+                name: "",
+                age: 0,
+                gender: .female,
+                height: 0,
+                weight: 0,
+                breedName: "",
+                dietType: "",
+                dietPatterns: "",
+                warningTags: [],
+                specificTags: [],
+                additionalInfo: "",
+                dietAdditionalInfo: "",
+                photos: []
+            )
+        ]
+    }
+    
     func fetchPets() async throws -> [Pet] { return
         [
             Pet(
