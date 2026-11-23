@@ -1,33 +1,40 @@
+
 import SwiftUI
 import PhotosUI
 
 struct SettingsScreen: View {
+
     @Environment(ProfileRouter.self) private var router
     @Environment(\.appContainer) private var appContainer
-    
+
     @State private var viewModel: SettingsViewModel
-    
-    private var sessionService: SessionService { appContainer.sessionService }
+
+    private var sessionService: SessionService {
+        appContainer.sessionService
+    }
+
     let settingsNavigation: SettingsNavigation
-    
+
     private func logout() {
         Task {
             await viewModel.logout()
-            if viewModel.error == nil {
+
+            if viewModel.actionError == nil {
                 sessionService.setAuthenticated(false)
             }
         }
     }
-    
+
     private func saveChanges() {
         Task {
             await viewModel.updateUser()
-            if viewModel.error == nil {
+
+            if viewModel.actionError == nil {
                 router.pop()
             }
         }
     }
-    
+
     private var actions: SettingsContentActions {
         .init(
             uploadPhoto: viewModel.uploadPhoto(_:),
@@ -37,26 +44,28 @@ struct SettingsScreen: View {
             logout: logout
         )
     }
-    
+
     init(
         viewModel: SettingsViewModel,
-        settingsNavigation: SettingsNavigation,
+        settingsNavigation: SettingsNavigation
     ) {
         _viewModel = State(initialValue: viewModel)
         self.settingsNavigation = settingsNavigation
     }
-    
+
     var body: some View {
         Group {
-            switch viewModel.state {
+            switch viewModel.loadable.state {
             case .idle:
                 Text("Не загружен экран")
                     .frame(maxWidth: .infinity)
                     .padding()
+
             case .loading:
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding(.top, 40)
+
             case .loaded:
                 SettingsContentView(
                     form: $viewModel.form,
@@ -65,6 +74,7 @@ struct SettingsScreen: View {
                     photoPickerViewModel: viewModel.photoPickerViewModel,
                     actions: actions
                 )
+
             case .error(let error):
                 Text(error.localizedDescription)
                     .frame(maxWidth: .infinity)
@@ -80,10 +90,21 @@ struct SettingsScreen: View {
                 logout()
             }
         }
-        .settingsToolbar(onSave: { saveChanges() })
+        .settingsToolbar(onSave: saveChanges)
         .task {
             await viewModel.loadIfNeeded()
         }
-        .errorAlert($viewModel.error)
+        .errorAlert(
+            Binding(
+                get: {
+                    viewModel.actionError
+                },
+                set: { newValue in
+                    if newValue == nil {
+                        viewModel.clearActionError()
+                    }
+                }
+            )
+        )
     }
 }

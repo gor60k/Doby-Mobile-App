@@ -22,12 +22,3 @@ struct PetAddingSubmitView: View {
         }
     }
 }
-
-#Preview {
-    Form {
-        PetAddingSubmitView(
-            addPet: {},
-            isLoading: false
-        )
-    }
-}

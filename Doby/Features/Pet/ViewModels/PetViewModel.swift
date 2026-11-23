@@ -4,64 +4,60 @@ import Observation
 @MainActor
 @Observable
 final class PetViewModel: ViewModel {
+
+    // MARK: - Dependencies
+
     private let repository: PetRepositoryProtocol
 
-    private(set) var state: LoadState<PetContent> = .idle
-    var actionError: Error?
+    // MARK: - State
+
+    let loadable = LoadableState<PetContent>()
 
     var content: PetContent? {
-        if case .loaded(let content) = state { return content }
-        return nil
+        loadable.content
     }
 
-    var pets: [Pet] { content?.pets ?? [] }
+    var pets: [Pet] {
+        content?.pets ?? []
+    }
+
+    // MARK: - Init
 
     init(repository: PetRepositoryProtocol) {
         self.repository = repository
     }
 
     // MARK: - Loading
+
     func loadIfNeeded() async {
-        guard case .idle = state else { return }
-        await load(showsLoading: true)
+        guard case .idle = loadable.state else { return }
+        await refresh()
     }
 
     func refresh() async {
-        await load(showsLoading: false)
+        await loadable.load {
+            let pets = try await self.repository.fetchPets()
+            return PetContent(pets: pets)
+        }
     }
 
     // MARK: - Actions
+
     func fetchPet(id: Int) async throws -> Pet {
         try await repository.fetchPet(with: id)
     }
 
     func deletePet(id: Int) async {
-        do {
-            try await repository.deletePet(id: id)
-            let remaining = pets.filter { $0.id != id }
-            state = .loaded(PetContent(pets: remaining))
-        } catch is CancellationError {
-            return
-        } catch { actionError = error }
-    }
+        await perform {
+            try await self.repository.deletePet(id: id)
 
-    // MARK: - Private
-    private func load(showsLoading: Bool) async {
-        let previous = state
-        if showsLoading { state = .loading }
-
-        do {
-            let pets = try await repository.fetchPets()
-            state = .loaded(PetContent(pets: pets))
-        } catch is CancellationError {
-            state = previous
-        } catch {
-            if showsLoading {
-                state = .error(error)
-            } else {
-                actionError = error
-                state = previous
+            let remaining = self.pets.filter {
+                $0.id != id
             }
+
+            self.loadable.update(
+                PetContent(pets: remaining)
+            )
         }
     }
 }

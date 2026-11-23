@@ -79,7 +79,7 @@ final class UserRepository: UserRepositoryProtocol {
         return cities
     }
 
-    func uploadPhoto(_ input: PhotoInput) async throws {
+    func uploadPhoto(_ input: PhotoInput) async throws -> [Photo] {
         guard let uuid = userStorage.user?.uuid else {
             throw UserRepositoryError.noCurrentUser
         }
@@ -87,6 +87,7 @@ final class UserRepository: UserRepositoryProtocol {
         let response = try await api.uploadPhoto(request)
         let photos = UserPhotoMapper.mapToDomain(from: response)
         try await userStorage.updatePhotos(photos, userUUID: uuid)
+        return photos
     }
 }
 

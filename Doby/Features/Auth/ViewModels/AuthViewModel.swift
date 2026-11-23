@@ -1,103 +1,130 @@
+
 import Foundation
-import os
 import Observation
 
+@MainActor
 @Observable
 final class AuthViewModel: ViewModel {
+
+    // MARK: - Dependencies
+
     private let repository: AuthRepositoryProtocol
-    
-    var email: String = ""
-    var password: String = ""
-    var confirmPassword: String = ""
-    
+
+    // MARK: - Form
+
+    var email = ""
+    var password = ""
+    var confirmPassword = ""
+
+    // MARK: - Validation
+
+    private var normalizedEmail: String {
+        email.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var isEmailValid: Bool {
+        normalizedEmail.contains("@") &&
+        normalizedEmail.contains(".")
+    }
+
     var isRegisterPasswordValid: Bool {
         !password.isEmpty &&
         password.count >= 8 &&
         password == confirmPassword
     }
-    
+
     var isLoginPasswordValid: Bool {
         !password.isEmpty &&
         password.count >= 8
     }
-    
-    var isEmailValid: Bool {
-        email.contains("@") &&
-        email.contains(".")
-    }
-    
+
     var isRegisterFormValid: Bool {
-        isEmailValid &&
-        isRegisterPasswordValid
+        isEmailValid && isRegisterPasswordValid
     }
-    
+
     var isLoginFormValid: Bool {
-        isEmailValid &&
-        isLoginPasswordValid
+        isEmailValid && isLoginPasswordValid
     }
-    
+
+    // MARK: - Init
+
     init(repository: AuthRepositoryProtocol) {
         self.repository = repository
     }
-    
-    @MainActor
+
+    // MARK: - Authentication
+
     func register() async {
-        guard isEmailValid else {
-            error = AppError.validation(message: "Введите корректный email")
-            return
-        }
-        
+        guard validateEmail() else { return }
+
         guard isRegisterPasswordValid else {
-            error = AppError.validation(message: "Пароли не совпадают или слишком короткие")
+            setValidationError(
+                "Пароли не совпадают или слишком короткие"
+            )
             return
         }
-        
+
+        let input = RegisterInput(
+            username: normalizedEmail,
+            password: password
+        )
+
         await perform {
-            let input = RegisterInput(
-                username: email,
-                password: password
-            )
-            
-            try await repository.register(input: input)
+            try await self.repository.register(input: input)
         }
     }
-    
-    @MainActor
+
     func login() async {
-        guard isEmailValid else {
-            error = AppError.validation(message: "Введите корректный email")
-            return
-        }
-        
+        guard validateEmail() else { return }
+
         guard isLoginPasswordValid else {
-            error = AppError.validation(message: "Введите пароль длиной не менее 8 символов")
+            setValidationError(
+                "Введите пароль длиной не менее 8 символов"
+            )
             return
         }
-        
+
+        let input = LoginInput(
+            username: normalizedEmail,
+            password: password
+        )
+
         await perform {
-            let input = LoginInput(
-                username: email,
-                password: password
-            )
-            
-            try await repository.login(input: input)
+            try await self.repository.login(input: input)
         }
     }
-    
-    @MainActor
+
     func logout() async {
         await perform {
-            try await repository.logout()
+            try await self.repository.logout()
         }
+    }
+
+    // MARK: - Validation Helpers
+
+    private func validateEmail() -> Bool {
+        guard isEmailValid else {
+            setValidationError("Введите корректный email")
+            return false
+        }
+
+        return true
+    }
+
+    private func setValidationError(_ message: String) {
+        setActionError(
+            AppError.validation(message: message)
+        )
     }
 }
 
+// MARK: - Mock
+
 extension AuthViewModel {
+
     static var mock: AuthViewModel {
-        let reposirory = MockAuthRepository()
-        
-        return AuthViewModel(
-            repository: reposirory,
+        AuthViewModel(
+            repository: MockAuthRepository()
         )
     }
 }

@@ -1,65 +1,72 @@
+
 import Foundation
 import Observation
 
 @MainActor
 @Observable
 final class SettingsViewModel: ViewModel {
-    // MARK: - Зависимости
+
+    // MARK: - Dependencies
+
     private let authRepository: AuthRepositoryProtocol
     private let userRepository: UserRepositoryProtocol
-    private let userStorage: UserStorage
 
     let photoPickerViewModel = PrimaryPhotoPickerViewModel()
 
-    // MARK: - Состояние
-    private(set) var state: LoadState<SettingsFormData> = .idle
+    // MARK: - State
+
+    let loadable = LoadableState<SettingsFormData>()
 
     var form: SettingsFormData {
         get {
-            if case .loaded(let data) = state { return data }
-            return SettingsFormData()
+            loadable.content ?? SettingsFormData()
         }
         set {
-            guard case .loaded = state else { return }
-            state = .loaded(newValue)
+            guard loadable.content != nil else { return }
+            loadable.update(newValue)
         }
     }
 
     private(set) var cities: [City] = []
     private(set) var photoURL: URL?
+
     private var photosCount = 0
 
     private let baseURL = APIConstants.getImageBaseURL()
 
+    // MARK: - Init
+
     init(
         authRepository: AuthRepositoryProtocol,
-        userRepository: UserRepositoryProtocol,
-        userStorage: UserStorage
+        userRepository: UserRepositoryProtocol
     ) {
         self.authRepository = authRepository
         self.userRepository = userRepository
-        self.userStorage = userStorage
     }
 
-    // MARK: - Публичные методы
+    // MARK: - Public Methods
+
     func loadIfNeeded() async {
-        guard case .idle = state else { return }
+        guard case .idle = loadable.state else { return }
         await load()
     }
 
     func refresh() async {
-        await load(showsLoading: false)
+        await load()
     }
 
     func updateUser() async {
+        let formData = form
+
         await perform {
             let input = UpdateUserInput(
-                firstName: form.firstName.nilIfEmpty,
-                lastName: form.lastName.nilIfEmpty,
-                phone: form.phone.nilIfEmpty,
-                city: form.selectedCityId,
-                bio: form.bio.nilIfEmpty
+                firstName: formData.firstName.nilIfEmpty,
+                lastName: formData.lastName.nilIfEmpty,
+                phone: formData.phone.nilIfEmpty,
+                city: formData.selectedCityId,
+                bio: formData.bio.nilIfEmpty
             )
+
             try await userRepository.updateMe(input)
         }
     }
@@ -71,45 +78,73 @@ final class SettingsViewModel: ViewModel {
                 orderNumber: photosCount + 1,
                 isMain: photosCount == 0
             )
-            try await userRepository.uploadPhoto(input)
-            if let user = userStorage.user { applyPhotos(from: user) }
+
+            let photos = try await userRepository.uploadPhoto(input)
+            applyPhotos(photos)
         }
     }
 
     func logout() async {
-        await perform { try await authRepository.logout() }
-    }
-
-    // MARK: - Загрузка
-    private func load(showsLoading: Bool = true) async {
-        let previous = state
-        if showsLoading { state = .loading }
-
-        do {
-            async let user = userRepository.getMe()
-            async let cities = userRepository.getCities()
-            let (loadedUser, loadedCities) = try await (user, cities)
-
-            self.cities = loadedCities
-            applyPhotos(from: loadedUser)
-            state = .loaded(SettingsFormData(user: loadedUser))
-        } catch is CancellationError {
-            state = previous
-        } catch {
-            if case .loaded = previous, !showsLoading { state = previous }
-            else { state = .error(error) }
+        await perform {
+            try await authRepository.logout()
         }
     }
 
-    private func applyPhotos(from user: User) {
-        photoURL = makePhotoURL(from: user)
-        photosCount = user.photos?.count ?? 0
+    // MARK: - Loading
+
+    private func load() async {
+        await loadable.load(
+            cached: {
+                await self.loadCachedSettings()
+            },
+            fetch: {
+                try await self.fetchSettings()
+            }
+        )
     }
 
-    private func makePhotoURL(from user: User) -> URL? {
-        guard let path = user.photos?.first(where: { $0.isMain })?.imageURL
-                ?? user.photos?.first?.imageURL,
-              !path.isEmpty else { return nil }
+    private func loadCachedSettings() async -> SettingsFormData? {
+        guard let cachedUser = await userRepository.cachedMe() else {
+            return nil
+        }
+
+        cities = (try? await userRepository.getCities()) ?? cities
+        applyPhotos(cachedUser.photos ?? [])
+
+        return SettingsFormData(user: cachedUser)
+    }
+
+    private func fetchSettings() async throws -> SettingsFormData {
+        let user = try await userRepository.getMe()
+
+        // Ошибка загрузки городов не должна ломать экран.
+        do {
+            cities = try await userRepository.getCities()
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // Оставляем предыдущий список городов.
+        }
+
+        applyPhotos(user.photos ?? [])
+
+        return SettingsFormData(user: user)
+    }
+
+    // MARK: - Photos
+
+    private func applyPhotos(_ photos: [Photo]) {
+        photosCount = photos.count
+        photoURL = makePhotoURL(from: photos)
+    }
+
+    private func makePhotoURL(from photos: [Photo]) -> URL? {
+        guard let path = photos.first(where: { $0.isMain })?.imageURL
+                ?? photos.first?.imageURL,
+              !path.isEmpty else {
+            return nil
+        }
+
         return baseURL.appendingPathComponent(path)
     }
 }

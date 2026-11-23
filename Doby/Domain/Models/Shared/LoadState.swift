@@ -3,18 +3,28 @@ enum LoadState<Value> {
     case loading
     case loaded(Value)
     case error(Error)
-    
+
     var value: Value? {
-        if case .loaded(let value) = self {
-            return value
+        guard case .loaded(let value) = self else {
+            return nil
         }
-        return nil
+
+        return value
     }
-    
+
     var isLoading: Bool {
-        if case .loading = self {
-            return true
+        guard case .loading = self else {
+            return false
         }
-        return false
+
+        return true
+    }
+
+    var error: Error? {
+        guard case .error(let error) = self else {
+            return nil
+        }
+
+        return error
     }
 }

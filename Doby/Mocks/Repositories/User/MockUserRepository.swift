@@ -26,5 +26,9 @@ final class MockUserRepository: UserRepositoryProtocol {
         ]
     }
     
-    func uploadPhoto(_ input: PhotoInput) async throws {}
+    func uploadPhoto(_ input: PhotoInput) async throws -> [Photo] {
+        return [
+            Photo(id: 0, imageURL: "", orderNumber: 1, isMain: true)
+        ]
+    }
 }
