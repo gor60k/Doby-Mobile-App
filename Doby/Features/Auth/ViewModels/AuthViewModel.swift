@@ -15,35 +15,15 @@ final class AuthViewModel: ViewModel {
     var email = ""
     var password = ""
     var confirmPassword = ""
-
+    
     // MARK: - Validation
-
-    private var normalizedEmail: String {
-        email.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    var isEmailValid: Bool {
-        normalizedEmail.contains("@") &&
-        normalizedEmail.contains(".")
-    }
-
-    var isRegisterPasswordValid: Bool {
-        !password.isEmpty &&
-        password.count >= 8 &&
-        password == confirmPassword
-    }
-
-    var isLoginPasswordValid: Bool {
-        !password.isEmpty &&
-        password.count >= 8
-    }
-
-    var isRegisterFormValid: Bool {
-        isEmailValid && isRegisterPasswordValid
-    }
-
-    var isLoginFormValid: Bool {
-        isEmailValid && isLoginPasswordValid
+    
+    var validation: AuthValidation {
+        .init(
+            email: email,
+            password: password,
+            confirmPassword: confirmPassword
+        )
     }
 
     // MARK: - Init
@@ -55,9 +35,14 @@ final class AuthViewModel: ViewModel {
     // MARK: - Authentication
 
     func register() async {
-        guard validateEmail() else { return }
+        var validation = validation
+        
+        guard validation.isEmailValid else {
+            setValidationError("Введите корректный email")
+            return
+        }
 
-        guard isRegisterPasswordValid else {
+        guard validation.isRegisterPasswordValid else {
             setValidationError(
                 "Пароли не совпадают или слишком короткие"
             )
@@ -65,7 +50,7 @@ final class AuthViewModel: ViewModel {
         }
 
         let input = RegisterInput(
-            username: normalizedEmail,
+            username: validation.normalizedEmail,
             password: password
         )
 
@@ -75,9 +60,14 @@ final class AuthViewModel: ViewModel {
     }
 
     func login() async {
-        guard validateEmail() else { return }
-
-        guard isLoginPasswordValid else {
+        let validation = validation
+        
+        guard validation.isEmailValid else {
+            setValidationError("Введите корректный email")
+            return
+        }
+        
+        guard validation.isLoginPasswordValid else {
             setValidationError(
                 "Введите пароль длиной не менее 8 символов"
             )
@@ -85,7 +75,7 @@ final class AuthViewModel: ViewModel {
         }
 
         let input = LoginInput(
-            username: normalizedEmail,
+            username: validation.normalizedEmail,
             password: password
         )
 
@@ -101,16 +91,7 @@ final class AuthViewModel: ViewModel {
     }
 
     // MARK: - Validation Helpers
-
-    private func validateEmail() -> Bool {
-        guard isEmailValid else {
-            setValidationError("Введите корректный email")
-            return false
-        }
-
-        return true
-    }
-
+    
     private func setValidationError(_ message: String) {
         setActionError(
             AppError.validation(message: message)
