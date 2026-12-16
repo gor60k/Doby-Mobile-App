@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SettingsStack: View {
-    @Environment(\.appContainer) var appContainer
+    @Environment(AppContainer.self) var appContainer
     @Environment(UserStorage.self) private var userStorage
     @Environment(CityStorage.self) private var cityStorage
     

@@ -2,12 +2,11 @@ import SwiftUI
 
 @main
 struct dobyApp: App {
-    
-    @State private var appContainer: AppContainer
-    
+    private let appContainer: AppContainer
+
     @State private var themeService = ThemeService()
     @State private var primaryColorService = PrimaryColorService()
-    
+
     init() {
         do {
             appContainer = try AppContainer()

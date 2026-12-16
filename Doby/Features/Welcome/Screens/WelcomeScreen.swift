@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct WelcomeScreen: View {
-    @Environment(\.appContainer) private var appContainer
+    @Environment(AppContainer.self) private var appContainer
     
     private var sessionService: SessionService { appContainer.sessionService }
     

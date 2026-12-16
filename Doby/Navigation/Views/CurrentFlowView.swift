@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct CurrentFlowView: View {
-    @Environment(\.appContainer) private var appContainer
+    @Environment(AppContainer.self) private var appContainer
     
     private var sessionService: SessionService { appContainer.sessionService }
 

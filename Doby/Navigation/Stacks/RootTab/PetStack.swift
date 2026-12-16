@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PetStack: View {
-    @Environment(\.appContainer) private var appContainer
+    @Environment(AppContainer.self) private var appContainer
     @Environment(UserStorage.self) private var userStorage
     @Environment(PetStorage.self) private var petStorage
     

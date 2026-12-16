@@ -90,6 +90,14 @@ enum AppError: LocalizedError {
         }
 
         if let afError = error.asAFError {
+            if afError.isExplicitlyCancelledError {
+                return .cancelled
+            }
+
+            if case let .requestRetryFailed(retryError, _) = afError {
+                return from(retryError)
+            }
+
             if let statusCode = afError.responseCode {
                 return from(statusCode: statusCode, message: nil)
             }
@@ -105,19 +113,19 @@ enum AppError: LocalizedError {
     static func from(statusCode: Int, message: String?) -> AppError {
         switch statusCode {
         case 400, 405, 415:
-            return .badRequest(message: message ?? "Запрос содержит некорректные данные")
+            return .badRequest(message: message)
         case 401:
             return .unauthorized(message: message)
         case 403:
-            return .forbidden(message: message ?? "У вас нет прав для этого действия")
+            return .forbidden(message: message)
         case 404:
-            return .notFound(message: message ?? "Данные не найдены")
+            return .notFound(message: message)
         case 409:
-            return .conflict(message: message ?? "Это действие конфликтует с текущими данными")
+            return .conflict(message: message)
         case 408:
             return .timeout
         case 413, 422:
-            return .validation(message: message ?? "Проверьте корректность введённых данных")
+            return .validation(message: message)
         case 429:
             return .rateLimited
         case 503:
@@ -158,6 +166,14 @@ extension AppError {
             }
         }
 
-        return dictionary.values.compactMap(findMessage(in:)).first
+        // Поддержка DRF-валидации вида {"email": ["Это поле обязательно."]} без утечки служебных полей (trace_id, code и т.д.)
+        for fieldValue in dictionary.values {
+            if let messages = fieldValue as? [Any],
+               let message = messages.compactMap(findMessage(in:)).first {
+                return message
+            }
+        }
+
+        return nil
     }
 }

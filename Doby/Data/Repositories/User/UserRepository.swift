@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 final class UserRepository: UserRepositoryProtocol {
     private let api: UserAPIProtocol
@@ -6,6 +7,7 @@ final class UserRepository: UserRepositoryProtocol {
     private let petStorage: PetStorage
     private let cityStorage: CityStorage
     private let session: SessionService
+    private let logService = LogService.shared
 
     init(
         api: UserAPIProtocol,
@@ -21,24 +23,15 @@ final class UserRepository: UserRepositoryProtocol {
         self.session = session
     }
 
-    // MARK: - Кэш (синхронно, без сети)
+    // MARK: - Кэш (без сети)
 
-//    func cachedMe() async -> User? {
-//        guard let uuid = session.currentUserUUID else { return nil }
-//        return await userStorage.cachedUser(uuid: uuid)
-//    }
-    
     func cachedMe() async -> User? {
-        let uuid = await session.currentUserUUID
-        print("cache: session uuid =", uuid as Any)
-        guard let uuid else { return nil }
+        guard let uuid = session.currentUserUUID else { return nil }
 
         do {
-            let user = try await userStorage.user(uuid: uuid)
-            print("cache: db user found =", user != nil)
-            return user
+            return try await userStorage.user(uuid: uuid)
         } catch {
-            print("cache: db read error =", error)
+            logService.database.error("Failed to read cached user: \(error.localizedDescription)")
             return nil
         }
     }
@@ -49,12 +42,11 @@ final class UserRepository: UserRepositoryProtocol {
         let response = try await api.getMe()
         let user = UserMapper.mapToDomain(from: response)
         try await userStorage.save(user)
-        
+
         userStorage.start(userUUID: user.uuid)
-        
+        petStorage.start(ownerUUID: user.uuid)
+
         return user
-        
-        print("getMe: saving uuid =", user.uuid, "session uuid =", await session.currentUserUUID as Any)
     }
 
     func getUser(with uuid: String) async throws -> User {
@@ -80,8 +72,8 @@ final class UserRepository: UserRepositoryProtocol {
     }
 
     func uploadPhoto(_ input: PhotoInput) async throws -> [Photo] {
-        guard let uuid = userStorage.user?.uuid else {
-            throw UserRepositoryError.noCurrentUser
+        guard let uuid = session.currentUserUUID ?? userStorage.user?.uuid else {
+            throw AppError.unauthorized(message: nil)
         }
         let request = UserPhotoMapper.mapToRequest(from: input)
         let response = try await api.uploadPhoto(request)
@@ -89,8 +81,4 @@ final class UserRepository: UserRepositoryProtocol {
         try await userStorage.updatePhotos(photos, userUUID: uuid)
         return photos
     }
-}
-
-enum UserRepositoryError: Error {
-    case noCurrentUser
 }

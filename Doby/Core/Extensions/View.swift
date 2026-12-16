@@ -17,7 +17,7 @@ extension View {
         primaryColorService: PrimaryColorService
     ) -> some View {
         self
-            .environment(\.appContainer, container)
+            .environment(container)
         
             .environment(container.petStorage)
             .environment(container.userStorage)

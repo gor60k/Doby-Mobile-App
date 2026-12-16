@@ -13,7 +13,6 @@ struct UpdatePetEndpoint: APIEndpointProtocol {
     var method: HTTPMethod { .patch }
     
     func encodeMultipart(to formData: MultipartFormData) {
-        
         if let petType = request.pet_type {
             formData.append(Data(petType.rawValue.utf8), withName: "pet_type")
         }
@@ -24,6 +23,10 @@ struct UpdatePetEndpoint: APIEndpointProtocol {
         
         if let age = request.age {
             formData.append(Data(String(age).utf8), withName: "age")
+        }
+
+        if let sex = request.sex {
+            formData.append(Data(sex.rawValue.utf8), withName: "sex")
         }
         
         if let breedName = request.breed_name {
@@ -67,6 +70,10 @@ struct UpdatePetEndpoint: APIEndpointProtocol {
         
         if let dietPattern = request.diet_pattern {
             formData.append(Data(dietPattern.utf8), withName: "diet_pattern")
+        }
+
+        if let additionalInfo = request.additional_info {
+            formData.append(Data(additionalInfo.utf8), withName: "additional_info")
         }
         
         if let dietAdditionalInfo = request.diet_additional_info {

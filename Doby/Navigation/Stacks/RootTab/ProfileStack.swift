@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ProfileStack: View {
-    @Environment(\.appContainer) private var appContainer
+    @Environment(AppContainer.self) private var appContainer
     @Environment(UserStorage.self) private var userStorage
     
     @State private var profileRouter = ProfileRouter()

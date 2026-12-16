@@ -1,8 +1,10 @@
 import Alamofire
-import GRDB
 import Foundation
+import GRDB
+import Observation
 
 @MainActor
+@Observable
 final class AppContainer {
     let dbPool: DatabasePool
     let userStorageActor: UserStorageActor
@@ -32,29 +34,35 @@ final class AppContainer {
         
         let dbURL = try Self.makeDatabaseURL()
         
-//        file:///Users/aleksandrsabelnikov/Library/Developer/CoreSimulator/Devices/60857DA3-E675-43DE-BD98-3813C289B97D/data/Containers/Data/Application/B97A6679-04C1-4797-9F94-072CF1B69836/Library/Application%20Support/Database/app.sqlite
-        
         dbPool = try DatabasePool(path: dbURL.path)
         
         let migrator = MigrationsManager.makeMigrator()
         try migrator.migrate(dbPool)
         
         userStorageActor = UserStorageActor(dbPool: dbPool)
-        userStorage = UserStorage(actor: userStorageActor)
+        let userStorage = UserStorage(actor: userStorageActor)
+        self.userStorage = userStorage
         
         petStorageActor = PetStorageActor(dbPool: dbPool)
-        petStorage = PetStorage(actor: petStorageActor)
+        let petStorage = PetStorage(actor: petStorageActor)
+        self.petStorage = petStorage
         
         tokenManager = TokenManager(
             authAPI: AuthAPI(apiClient: authApiClient),
             keychainService: keychainService,
-            sessionService: sessionService
+            sessionService: sessionService,
+            onSessionInvalidated: { userUUID in
+                try? await petStorage.clear()
+                await petStorage.stop()
+                try? await userStorage.clear(userUUID: userUUID)
+                await userStorage.stop()
+            }
         )
         
         apiClient = AppContainer.makeAuthorizedClient(tokenManager: tokenManager)
         
         authRepository = AuthRepository(
-            api: AuthAPI(apiClient: authApiClient),
+            api: AuthAPI(apiClient: apiClient),
             storage: userStorage,
             petStorage: petStorage,
             session: sessionService,
@@ -74,6 +82,11 @@ final class AppContainer {
             storage: petStorage,
             session: sessionService
         )
+
+        if sessionService.isAuthenticated, let userUUID = sessionService.currentUserUUID {
+            userStorage.start(userUUID: userUUID)
+            petStorage.start(ownerUUID: userUUID)
+        }
     }
 }
 
@@ -111,10 +124,8 @@ private extension AppContainer {
             .createDirectory(
                 at: directory,
                 withIntermediateDirectories: true
-        )
+            )
         
         return directory.appendingPathComponent("app.sqlite")
     }
 }
-
-

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AuthStack: View {
-    @Environment(\.appContainer) private var appContainer
+    @Environment(AppContainer.self) private var appContainer
     
     @State private var authRouter = AuthRouter()
     

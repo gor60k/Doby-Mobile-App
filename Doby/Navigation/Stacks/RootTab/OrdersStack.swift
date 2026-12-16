@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct OrdersStack: View {
-    @Environment(\.appContainer) private var appContainer
+    @Environment(AppContainer.self) private var appContainer
     
     @State private var ordersRouter = OrdersRouter()
     

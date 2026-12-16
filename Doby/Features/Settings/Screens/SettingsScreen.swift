@@ -1,11 +1,10 @@
-
 import SwiftUI
 import PhotosUI
 
 struct SettingsScreen: View {
 
     @Environment(ProfileRouter.self) private var router
-    @Environment(\.appContainer) private var appContainer
+    @Environment(AppContainer.self) private var appContainer
 
     @State private var viewModel: SettingsViewModel
 
