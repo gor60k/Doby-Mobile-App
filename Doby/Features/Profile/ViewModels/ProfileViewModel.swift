@@ -48,7 +48,7 @@ final class ProfileViewModel: ViewModel {
             },
             fetch: {
                 let user = try await self.fetchUser()
-                let pets = try await self.fetchPets()
+                let pets = try await self.fetchPets(for: user)
 
                 return ProfileContent(
                     user: user,
@@ -67,7 +67,7 @@ final class ProfileViewModel: ViewModel {
             return nil
         }
 
-        let pets = petRepository.cachedPets() ?? []
+        let pets = await petRepository.cachedPets() ?? []
 
         return ProfileContent(
             user: user,
@@ -85,7 +85,13 @@ final class ProfileViewModel: ViewModel {
         }
     }
 
-    private func fetchPets() async throws -> [Pet] {
-        try await petRepository.fetchPets()
+    private func fetchPets(for user: User) async throws -> [Pet] {
+        switch target {
+        case .currentUser:
+            return try await petRepository.fetchPets()
+
+        case .user:
+            return user.pets ?? []
+        }
     }
 }

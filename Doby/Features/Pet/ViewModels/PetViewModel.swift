@@ -35,10 +35,16 @@ final class PetViewModel: ViewModel {
     }
 
     func refresh() async {
-        await loadable.load {
-            let pets = try await self.repository.fetchPets()
-            return PetContent(pets: pets)
-        }
+        await loadable.load(
+            cached: {
+                guard let pets = await self.repository.cachedPets() else { return nil }
+                return PetContent(pets: pets)
+            },
+            fetch: {
+                let pets = try await self.repository.fetchPets()
+                return PetContent(pets: pets)
+            }
+        )
     }
 
     // MARK: - Actions

@@ -9,11 +9,12 @@ final class AppContainer {
     let dbPool: DatabasePool
     let userStorageActor: UserStorageActor
     let petStorageActor: PetStorageActor
+    let cityStorageActor: CityStorageActor
     
     // MARK: - Хранилища
     let userStorage: UserStorage
     let petStorage: PetStorage
-    let cityStorage = CityStorage()
+    let cityStorage: CityStorage
     
     // MARK: - Сервисы инфраструктуры
     let keychainService = KeychainService()
@@ -46,13 +47,17 @@ final class AppContainer {
         petStorageActor = PetStorageActor(dbPool: dbPool)
         let petStorage = PetStorage(actor: petStorageActor)
         self.petStorage = petStorage
+
+        cityStorageActor = CityStorageActor(dbPool: dbPool)
+        let cityStorage = CityStorage(actor: cityStorageActor)
+        self.cityStorage = cityStorage
         
         tokenManager = TokenManager(
             authAPI: AuthAPI(apiClient: authApiClient),
             keychainService: keychainService,
             sessionService: sessionService,
             onSessionInvalidated: { userUUID in
-                try? await petStorage.clear()
+                try? await petStorage.clear(ownerUUID: userUUID)
                 await petStorage.stop()
                 try? await userStorage.clear(userUUID: userUUID)
                 await userStorage.stop()

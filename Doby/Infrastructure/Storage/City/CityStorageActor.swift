@@ -2,38 +2,31 @@ import Foundation
 import GRDB
 
 actor CityStorageActor {
-    
-    private let storageKey: String
-    private let defaults: UserDefaults
-    
-    init(
-        storageKey: String = "cities",
-        defaults: UserDefaults = .standard
-    ) {
-        self.storageKey = storageKey
-        self.defaults = defaults
+    private let dbPool: DatabasePool
+
+    init(dbPool: DatabasePool) {
+        self.dbPool = dbPool
     }
-    
-    func load() -> [City]? {
-        guard
-            let data = defaults.data(forKey: storageKey),
-            let cities = try? JSONDecoder().decode([City].self, from: data)
-        else { return [] }
-        
-        return cities
+
+    func fetchAll() async throws -> [CityRecord] {
+        try await dbPool.read { db in
+            try CityRecord
+                .order(CityRecord.Columns.name.asc)
+                .fetchAll(db)
+        }
     }
-    
-    func save(_ cities: [City]?) {
-        guard let data = try? JSONEncoder().encode(cities) else { return }
-        
-        defaults.set(data, forKey: storageKey)
+
+    func replaceAll(_ cities: [CityRecord]) async throws {
+        try await dbPool.write { db in
+            let ids = cities.map(\.id)
+
+            try CityRecord
+                .filter(!ids.contains(CityRecord.Columns.id))
+                .deleteAll(db)
+
+            for city in cities {
+                try city.save(db)
+            }
+        }
     }
 }
-
-//actor CityStorageActor {
-//    private let dbPool: DatabasePool
-//    
-//    init(dbPool: DatabasePool) {
-//        self.dbPool = dbPool
-//    }
-//}

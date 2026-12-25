@@ -1,5 +1,7 @@
 import Foundation
+import GRDB
 import Observation
+import os
 
 enum UserStorageError: Error {
     case noCurrentUser
@@ -9,10 +11,11 @@ enum UserStorageError: Error {
 @Observable
 final class UserStorage {
     private let actor: UserStorageActor
+    private let logService = LogService.shared
     private var userUUID: String?
-    
+
     @ObservationIgnored private var observationTask: Task<Void, Never>?
-    
+
     private(set) var user: User?
 
     init(actor: UserStorageActor) {
@@ -28,10 +31,13 @@ final class UserStorage {
         observationTask = Task { [weak self] in
             do {
                 for try await snapshot in source {
-                    self?.user = snapshot.map(UserRecordMapper.mapToDomain(from:))
+                    guard let self, self.userUUID == userUUID, !Task.isCancelled else { return }
+                    self.user = snapshot.map(UserRecordMapper.mapToDomain(from:))
                 }
+            } catch is CancellationError {
+                return
             } catch {
-                // залогировать через LogService
+                self?.logService.database.error("User observation failed: \(error.localizedDescription)")
             }
         }
     }
@@ -45,14 +51,24 @@ final class UserStorage {
 
     func save(_ user: User) async throws {
         let snapshot = UserRecordMapper.mapToRecord(from: user)
-        try await actor.save(snapshot)
+        try await actor.save(
+            snapshot,
+            syncPhotos: user.photos != nil,
+            syncPets: user.pets != nil
+        )
     }
-    
+
     func cachedUser(uuid: String) async -> User? {
         if let user, user.uuid == uuid { return user }
-        return try? await self.user(uuid: uuid)
+
+        do {
+            return try await self.user(uuid: uuid)
+        } catch {
+            logService.database.error("Failed to read cached user: \(error.localizedDescription)")
+            return nil
+        }
     }
-    
+
     func restore(userUUID: String?) {
         if let userUUID { start(userUUID: userUUID) }
     }
@@ -61,7 +77,7 @@ final class UserStorage {
         let snapshot = UserRecordMapper.mapToRecord(from: user)
         try await actor.updateProfile(snapshot.user, city: snapshot.city)
     }
-    
+
     func updatePhotos(_ photos: [Photo], userUUID: String) async throws {
         let records = photos.map {
             UserPhotoRecordMapper.mapToRecord(from: $0, userUUID: userUUID)
@@ -78,7 +94,10 @@ final class UserStorage {
     }
 
     func clear(userUUID: String?) async throws {
+        let targetUUID = userUUID ?? self.userUUID
         stop()
-        if let userUUID { try await actor.delete(uuid: userUUID) }
+        if let targetUUID {
+            try await actor.delete(uuid: targetUUID)
+        }
     }
 }

@@ -1,4 +1,3 @@
-
 import Foundation
 import Observation
 
@@ -108,7 +107,9 @@ final class SettingsViewModel: ViewModel {
             return nil
         }
 
-        cities = (try? await userRepository.getCities()) ?? cities
+        if let cachedCities = await userRepository.cachedCities() {
+            cities = cachedCities
+        }
         applyPhotos(cachedUser.photos ?? [])
 
         return SettingsFormData(user: cachedUser)

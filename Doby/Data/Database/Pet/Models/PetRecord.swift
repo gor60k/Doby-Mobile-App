@@ -2,21 +2,25 @@ import Foundation
 import GRDB
 
 struct PetRecord: Codable, Identifiable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "pets"
-    static let databaseColumnEncodingStrategy: DatabaseColumnEncodingStrategy = .convertToSnakeCase
-    static let databaseColumnDecodingStrategy: DatabaseColumnDecodingStrategy = .convertFromSnakeCase
-    
-    
-    static let photos = hasMany(
+    nonisolated enum Columns {
+        static let id = Column("id")
+        static let ownerUUID = Column("owner_uuid")
+    }
+
+    nonisolated static let databaseTableName = "pets"
+    nonisolated static let databaseColumnEncodingStrategy: DatabaseColumnEncodingStrategy = .convertToSnakeCase
+    nonisolated static let databaseColumnDecodingStrategy: DatabaseColumnDecodingStrategy = .convertFromSnakeCase
+
+    nonisolated static let photos = hasMany(
         PetPhotoRecord.self,
-        key: "photos")
-        .order(Column("order_number"))
-    
-    static let owner = belongsTo(
+        key: "photos"
+    ).order(PetPhotoRecord.Columns.orderNumber)
+
+    nonisolated static let owner = belongsTo(
         UserRecord.self,
         using: ForeignKey(["owner_uuid"])
     )
-    
+
     let id: Int
     let petType: PetType
     let ownerUuid: String
@@ -35,7 +39,7 @@ struct PetRecord: Codable, Identifiable, FetchableRecord, PersistableRecord {
 }
 
 extension PetRecord {
-    static func replaceAll(
+    nonisolated static func replaceAll(
         _ items: [PetSnapshot],
         ownerUuid: String,
         in db: Database
@@ -43,14 +47,18 @@ extension PetRecord {
         let ids = items.map(\.pet.id)
 
         try PetRecord
-            .filter(Column("owner_uuid") == ownerUuid)
-            .filter(!ids.contains(Column("id")))
+            .filter(Columns.ownerUUID == ownerUuid)
+            .filter(!ids.contains(Columns.id))
             .deleteAll(db)
 
         for item in items {
             try item.pet.save(db)
-            try PetPhotoRecord.filter(Column("pet_id") == item.pet.id).deleteAll(db)
-            for photo in item.photos { try photo.insert(db) }
+            try PetPhotoRecord
+                .filter(PetPhotoRecord.Columns.petId == item.pet.id)
+                .deleteAll(db)
+            for photo in item.photos {
+                try photo.save(db)
+            }
         }
     }
 }

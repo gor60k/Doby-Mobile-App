@@ -105,7 +105,7 @@ final class AuthRepository: AuthRepositoryProtocol {
 
     private func clearLocalStorages(userUUID: String?) async {
         do {
-            try await petStorage.clear()
+            try await petStorage.clear(ownerUUID: userUUID)
         } catch {
             logService.database.error("Failed to clear pet storage on logout: \(error.localizedDescription)")
         }

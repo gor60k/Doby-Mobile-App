@@ -9,20 +9,20 @@ struct UserRecordMapper {
             lastName: user.lastName,
             patronymic: user.patronymic,
             phone: user.phone,
-            cityId: user.city?.id ?? 0,
+            cityId: user.city?.id,
             bio: user.bio
         )
-        
+
         return UserSnapshot(
             user: record,
             city: user.city.map(CityRecordMapper.mapToRecord(from:)),
-            photos: UserPhotoRecordMapper.mapToRecord(from: (user.photos ?? []), userUUID: user.uuid),
-            pets: PetRecordMapper.mapToRecord(from: (user.pets ?? []))
+            photos: UserPhotoRecordMapper.mapToRecord(from: user.photos ?? [], userUUID: user.uuid),
+            pets: PetRecordMapper.mapToRecord(from: user.pets ?? [])
         )
     }
-    
+
     nonisolated static func mapToDomain(from snapshot: UserSnapshot) -> User {
-        return User(
+        User(
             uuid: snapshot.user.uuid,
             username: snapshot.user.username,
             firstName: snapshot.user.firstName,

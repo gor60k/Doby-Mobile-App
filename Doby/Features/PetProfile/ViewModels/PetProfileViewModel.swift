@@ -37,15 +37,32 @@ final class PetProfileViewModel: ViewModel {
     // MARK: - Загрузка
     private func load(showsLoading: Bool = true) async {
         let previous = state
-        if showsLoading { state = .loading }
+
+        if showsLoading {
+            if let cached = await petRepository.cachedPet(with: petId) {
+                state = .loaded(cached)
+            } else {
+                state = .loading
+            }
+        }
 
         do {
-            state = .loaded(try await petRepository.fetchPet(with: petId))
+            let freshPet = try await petRepository.fetchPet(with: petId)
+            try Task.checkCancellation()
+            state = .loaded(freshPet)
         } catch is CancellationError {
-            state = previous
+            if case .loading = state {
+                state = previous
+            }
         } catch {
-            if case .loaded = previous, !showsLoading { state = previous }
-            else { state = .error(error) }
+            if case .loaded = state {
+                return
+            }
+            if case .loaded = previous, !showsLoading {
+                state = previous
+            } else {
+                state = .error(error)
+            }
         }
     }
 }

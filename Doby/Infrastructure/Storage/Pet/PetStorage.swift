@@ -1,11 +1,13 @@
 import Foundation
-import Observation
 import GRDB
+import Observation
+import os
 
 @MainActor
 @Observable
 final class PetStorage {
     private let actor: PetStorageActor
+    private let logService = LogService.shared
     private var ownerUUID: String?
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
@@ -28,10 +30,13 @@ final class PetStorage {
         observationTask = Task { [weak self] in
             do {
                 for try await items in source {
-                    self?.pets = PetRecordMapper.mapToDomain(from: items)
+                    guard let self, self.ownerUUID == ownerUUID, !Task.isCancelled else { return }
+                    self.pets = PetRecordMapper.mapToDomain(from: items)
                 }
+            } catch is CancellationError {
+                return
             } catch {
-                // залогировать через LogService
+                self?.logService.database.error("Pets observation failed: \(error.localizedDescription)")
             }
         }
     }
@@ -44,12 +49,42 @@ final class PetStorage {
         pets = nil
     }
 
+    // MARK: - Кэш (память + SQLite fallback)
+
+    func cachedPets(ownerUUID: String) async -> [Pet]? {
+        if self.ownerUUID == ownerUUID, let pets {
+            return pets
+        }
+
+        do {
+            let snapshots = try await actor.fetchAll(ownerUUID: ownerUUID)
+            guard !snapshots.isEmpty else { return nil }
+            return PetRecordMapper.mapToDomain(from: snapshots)
+        } catch {
+            logService.database.error("Failed to read cached pets: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    func cachedPet(id: Int) async -> Pet? {
+        if let pet = pets?.first(where: { $0.id == id }) {
+            return pet
+        }
+
+        do {
+            return try await pet(id: id)
+        } catch {
+            logService.database.error("Failed to read cached pet \(id): \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     // MARK: - CRUD
 
-    func set(_ pets: [Pet]) async throws {
-        guard let ownerUUID else { return }
+    func set(_ pets: [Pet], ownerUUID: String? = nil) async throws {
+        guard let targetOwnerUUID = ownerUUID ?? self.ownerUUID else { return }
         let items = PetRecordMapper.mapToRecord(from: pets)
-        try await actor.replaceAll(items, ownerUUID: ownerUUID)
+        try await actor.replaceAll(items, ownerUUID: targetOwnerUUID)
     }
 
     func update(_ pet: Pet) async throws {
@@ -58,7 +93,11 @@ final class PetStorage {
     }
 
     func patch(with petId: Int, mutate: (inout Pet) -> Void) async throws {
-        guard var pet = pets?.first(where: { $0.id == petId }) else { return }
+        var existingPet = pets?.first(where: { $0.id == petId })
+        if existingPet == nil {
+            existingPet = try await pet(id: petId)
+        }
+        guard var pet = existingPet else { return }
         mutate(&pet)
         try await update(pet)
     }
@@ -67,18 +106,13 @@ final class PetStorage {
         try await actor.delete(by: id)
     }
 
-    func clear() async throws {
-        guard let ownerUUID else { return }
-        try await actor.deleteAll(ownerUUID: ownerUUID)
+    func clear(ownerUUID: String? = nil) async throws {
+        guard let targetOwnerUUID = ownerUUID ?? self.ownerUUID else { return }
+        try await actor.deleteAll(ownerUUID: targetOwnerUUID)
     }
 
     func pet(id: Int) async throws -> Pet? {
-        let record = try await actor.fetch(with: id)
-        
-        guard var record = record else { return nil }
-        
-        let pet = PetRecordMapper.mapToDomain(from: record)
-        
-        return pet
+        guard let record = try await actor.fetch(with: id) else { return nil }
+        return PetRecordMapper.mapToDomain(from: record)
     }
 }

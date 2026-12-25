@@ -27,13 +27,11 @@ final class UserRepository: UserRepositoryProtocol {
 
     func cachedMe() async -> User? {
         guard let uuid = session.currentUserUUID else { return nil }
+        return await userStorage.cachedUser(uuid: uuid)
+    }
 
-        do {
-            return try await userStorage.user(uuid: uuid)
-        } catch {
-            logService.database.error("Failed to read cached user: \(error.localizedDescription)")
-            return nil
-        }
+    func cachedCities() async -> [City]? {
+        await cityStorage.cachedCities()
     }
 
     // MARK: - Сеть (всегда ходит на бэкенд и обновляет кэш)
@@ -62,12 +60,16 @@ final class UserRepository: UserRepositoryProtocol {
     }
 
     func getCities() async throws -> [City] {
-        if let cached = cityStorage.cities, !cached.isEmpty {
+        if let cached = await cityStorage.cachedCities(), !cached.isEmpty {
             return cached
         }
         let response = try await api.getCities()
         let cities = CityMapper.mapToDomain(from: response)
-        await cityStorage.save(cities)
+        do {
+            try await cityStorage.save(cities)
+        } catch {
+            logService.database.error("Failed to save cities cache: \(error.localizedDescription)")
+        }
         return cities
     }
 

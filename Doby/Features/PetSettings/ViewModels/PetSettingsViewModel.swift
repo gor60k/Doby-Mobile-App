@@ -51,23 +51,13 @@ final class PetSettingsViewModel: ViewModel {
     
     /// Загружает питомца и инициализирует форму
     func loadPet() async {
+        if pet == nil, let cached = await petRepository.cachedPet(with: petId) {
+            applyPet(cached)
+        }
+
         await perform {
-            let pet = try await petRepository.fetchPet(with: petId)
-            self.pet = pet
-            self.form = PetSettingsForm(from: pet)
-            self.currentPhotoURL = self.makeCurrentPhotoURL(from: pet)
-            
-            // Синхронизируем child ViewModels с формой
-            self.warningTagsViewModel = PrimaryTagsViewModel(
-                type: .warning,
-                placeholder: "Например: аллергия",
-                tags: pet.warningTags
-            )
-            self.featureTagsViewModel = PrimaryTagsViewModel(
-                type: .feature,
-                placeholder: "Например: любит детей",
-                tags: pet.specificTags
-            )
+            let freshPet = try await petRepository.fetchPet(with: petId)
+            self.applyPet(freshPet)
         }
     }
     
@@ -91,10 +81,31 @@ final class PetSettingsViewModel: ViewModel {
                 isMain: pet?.photos.isEmpty ?? true
             )
             try await petRepository.uploadPetPhoto(input, with: petId)
+            if let updatedPet = await petRepository.cachedPet(with: petId) {
+                self.pet = updatedPet
+                self.currentPhotoURL = self.makeCurrentPhotoURL(from: updatedPet)
+            }
         }
     }
     
     // MARK: - Приватные методы
+    private func applyPet(_ pet: Pet) {
+        self.pet = pet
+        self.form = PetSettingsForm(from: pet)
+        self.currentPhotoURL = makeCurrentPhotoURL(from: pet)
+
+        self.warningTagsViewModel = PrimaryTagsViewModel(
+            type: .warning,
+            placeholder: "Например: аллергия",
+            tags: pet.warningTags
+        )
+        self.featureTagsViewModel = PrimaryTagsViewModel(
+            type: .feature,
+            placeholder: "Например: любит детей",
+            tags: pet.specificTags
+        )
+    }
+
     private func makeCurrentPhotoURL(from pet: Pet) -> URL? {
         guard let photoPath = pet.photos.first(where: \.isMain)?.imageURL
               ?? pet.photos.first?.imageURL,
