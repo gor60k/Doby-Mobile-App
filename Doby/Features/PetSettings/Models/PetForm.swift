@@ -1,6 +1,6 @@
 import Foundation
 
-struct PetSettingsForm {
+struct PetSettingsForm: Equatable {
     var petType: PetType
     var name: String
     var age: Int
@@ -79,10 +79,10 @@ struct PetSettingsForm {
             height: height.nilIfZero,
             weight: weight.nilIfZero,
             breedName: breedName.nilIfEmpty,
-            dietType: dietType.nilIfEmpty,
-            dietPattern: dietPatterns.nilIfEmpty,
-            additionalInfo: description.nilIfEmpty,
-            dietAdditionalInfo: dietAdditionalInfo.nilIfEmpty,
+            dietType: dietType.trimmingCharacters(in: .whitespacesAndNewlines),
+            dietPattern: dietPatterns.trimmingCharacters(in: .whitespacesAndNewlines),
+            additionalInfo: description.trimmingCharacters(in: .whitespacesAndNewlines),
+            dietAdditionalInfo: dietAdditionalInfo.trimmingCharacters(in: .whitespacesAndNewlines),
             warningTags: warningTags,
             specificTags: featureTags
         )

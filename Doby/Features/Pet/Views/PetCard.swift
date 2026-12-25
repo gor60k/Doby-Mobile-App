@@ -23,14 +23,20 @@ struct PetCard: View {
             openPetProfile()
         }) {
             HStack(spacing: 12) {
-                KFImage(fullImageURL)
-                    .placeholder {
-                        ProgressView()
+                Group {
+                    if let fullImageURL {
+                        KFImage(fullImageURL)
+                            .placeholder {
+                                ProgressView()
+                            }
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                    } else {
+                        PrimaryAvatarPlaceholder(icon: "pawprint.fill")
                     }
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: 80, height: 80)
-                    .clipShape(Circle())
+                }
+                .frame(width: 80, height: 80)
+                .clipShape(Circle())
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(name)
@@ -38,17 +44,17 @@ struct PetCard: View {
                     
                     Text("Порода: \(breedName)")
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                     
                     Text(age.yearsString)
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                 }
                 
                 Spacer()
                 
                 Image(systemName: "chevron.right")
-                    .foregroundColor(.gray)
+                    .foregroundStyle(.secondary)
             }
             .padding()
             .background(

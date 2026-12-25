@@ -17,7 +17,13 @@ final class PetProfileViewModel: ViewModel {
         return nil
     }
 
-    var infoItems: [PetProfileInfoItem] { [] }
+    var infoItems: [PetProfileInfoItem] {
+        guard let pet else { return [] }
+        return [
+            .weight(pet.weight),
+            .height(pet.height)
+        ]
+    }
 
     // MARK: - Init
     init(petRepository: PetRepositoryProtocol, petId: Int) {

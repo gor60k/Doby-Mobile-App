@@ -14,7 +14,7 @@ struct ProfileScreen: View {
 
     // MARK: - State
 
-    @State private var currentPage = 1
+    @State private var currentPage = 0
     @State private var qrPresentation: QRPresentation?
     @State private var showPhotoGallery = false
 
@@ -38,6 +38,7 @@ struct ProfileScreen: View {
 
     var body: some View {
         content
+            .environment(\.userTarget, viewModel.target)
             .navigationTitle("Профиль")
             .navigationBarTitleDisplayMode(.inline)
             .scrollIndicators(.hidden)
@@ -80,7 +81,11 @@ struct ProfileScreen: View {
                 }
             }
             .task {
-                await viewModel.loadIfNeeded()
+                if viewModel.loadable.isLoaded {
+                    await viewModel.refresh()
+                } else {
+                    await viewModel.loadIfNeeded()
+                }
             }
             .refreshable {
                 await viewModel.refresh()
@@ -122,8 +127,9 @@ struct ProfileScreen: View {
         case .loaded(let profile):
             ProfileContentView(
                 user: profile.user,
+                pets: profile.pets,
                 orders: ordersViewModel.orders,
-                taget: viewModel.target,
+                target: viewModel.target,
                 profileNavigation: profileNavigation,
                 onPhotoTap: { showPhotoGallery = true },
                 currentPage: $currentPage

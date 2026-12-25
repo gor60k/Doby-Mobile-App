@@ -2,6 +2,7 @@ import SwiftUI
 import Foundation
 import Observation
 
+@MainActor
 @Observable
 final class PetSettingsViewModel: ViewModel {
     // MARK: - Dependencies
@@ -10,6 +11,7 @@ final class PetSettingsViewModel: ViewModel {
     
     // MARK: - Единая форма редактирования
     var form = PetSettingsForm()
+    private var loadedFormSnapshot: PetSettingsForm?
     
     // MARK: - Child ViewModels
     let photoPickerViewModel = PrimaryPhotoPickerViewModel()
@@ -29,9 +31,18 @@ final class PetSettingsViewModel: ViewModel {
     // MARK: - Meta
     let petId: Int
     let ownerUUID: String
-    var isUploadingPhoto = false
     
     private let baseURL = APIConstants.getImageBaseURL()
+
+    private var hasUserEdits: Bool {
+        guard let loadedFormSnapshot else { return false }
+        var current = form
+        current.warningTags = warningTagsViewModel.tags
+        current.featureTags = featureTagsViewModel.tags
+        return current != loadedFormSnapshot
+            || !warningTagsViewModel.input.isEmpty
+            || !featureTagsViewModel.input.isEmpty
+    }
     
     // MARK: - Initialization
     init(
@@ -51,34 +62,44 @@ final class PetSettingsViewModel: ViewModel {
     /// Загружает питомца и инициализирует форму
     func loadPet() async {
         if pet == nil, let cached = await petRepository.cachedPet(with: petId) {
-            applyPet(cached)
+            applyPet(cached, overwriteForm: true)
         }
 
         await perform {
             let freshPet = try await petRepository.fetchPet(with: petId)
-            self.applyPet(freshPet)
+            self.applyPet(freshPet, overwriteForm: !self.hasUserEdits)
         }
     }
     
     /// Сохраняет изменения на сервер
     @discardableResult
     func updatePet() async -> Bool {
+        // Фиксируем незавершённый ввод тегов перед отправкой
+        warningTagsViewModel.addTag()
+        featureTagsViewModel.addTag()
+
         // Синхронизируем теги из child ViewModels в форму перед отправкой
         form.warningTags = warningTagsViewModel.tags
         form.featureTags = featureTagsViewModel.tags
         
-        return await perform {
+        let didSave = await perform {
             let input = form.toUpdateInput()
             try await petRepository.updatePet(input, with: petId)
         }
+
+        if didSave {
+            loadedFormSnapshot = form
+        }
+
+        return didSave
     }
     
     func uploadPhoto(_ data: Data) async {
-        await perform {
+        let didUpload = await perform {
             let input = PhotoInput(
                 image: data,
                 orderNumber: (pet?.photos.count ?? 0) + 1,
-                isMain: pet?.photos.isEmpty ?? true
+                isMain: true
             )
             try await petRepository.uploadPetPhoto(input, with: petId)
             if let updatedPet = await petRepository.cachedPet(with: petId) {
@@ -86,13 +107,22 @@ final class PetSettingsViewModel: ViewModel {
                 self.currentPhotoURL = self.makeCurrentPhotoURL(from: updatedPet)
             }
         }
+
+        if !didUpload {
+            photoPickerViewModel.selectedPhotoImage = nil
+        }
     }
     
     // MARK: - Приватные методы
-    private func applyPet(_ pet: Pet) {
+    private func applyPet(_ pet: Pet, overwriteForm: Bool) {
         self.pet = pet
-        self.form = PetSettingsForm(from: pet)
         self.currentPhotoURL = makeCurrentPhotoURL(from: pet)
+
+        guard overwriteForm else { return }
+
+        let newForm = PetSettingsForm(from: pet)
+        self.form = newForm
+        self.loadedFormSnapshot = newForm
 
         self.warningTagsViewModel = PrimaryTagsViewModel(
             type: .warning,

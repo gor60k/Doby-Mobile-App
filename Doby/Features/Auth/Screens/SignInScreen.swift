@@ -28,17 +28,6 @@ struct SignInScreen: View {
         )
         .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .errorAlert(
-            Binding(
-                get: {
-                    viewModel.actionError
-                },
-                set: { newValue in
-                    if newValue == nil {
-                        viewModel.clearActionError()
-                    }
-                }
-            )
-        )
+        .errorAlert(for: viewModel)
     }
 }

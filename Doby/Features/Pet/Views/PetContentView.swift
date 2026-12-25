@@ -24,24 +24,22 @@ struct PetContentView: View {
                     HStack {
                         if isEditing {
                             Button(role: .destructive) {
-                                Task {
-                                    actions.deletePet(pet.id)
-                                }
+                                actions.deletePet(pet.id)
                             } label: {
                                 Image(systemName: "trash")
+                                    .frame(width: 44, height: 44)
                             }
                             .transition(.move(edge: .leading).combined(with: .opacity))
                         }
                         
                         PetCard(
                             id: pet.id,
-                            imageURL: pet.photos.first?.imageURL,
+                            imageURL: pet.photos.first(where: \.isMain)?.imageURL ?? pet.photos.first?.imageURL,
                             name: pet.name,
                             breedName: pet.breedName,
                             age: pet.age,
                             openPetProfile: { actions.openPetProfile(pet.id) }
                         )
-//                        .loadingPlaceholder(isLoading: viewModel.isLoading)
                     }
                     .animation(.easeInOut, value: isEditing)
                 }

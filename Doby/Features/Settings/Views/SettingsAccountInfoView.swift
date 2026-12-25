@@ -5,11 +5,8 @@ struct SettingsAccountInfoView: View {
     
     var body: some View {
         Section("Данные аккаунта") {
-            TextField("Почта", text: $email)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .textContentType(.emailAddress)
+            LabeledContent("Почта", value: email.isEmpty ? "Не указана" : email)
+                .foregroundStyle(.secondary)
         }
     }
 }

@@ -18,8 +18,8 @@ struct PetAddingInfoView: View {
             .pickerStyle(.segmented)
             
             Picker("Пол питомца", selection: $petGender) {
-                Text("Мальчик").tag(Gender.male)
-                Text("Девочка").tag(Gender.female)
+                Text("Мальчик").tag(PetGender.male)
+                Text("Девочка").tag(PetGender.female)
             }
             .pickerStyle(.segmented)
 
@@ -29,7 +29,7 @@ struct PetAddingInfoView: View {
             TextField("Порода", text: $breedName)
                 .textInputAutocapitalization(.words)
 
-            Stepper("Возраст: \(age) лет", value: $age, in: 0...30)
+            Stepper("Возраст: \(age.yearsString)", value: $age, in: 0...30)
         }
     }
 }

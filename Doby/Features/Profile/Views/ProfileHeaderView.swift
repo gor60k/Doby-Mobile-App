@@ -14,7 +14,7 @@ struct ProfileHeaderView: View {
     private let baseURL: URL = APIConstants.getImageBaseURL()
     
     private var imageURL: URL? {
-        guard let photo else { return nil }
+        guard let photo, !photo.imageURL.isEmpty else { return nil }
         return baseURL.appendingPathComponent(photo.imageURL)
     }
     
@@ -34,21 +34,30 @@ struct ProfileHeaderView: View {
     }
     
     private var subtitle: String {
-        return "42 года, \(cityName ?? "город не указан")"
+        if let cityName, !cityName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return cityName
+        }
+        return "Город не указан"
     }
     
     var body: some View {
         VStack {
             Button(action: showPhotoGallery) {
-                KFImage(imageURL)
-                    .placeholder {
+                Group {
+                    if let imageURL {
+                        KFImage(imageURL)
+                            .placeholder {
+                                PrimaryAvatarPlaceholder(icon: "person.fill")
+                            }
+                            .resizable()
+                            .scaledToFill()
+                    } else {
                         PrimaryAvatarPlaceholder(icon: "person.fill")
                     }
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 100, height: 100)
-                    .clipShape(Circle())
-                    .unredacted()
+                }
+                .frame(width: 100, height: 100)
+                .clipShape(Circle())
+                .unredacted()
             }
             
             Text(fullName)
@@ -74,7 +83,7 @@ struct ProfileHeaderView: View {
                 username: "Username username",
                 firstName: "",
                 lastName: "",
-                cityName: "",
+                cityName: "Москва",
                 showPhotoGallery: {}
             )
             

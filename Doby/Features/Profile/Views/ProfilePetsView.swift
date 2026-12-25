@@ -4,7 +4,7 @@ struct ProfilePetsView: View {
     @Environment(PrimaryColorService.self) private var primaryColorService
     @Environment(\.userTarget) private var target
     
-    @State var currentPage: Int = 0
+    @Binding var currentPage: Int
     
     let pets: [Pet]
     
@@ -36,14 +36,15 @@ struct ProfilePetsView: View {
                     VStack {
                         PrimarySlider(
                             currentPage: $currentPage,
-                            items: pets,
+                            items: pets
                         ) { pet in
                             ProfilePetCardView(
                                 id: pet.id,
-                                imageURL: pet.photos.first?.imageURL,
+                                imageURL: pet.photos.first(where: \.isMain)?.imageURL ?? pet.photos.first?.imageURL,
                                 name: pet.name,
                                 breedName: pet.breedName,
                                 age: pet.age,
+                                gender: pet.gender,
                                 description: pet.additionalInfo,
                                 openPetProfile: { id in
                                     openPetProfile(id)
@@ -54,7 +55,7 @@ struct ProfilePetsView: View {
                         
                         PrimaryPagination(
                             numberOfPages: pets.count,
-                            currentPage: currentPage
+                            currentPage: min(currentPage, max(pets.count - 1, 0))
                         )
                     }
                 }
@@ -67,6 +68,13 @@ struct ProfilePetsView: View {
                         .padding(.vertical, 16)
                         .padding(.trailing, 16)
                     }
+                }
+            }
+            .onChange(of: pets.count) { _, newCount in
+                if newCount > 0 && currentPage >= newCount {
+                    currentPage = newCount - 1
+                } else if newCount == 0 {
+                    currentPage = 0
                 }
             }
         }

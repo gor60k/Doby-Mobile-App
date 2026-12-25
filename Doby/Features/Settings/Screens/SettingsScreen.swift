@@ -5,10 +5,15 @@ struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var viewModel: SettingsViewModel
+    @State private var isLogoutConfirmationPresented = false
 
     let settingsNavigation: SettingsNavigation
 
-    private func logout() {
+    private func requestLogout() {
+        isLogoutConfirmationPresented = true
+    }
+
+    private func confirmLogout() {
         Task {
             await viewModel.logout()
         }
@@ -30,7 +35,7 @@ struct SettingsScreen: View {
             openAppearance: settingsNavigation.openSettingsAppearance,
             openPrivacy: settingsNavigation.openSettingsPrivacy,
             openNotifications: settingsNavigation.openSettingsNotifications,
-            logout: logout
+            logout: requestLogout
         )
     }
 
@@ -78,12 +83,6 @@ struct SettingsScreen: View {
         .navigationTitle("Настройки")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            Button("Выйти") {
-                logout()
-            }
-            .disabled(viewModel.isLoading)
-        }
         .settingsToolbar(
             isSaveDisabled: !viewModel.loadable.isLoaded || viewModel.isLoading,
             onSave: saveChanges
@@ -91,17 +90,18 @@ struct SettingsScreen: View {
         .task {
             await viewModel.loadIfNeeded()
         }
-        .errorAlert(
-            Binding(
-                get: {
-                    viewModel.actionError
-                },
-                set: { newValue in
-                    if newValue == nil {
-                        viewModel.clearActionError()
-                    }
-                }
-            )
-        )
+        .confirmationDialog(
+            "Выйти из аккаунта?",
+            isPresented: $isLogoutConfirmationPresented,
+            titleVisibility: .visible
+        ) {
+            Button("Выйти", role: .destructive) {
+                confirmLogout()
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Для повторного входа потребуется ввести логин и пароль.")
+        }
+        .errorAlert(for: viewModel)
     }
 }

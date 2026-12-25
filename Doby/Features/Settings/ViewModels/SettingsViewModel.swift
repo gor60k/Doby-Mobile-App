@@ -15,6 +15,7 @@ final class SettingsViewModel: ViewModel {
     // MARK: - State
 
     let loadable = LoadableState<SettingsFormData>()
+    private var loadedFormSnapshot: SettingsFormData?
 
     var form: SettingsFormData {
         get {
@@ -32,6 +33,13 @@ final class SettingsViewModel: ViewModel {
     private var photosCount = 0
 
     private let baseURL = APIConstants.getImageBaseURL()
+
+    private var hasUserEdits: Bool {
+        guard let loadedFormSnapshot, let current = loadable.content else {
+            return false
+        }
+        return current != loadedFormSnapshot
+    }
 
     // MARK: - Init
 
@@ -58,29 +66,39 @@ final class SettingsViewModel: ViewModel {
     func updateUser() async -> Bool {
         guard let formData = loadable.content else { return false }
 
-        return await perform {
+        let didSave = await perform {
             let input = UpdateUserInput(
                 firstName: formData.firstName.nilIfEmpty,
                 lastName: formData.lastName.nilIfEmpty,
                 phone: formData.phone.nilIfEmpty,
                 city: formData.selectedCityId,
-                bio: formData.bio.nilIfEmpty
+                bio: formData.bio.trimmingCharacters(in: .whitespacesAndNewlines)
             )
 
             try await userRepository.updateMe(input)
         }
+
+        if didSave {
+            loadedFormSnapshot = formData
+        }
+
+        return didSave
     }
 
     func uploadPhoto(_ data: Data) async {
-        await perform {
+        let didUpload = await perform {
             let input = PhotoInput(
                 image: data,
                 orderNumber: photosCount + 1,
-                isMain: photosCount == 0
+                isMain: true
             )
 
             let photos = try await userRepository.uploadPhoto(input)
             applyPhotos(photos)
+        }
+
+        if !didUpload {
+            photoPickerViewModel.selectedPhotoImage = nil
         }
     }
 
@@ -114,7 +132,12 @@ final class SettingsViewModel: ViewModel {
         }
         applyPhotos(cachedUser.photos ?? [])
 
-        return SettingsFormData(user: cachedUser)
+        let formData = SettingsFormData(user: cachedUser)
+        if !hasUserEdits {
+            loadedFormSnapshot = formData
+            return formData
+        }
+        return loadable.content ?? formData
     }
 
     private func fetchSettings() async throws -> SettingsFormData {
@@ -132,7 +155,12 @@ final class SettingsViewModel: ViewModel {
 
         applyPhotos(user.photos ?? [])
 
-        return SettingsFormData(user: user)
+        let freshForm = SettingsFormData(user: user)
+        if hasUserEdits, let editedForm = loadable.content {
+            return editedForm
+        }
+        loadedFormSnapshot = freshForm
+        return freshForm
     }
 
     // MARK: - Photos

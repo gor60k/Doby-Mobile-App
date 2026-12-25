@@ -2,41 +2,40 @@ import SwiftUI
 
 struct SettingsAppearensScreen: View {
     @Environment(ThemeService.self) private var themeService
-    @Environment(PrimaryColorService.self) var primaryColorService
-    
-    @State var themeSelection: AppTheme = .system
-    @State var primaryColorSelection: AppPrimaryColor = .yellow
+    @Environment(PrimaryColorService.self) private var primaryColorService
     
     let themeOptions: [AppTheme] = [.system, .dark, .light]
     let primaryOptions: [AppPrimaryColor] = [.yellow, .blue, .green]
+
+    private var themeBinding: Binding<AppTheme> {
+        Binding(
+            get: { themeService.theme },
+            set: { themeService.theme = $0 }
+        )
+    }
+
+    private var primaryColorBinding: Binding<AppPrimaryColor> {
+        Binding(
+            get: { primaryColorService.primaryColor },
+            set: { primaryColorService.setPrimaryColor($0) }
+        )
+    }
     
     var body: some View {
         Form {
             Section(header: Text("Тема")) {
-                Picker("Выберите", selection: $themeSelection) {
+                Picker("Выберите", selection: themeBinding) {
                     ForEach(themeOptions, id: \.self) { option in
                         Text(option.rawValue)
                             .tag(option)
                     }
                 }
-                .onChange(of: themeSelection) { oldValue, newValue in
-                    themeService.theme = newValue
-                }
-                .onAppear {
-                    themeSelection = themeService.theme
-                }
                 
-                Picker("Акцентный цвет", selection: $primaryColorSelection) {
+                Picker("Акцентный цвет", selection: primaryColorBinding) {
                     ForEach(primaryOptions, id: \.self) { option in
                         Text(option.rawValue)
                             .tag(option)
                     }
-                }
-                .onChange(of: primaryColorSelection) { oldValue, newValue in
-                    primaryColorService.setPrimaryColor(newValue)
-                }
-                .onAppear {
-                    primaryColorSelection = primaryColorService.primaryColor
                 }
                 
                 RoundedRectangle(cornerRadius: 12)

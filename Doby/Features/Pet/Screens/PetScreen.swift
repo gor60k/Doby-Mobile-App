@@ -4,6 +4,7 @@ struct PetScreen: View {
 
     @State private var viewModel: PetViewModel
     @State private var isEditing = false
+    @State private var petPendingDelete: Pet?
 
     // MARK: - Navigation
 
@@ -24,16 +25,21 @@ struct PetScreen: View {
 
     // MARK: - Actions
 
-    private func deletePet(id: Int) {
+    private func requestDeletePet(id: Int) {
+        petPendingDelete = viewModel.pets.first(where: { $0.id == id })
+    }
+
+    private func confirmDeletePet(_ pet: Pet) {
+        petPendingDelete = nil
         Task {
-            await viewModel.deletePet(id: id)
+            await viewModel.deletePet(id: pet.id)
         }
     }
 
     private var actions: PetContentActions {
         .init(
             openPetAdding: openPetAdding,
-            deletePet: deletePet(id:),
+            deletePet: requestDeletePet(id:),
             openPetProfile: openPetProfile
         )
     }
@@ -50,11 +56,34 @@ struct PetScreen: View {
             openPetAdding()
         }
         .task {
-            await viewModel.loadIfNeeded()
+            if viewModel.loadable.isLoaded {
+                await viewModel.refresh()
+            } else {
+                await viewModel.loadIfNeeded()
+            }
         }
         .refreshable {
             await viewModel.refresh()
         }
+        .confirmationDialog(
+            "Удалить питомца?",
+            isPresented: Binding(
+                get: { petPendingDelete != nil },
+                set: { if !$0 { petPendingDelete = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: petPendingDelete
+        ) { pet in
+            Button("Удалить «\(pet.name)»", role: .destructive) {
+                confirmDeletePet(pet)
+            }
+            Button("Отмена", role: .cancel) {
+                petPendingDelete = nil
+            }
+        } message: { _ in
+            Text("Это действие нельзя отменить.")
+        }
+        .errorAlert(for: viewModel)
     }
 
     @ViewBuilder

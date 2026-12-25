@@ -4,6 +4,7 @@ struct PetProfileContentView: View {
     
     let pet: Pet
     let infoItems: [PetProfileInfoItem]
+    let openSettings: () -> Void
 
     // Локальное UI-состояние
     @State private var currentPage = 0
@@ -39,7 +40,7 @@ struct PetProfileContentView: View {
                             options: PetDetailsTab.allCases,
                             title: \.title,
                             description: pet.additionalInfo,
-                            buttonAction: {}
+                            buttonAction: openSettings
                         )
                     }
                 }

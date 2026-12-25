@@ -9,6 +9,7 @@ struct ProfilePetCardView: View {
     let name: String
     let breedName: String
     let age: Int
+    let gender: PetGender
     let description: String?
     
     let openPetProfile: (Int) -> Void
@@ -16,39 +17,51 @@ struct ProfilePetCardView: View {
     private let baseURL: URL = APIConstants.getImageBaseURL()
     
     private var fullImageURL: URL? {
-        guard let imageURL else { return nil }
-        
-        return URL(string: baseURL.absoluteString)?.appendingPathComponent(imageURL)
+        guard let imageURL, !imageURL.isEmpty else { return nil }
+        return baseURL.appendingPathComponent(imageURL)
+    }
+
+    private var genderLabel: String {
+        switch gender {
+        case .male: "Мальчик"
+        case .female: "Девочка"
+        }
     }
     
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            VStack {
-                KFImage(fullImageURL)
-                    .placeholder {
-                        ProgressView()
-                    }
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: 80)
+            Group {
+                if let fullImageURL {
+                    KFImage(fullImageURL)
+                        .placeholder {
+                            ProgressView()
+                        }
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Image("PetAvatarPlaceholder")
+                        .resizable()
+                        .scaledToFill()
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
             
             VStack(alignment: .leading) {
                 Text(name)
                     .font(.system(.title2, design: .rounded, weight: .semibold))
-                    .foregroundColor(primaryColorService.primaryColor.color)
+                    .foregroundStyle(primaryColorService.primaryColor.color)
 
                 Text(breedName)
                     .font(.system(.subheadline, design: .rounded))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
 
                 HStack(spacing: 12) {
                     Label(age.yearsString, systemImage: "calendar")
-                    Label("Мальчик", systemImage: "pawprint")
+                    Label(genderLabel, systemImage: "pawprint")
                 }
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
 
                 Divider()
                     .padding(.vertical, 4)
@@ -57,33 +70,33 @@ struct ProfilePetCardView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Обо мне")
                             .font(.system(.caption, design: .rounded))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
 
                         Text(description)
                             .font(.system(.footnote, design: .rounded))
-                            .foregroundColor(.primary)
+                            .foregroundStyle(.primary)
                             .lineLimit(3)
                     }
                 } else {
                     Text("Описание не заполнено")
                         .font(.system(.footnote, design: .rounded))
-                        .foregroundColor(.primary)
+                        .foregroundStyle(.secondary)
                         .lineLimit(3)
                 }
             
                 Spacer()
                 
-                Button(action: {
+                Button {
                     openPetProfile(id)
-                }) {
+                } label: {
                     Text("Подробнее")
-                        .font(.system(.caption, design: .rounded))
-                        .foregroundColor(.white)
-                        
+                        .font(.system(.caption, design: .rounded, weight: .medium))
+                        .foregroundStyle(.white)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 12)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(primaryColorService.primaryColor.color))
                 }
-                .padding(.vertical, 6)
-                .padding(.horizontal, 12)
-                .background(RoundedRectangle(cornerRadius: 12).fill(primaryColorService.primaryColor.color))
+                .buttonStyle(.plain)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)

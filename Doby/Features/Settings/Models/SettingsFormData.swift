@@ -13,7 +13,7 @@ extension SettingsFormData {
             firstName: user.firstName ?? "",
             lastName: user.lastName ?? "",
             phone: user.phone ?? "",
-            selectedCityId: user.city?.id ?? 0,
+            selectedCityId: user.city?.id,
             bio: user.bio ?? "",
             email: user.username
         )

@@ -3,8 +3,9 @@ import SwiftUI
 struct ProfileContentView: View {
     // Данные приходят снаружи, вью их не владеет
     let user: User
+    let pets: [Pet]
     let orders: [Order]
-    var taget: ProfileTarget
+    let target: ProfileTarget
     let profileNavigation: ProfileNavigation
     let onPhotoTap: () -> Void
 
@@ -13,13 +14,13 @@ struct ProfileContentView: View {
     // Локальное UI-состояние, принадлежит только этой вью
     @State private var selection: ProfileDetailsTab = .about
 
-    private var isOwner: Bool { taget == .currentUser }
+    private var isOwner: Bool { target == .currentUser }
 
     var body: some View {
         section {
             ProfileHeaderView(
                 uuid: user.uuid,
-                photo: user.photos?.first,
+                photo: user.photos?.first(where: \.isMain) ?? user.photos?.first,
                 username: user.username,
                 firstName: user.firstName,
                 lastName: user.lastName,
@@ -31,8 +32,8 @@ struct ProfileContentView: View {
         section {
             PrimaryCollapsibleSection(title: "Питомцы") {
                 ProfilePetsView(
-                    currentPage: currentPage,
-                    pets: user.pets ?? [],
+                    currentPage: $currentPage,
+                    pets: pets,
                     openPetAdding: profileNavigation.openPetAdding,
                     openPetProfile: profileNavigation.openPetProfile
                 )

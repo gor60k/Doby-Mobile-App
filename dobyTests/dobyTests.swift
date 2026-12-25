@@ -39,7 +39,7 @@ struct AppErrorTests {
     }
 }
 
-@Suite("ViewModel, LoadableState & AuthValidation")
+@Suite("ViewModel, LoadableState & Forms")
 struct UIFoundationTests {
     @MainActor
     @Test func viewModelPerformReturnsAccurateSuccessAndNormalizesErrors() async {
@@ -177,6 +177,92 @@ struct UIFoundationTests {
         #expect(!validation.isRegisterPasswordValid)
         #expect(validation.isLoginFormValid)
         #expect(!validation.isRegisterFormValid)
+    }
+
+    @Test func settingsFormDataPreservesNilCityId() {
+        let userWithoutCity = User(
+            uuid: "u-1",
+            username: "tester@doby.app",
+            firstName: "Иван",
+            lastName: nil,
+            patronymic: nil,
+            phone: nil,
+            city: nil,
+            bio: nil,
+            pets: nil,
+            photos: nil
+        )
+        let formWithoutCity = SettingsFormData(user: userWithoutCity)
+        #expect(formWithoutCity.selectedCityId == nil)
+
+        let userWithCity = User(
+            uuid: "u-2",
+            username: "tester@doby.app",
+            firstName: "Иван",
+            lastName: nil,
+            patronymic: nil,
+            phone: nil,
+            city: City(id: 5, name: "Москва", translit: "moscow"),
+            bio: nil,
+            pets: nil,
+            photos: nil
+        )
+        let formWithCity = SettingsFormData(user: userWithCity)
+        #expect(formWithCity.selectedCityId == 5)
+    }
+
+    @MainActor
+    @Test func petAddingValidationEnforcesRequiredFields() {
+        let viewModel = PetAddingViewModel(repository: MockPetRepository())
+
+        #expect(viewModel.validateForm(hasPhotos: true) == .invalidName)
+
+        viewModel.form.name = "  Бобик  "
+        #expect(viewModel.validateForm(hasPhotos: true) == .invalidBreed)
+
+        viewModel.form.breedName = "Корги"
+        viewModel.form.height = 0
+        #expect(viewModel.validateForm(hasPhotos: true) == .invalidHeight)
+
+        viewModel.form.height = 30
+        viewModel.form.weight = 0
+        #expect(viewModel.validateForm(hasPhotos: true) == .invalidWeight)
+
+        viewModel.form.weight = 12
+        #expect(viewModel.validateForm(hasPhotos: false) == .missingPhotos)
+        #expect(viewModel.validateForm(hasPhotos: true) == nil)
+    }
+
+    @Test func petSettingsFormAllowsClearingOptionalTextFields() {
+        var form = PetSettingsForm(
+            name: "Бобик",
+            breedName: "Корги",
+            height: 30,
+            weight: 12,
+            description: "   ",
+            dietType: "",
+            dietPatterns: "  ",
+            dietAdditionalInfo: ""
+        )
+
+        let input = form.toUpdateInput()
+        #expect(input.name == "Бобик")
+        #expect(input.additionalInfo == "")
+        #expect(input.dietType == "")
+        #expect(input.dietPattern == "")
+        #expect(input.dietAdditionalInfo == "")
+
+        form.name = ""
+        #expect(form.toUpdateInput().name == nil)
+    }
+
+    @MainActor
+    @Test func petProfileViewModelPopulatesInfoItemsAfterLoad() async {
+        let viewModel = PetProfileViewModel(petRepository: MockPetRepository(), petId: 0)
+        #expect(viewModel.infoItems.isEmpty)
+
+        await viewModel.loadIfNeeded()
+        #expect(viewModel.infoItems.count == 2)
     }
 }
 

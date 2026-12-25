@@ -23,24 +23,38 @@ struct PetSettingsScreen: View {
     
     var body: some View {
         content
-        .navigationTitle(viewModel.pet?.name ?? "")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Готово") {
-                    Task {
-                        let didSave = await viewModel.updatePet()
-                        if didSave {
-                            openPetProfile()
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(viewModel.pet?.name ?? "")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Готово") {
+                        Task {
+                            let didSave = await viewModel.updatePet()
+                            if didSave {
+                                openPetProfile()
+                            }
                         }
                     }
+                    .disabled(viewModel.isLoading || viewModel.pet == nil)
                 }
-                .disabled(viewModel.isLoading)
+
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Готово") {
+                        UIApplication.shared.sendAction(
+                            #selector(UIResponder.resignFirstResponder),
+                            to: nil,
+                            from: nil,
+                            for: nil
+                        )
+                    }
+                }
             }
-        }
-        .task {
-            await viewModel.loadPet()
-        }
+            .task {
+                await viewModel.loadPet()
+            }
+            .errorAlert(for: viewModel)
     }
     
     @ViewBuilder

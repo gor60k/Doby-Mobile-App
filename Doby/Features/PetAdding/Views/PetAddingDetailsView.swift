@@ -5,17 +5,23 @@ struct PetAddingDetailsView: View {
     @Binding var weight: Int
     @Binding var description: String
     
-    var heightString: Binding<String> {
+    private var heightString: Binding<String> {
         Binding<String>(
-            get: { String(self.height) },
-            set: { self.height = Int($0) ?? 0 }
+            get: { self.height > 0 ? String(self.height) : "" },
+            set: { newValue in
+                let digits = newValue.filter(\.isNumber)
+                self.height = Int(digits) ?? 0
+            }
         )
     }
     
-    var weightString: Binding<String> {
+    private var weightString: Binding<String> {
         Binding<String>(
-            get: { String(self.weight) },
-            set: { self.weight = Int($0) ?? 0 }
+            get: { self.weight > 0 ? String(self.weight) : "" },
+            set: { newValue in
+                let digits = newValue.filter(\.isNumber)
+                self.weight = Int(digits) ?? 0
+            }
         )
     }
     
@@ -40,7 +46,7 @@ struct PetAddingDetailsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Описание")
                 TextField(
-                    "Опишите своего питомца, напрмер: характер, любимые и нелюбимые люди, и т.д.",
+                    "Опишите своего питомца, например: характер, любимые и нелюбимые люди, и т.д.",
                     text: $description,
                     axis: .vertical
                 )

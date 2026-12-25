@@ -18,7 +18,13 @@ struct PetProfileScreen: View {
         content
             .background(.primaryBackground)
             .ignoresSafeArea(edges: .top)
-            .task { await viewModel.loadIfNeeded() }
+            .task {
+                if viewModel.pet != nil {
+                    await viewModel.refresh()
+                } else {
+                    await viewModel.loadIfNeeded()
+                }
+            }
             .petProfileToolbar(onEdit: { openSettings(viewModel.petId) })
     }
 
@@ -30,7 +36,11 @@ struct PetProfileScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .loaded(let pet):
             ScrollView {
-                PetProfileContentView(pet: pet, infoItems: viewModel.infoItems)
+                PetProfileContentView(
+                    pet: pet,
+                    infoItems: viewModel.infoItems,
+                    openSettings: { openSettings(pet.id) }
+                )
             }
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.refresh() }

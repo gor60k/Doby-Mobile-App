@@ -5,16 +5,12 @@ struct SettingsBIOView: View {
     
     var body: some View {
         Section("О себе") {
-            ZStack(alignment: .leading) {
-                if bio.isEmpty {
-                    Text("Расскажите о себе")
-                        .foregroundColor(Color(.secondaryLabel).opacity(0.5))
-                        .padding(.leading, 5)
-                }
-                TextEditor(text: $bio)
-                    .frame(maxWidth: .infinity)
-            }
-            
+            TextField(
+                "Расскажите о себе",
+                text: $bio,
+                axis: .vertical
+            )
+            .lineLimit(4...8)
         }
     }
 }

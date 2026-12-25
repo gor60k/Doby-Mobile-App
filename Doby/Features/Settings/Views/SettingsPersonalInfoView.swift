@@ -21,9 +21,11 @@ struct SettingsPersonalInfoView: View {
                 .textContentType(.telephoneNumber)
 
             Picker("Город", selection: $selectedCityId) {
+                Text("Не выбран")
+                    .tag(Int?.none)
                 ForEach(cities) { city in
                     Text(city.name)
-                        .tag(city.id)
+                        .tag(Optional(city.id))
                 }
             }
         }

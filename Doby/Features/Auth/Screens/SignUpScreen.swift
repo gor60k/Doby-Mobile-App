@@ -26,18 +26,7 @@ struct SignUpScreen: View {
         )
         .padding(.horizontal, 16)
         .scrollDismissesKeyboard(.interactively)
-        .errorAlert(
-            Binding(
-                get: {
-                    viewModel.actionError
-                },
-                set: { newValue in
-                    if newValue == nil {
-                        viewModel.clearActionError()
-                    }
-                }
-            )
-        )
+        .errorAlert(for: viewModel)
     }
 }
 

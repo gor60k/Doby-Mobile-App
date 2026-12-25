@@ -73,7 +73,6 @@ struct LoadingPlaceholder: ViewModifier {
                         }
                 }
             }
-//            .opacity(isLoading ? 0 : 1)
     }
 }
 
@@ -100,6 +99,20 @@ extension View {
                 .compactMap { $0 }
                 .joined(separator: "\n"))
         }
+    }
+
+    @MainActor
+    func errorAlert(for viewModel: ViewModel) -> some View {
+        errorAlert(
+            Binding(
+                get: { viewModel.actionError },
+                set: { newValue in
+                    if newValue == nil {
+                        viewModel.clearActionError()
+                    }
+                }
+            )
+        )
     }
 }
 
