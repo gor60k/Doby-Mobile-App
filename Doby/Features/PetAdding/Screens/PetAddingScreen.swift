@@ -1,10 +1,8 @@
-
 import SwiftUI
-import PhotosUI
 
 struct PetAddingScreen: View {
 
-    @Environment(PetRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
 
     @State private var viewModel: PetAddingViewModel
 
@@ -17,7 +15,7 @@ struct PetAddingScreen: View {
             let isCreated = await viewModel.addPet()
 
             if isCreated {
-                router.pop()
+                dismiss()
             }
         }
     }
@@ -31,7 +29,6 @@ struct PetAddingScreen: View {
             addPet: addPet,
             isLoading: viewModel.isLoading
         )
-//        .errorAlert($viewModel.actionError)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Добавьте питомца!")
         .navigationBarTitleDisplayMode(.inline)

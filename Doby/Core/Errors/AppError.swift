@@ -110,6 +110,27 @@ nonisolated enum AppError: LocalizedError, Sendable, Equatable {
         return .unknown(message: nil)
     }
 
+    static func isCancellation(_ error: Error) -> Bool {
+        from(error) == .cancelled
+    }
+
+    /// Возвращает безопасную для отображения пользователю ошибку:
+    /// сетевые и системные ошибки (`AFError`, `URLError`) преобразуются в `AppError`,
+    /// а доменные `LocalizedError` (например, `PetError`, `UserError`) сохраняют своё сообщение.
+    static func userFacingError(from error: Error) -> Error {
+        let appError = from(error)
+
+        if case .unknown(nil) = appError,
+           error.asAFError == nil,
+           !(error is URLError),
+           let localized = error as? any LocalizedError,
+           localized.errorDescription != nil {
+            return error
+        }
+
+        return appError
+    }
+
     static func from(statusCode: Int, message: String?) -> AppError {
         switch statusCode {
         case 400, 405, 415:

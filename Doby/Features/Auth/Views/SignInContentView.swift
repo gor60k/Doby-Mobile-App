@@ -1,5 +1,5 @@
 import SwiftUI
-import _AuthenticationServices_SwiftUI
+import AuthenticationServices
 
 struct SignInContentView: View {
     let validation: AuthValidation

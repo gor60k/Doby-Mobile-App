@@ -1,4 +1,3 @@
-
 import Foundation
 import Observation
 
@@ -15,9 +14,9 @@ final class AuthViewModel: ViewModel {
     var email = ""
     var password = ""
     var confirmPassword = ""
-    
+
     // MARK: - Validation
-    
+
     var validation: AuthValidation {
         .init(
             email: email,
@@ -34,19 +33,20 @@ final class AuthViewModel: ViewModel {
 
     // MARK: - Authentication
 
-    func register() async {
-        var validation = validation
-        
+    @discardableResult
+    func register() async -> Bool {
+        let validation = validation
+
         guard validation.isEmailValid else {
             setValidationError("Введите корректный email")
-            return
+            return false
         }
 
         guard validation.isRegisterPasswordValid else {
             setValidationError(
                 "Пароли не совпадают или слишком короткие"
             )
-            return
+            return false
         }
 
         let input = RegisterInput(
@@ -54,24 +54,25 @@ final class AuthViewModel: ViewModel {
             password: password
         )
 
-        await perform {
+        return await perform {
             try await self.repository.register(input: input)
         }
     }
 
-    func login() async {
+    @discardableResult
+    func login() async -> Bool {
         let validation = validation
-        
+
         guard validation.isEmailValid else {
             setValidationError("Введите корректный email")
-            return
+            return false
         }
-        
+
         guard validation.isLoginPasswordValid else {
             setValidationError(
                 "Введите пароль длиной не менее 8 символов"
             )
-            return
+            return false
         }
 
         let input = LoginInput(
@@ -79,19 +80,20 @@ final class AuthViewModel: ViewModel {
             password: password
         )
 
-        await perform {
+        return await perform {
             try await self.repository.login(input: input)
         }
     }
 
-    func logout() async {
+    @discardableResult
+    func logout() async -> Bool {
         await perform {
             try await self.repository.logout()
         }
     }
 
     // MARK: - Validation Helpers
-    
+
     private func setValidationError(_ message: String) {
         setActionError(
             AppError.validation(message: message)

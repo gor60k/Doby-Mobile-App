@@ -3,12 +3,13 @@ import Kingfisher
 
 struct PetProfileGallaryView: View {
     @Binding var currentPage: Int
-    let items: [Photo?]
+    let items: [Photo]
     
     private let baseURL = APIConstants.getImageBaseURL()
     
     private func getFullImageURL(imageURL: String) -> URL? {
-        return URL(string: baseURL.absoluteString)?.appendingPathComponent(imageURL)
+        guard !imageURL.isEmpty else { return nil }
+        return baseURL.appendingPathComponent(imageURL)
     }
     
     private var isPreview: Bool {
@@ -17,33 +18,50 @@ struct PetProfileGallaryView: View {
     
     var body: some View {
         ZStack {
-            PrimarySlider(
-                currentPage: $currentPage,
-                items: items as! [Photo],
-            ) { slide in
-                Group {
-                    if isPreview {
-                        Image("PetAvatarPlaceholder")
-                            .resizable()
-                            .scaledToFill()
-                    } else {
-                        KFImage(getFullImageURL(imageURL: slide.imageURL))
-                            .placeholder { ProgressView() }
-                            .resizable()
-                            .scaledToFill()
+            if items.isEmpty {
+                Image("PetAvatarPlaceholder")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 350)
+                    .clipped()
+            } else {
+                PrimarySlider(
+                    currentPage: $currentPage,
+                    items: items
+                ) { slide in
+                    Group {
+                        if isPreview {
+                            Image("PetAvatarPlaceholder")
+                                .resizable()
+                                .scaledToFill()
+                        } else if let url = getFullImageURL(imageURL: slide.imageURL) {
+                            KFImage(url)
+                                .placeholder { ProgressView() }
+                                .resizable()
+                                .scaledToFill()
+                        } else {
+                            Image("PetAvatarPlaceholder")
+                                .resizable()
+                                .scaledToFill()
+                        }
                     }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 350)
+                    .clipped()
                 }
-                .frame(maxHeight: 350)
             }
         }
-        .frame(alignment: .bottom)
         .frame(height: 350)
+        .clipped()
         .overlay(alignment: .bottomLeading) {
-            PrimaryGalleryPagination(
-                currentPage: currentPage,
-                itemsCount: items.count
-            )
-            .offset(x: 16, y: -32)
+            if !items.isEmpty {
+                PrimaryGalleryPagination(
+                    currentPage: min(currentPage, items.count - 1),
+                    itemsCount: items.count
+                )
+                .offset(x: 16, y: -32)
+            }
         }
     }
 }
@@ -54,5 +72,3 @@ struct PetProfileGallaryView: View {
         items: []
     )
 }
-
-

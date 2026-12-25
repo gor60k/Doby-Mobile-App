@@ -12,14 +12,23 @@ struct SettingsPrivacyScreen: View {
     var body: some View {
         Form {
             Section(header: Text("Смена пароля")) {
-                TextField("Старый пароль", text: $viewModel.password)
-                TextField("Придумайте новый пароль", text: $viewModel.newPassword)
-                TextField("Повторите новый пароль", text: $viewModel.confirmNewPassword)
+                SecureField("Старый пароль", text: $viewModel.password)
+                    .textContentType(.password)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                SecureField("Придумайте новый пароль", text: $viewModel.newPassword)
+                    .textContentType(.newPassword)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                SecureField("Повторите новый пароль", text: $viewModel.confirmNewPassword)
+                    .textContentType(.newPassword)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
             }
             
             Button(action: {}) {
                 Text("Сменить пароль")
-                    .foregroundColor(primaryColorService.primaryColor.color)
+                    .foregroundStyle(primaryColorService.primaryColor.color)
             }
         }
         .navigationTitle("Приватность")

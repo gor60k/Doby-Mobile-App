@@ -2,9 +2,6 @@ import SwiftUI
 
 struct PetScreen: View {
 
-    @Environment(PrimaryColorService.self)
-    private var primaryColorService
-
     @State private var viewModel: PetViewModel
     @State private var isEditing = false
 
@@ -58,7 +55,6 @@ struct PetScreen: View {
         .refreshable {
             await viewModel.refresh()
         }
-//        .errorAlert($viewModel.actionError)
     }
 
     @ViewBuilder
@@ -80,11 +76,19 @@ struct PetScreen: View {
             )
 
         case .error(let error):
-            ContentUnavailableView(
-                "Не удалось загрузить питомцев",
-                systemImage: "exclamationmark.triangle",
-                description: Text(error.localizedDescription)
-            )
+            ContentUnavailableView {
+                Label("Не удалось загрузить питомцев", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error.localizedDescription)
+            } actions: {
+                Button("Повторить") {
+                    Task {
+                        await viewModel.refresh()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .padding(.top, 40)
         }
     }
 }

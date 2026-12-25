@@ -58,7 +58,7 @@ extension SettingsStack {
             ),
             petId: petId,
             ownerUUID: ownerUUID,
-            openPetProfile: {}
+            openPetProfile: { settingsRouter.pop() }
         )
     }
 }

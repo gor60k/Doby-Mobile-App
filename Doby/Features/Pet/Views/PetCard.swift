@@ -2,9 +2,6 @@ import SwiftUI
 import Kingfisher
 
 struct PetCard: View {
-    @Environment(PetRouter.self) private var router
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
     let id: Int
     let imageURL: String?
     let name: String
@@ -16,9 +13,9 @@ struct PetCard: View {
     private let baseURL = APIConstants.getImageBaseURL()
     
     private var fullImageURL: URL? {
-        guard let imageURL else { return nil}
+        guard let imageURL, !imageURL.isEmpty else { return nil }
         
-        return URL(string: baseURL.absoluteString)?.appendingPathComponent(imageURL)
+        return baseURL.appendingPathComponent(imageURL)
     }
     
     var body: some View {

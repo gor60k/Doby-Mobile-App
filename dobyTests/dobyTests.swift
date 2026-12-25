@@ -1,3 +1,4 @@
+import Alamofire
 import Foundation
 import GRDB
 import Testing
@@ -23,6 +24,7 @@ struct AppErrorTests {
         #expect(AppError.from(URLError(.notConnectedToInternet)) == .noInternet)
         #expect(AppError.from(URLError(.timedOut)) == .timeout)
         #expect(AppError.from(URLError(.cancelled)) == .cancelled)
+        #expect(AppError.isCancellation(AFError.explicitlyCancelled))
     }
 
     @Test func extractsServerMessagesSafely() {
@@ -34,6 +36,147 @@ struct AppErrorTests {
 
         let metadataOnlyJSON = Data(#"{"trace_id": "abc-123", "code": "err_internal"}"#.utf8)
         #expect(AppError.serverMessage(from: metadataOnlyJSON) == nil)
+    }
+}
+
+@Suite("ViewModel, LoadableState & AuthValidation")
+struct UIFoundationTests {
+    @MainActor
+    @Test func viewModelPerformReturnsAccurateSuccessAndNormalizesErrors() async {
+        let vm = ViewModel()
+
+        let succeeded = await vm.perform { }
+        #expect(succeeded)
+        #expect(vm.actionError == nil)
+
+        let cancelledByURL = await vm.perform {
+            throw URLError(.cancelled)
+        }
+        #expect(!cancelledByURL)
+        #expect(vm.actionError == nil)
+
+        let cancelledByAF = await vm.perform {
+            throw AFError.explicitlyCancelled
+        }
+        #expect(!cancelledByAF)
+        #expect(vm.actionError == nil)
+
+        let failedWithAF = await vm.perform {
+            throw AFError.responseValidationFailed(reason: .unacceptableStatusCode(code: 500))
+        }
+        #expect(!failedWithAF)
+        #expect((vm.actionError as? AppError) == .server(message: nil))
+
+        let failedWithDomainError = await vm.perform {
+            throw PetError.invalidName
+        }
+        #expect(!failedWithDomainError)
+        #expect(vm.actionError?.localizedDescription == PetError.invalidName.localizedDescription)
+    }
+
+    @MainActor
+    @Test func viewModelPerformRejectsReentrancy() async {
+        let vm = ViewModel()
+        var secondResult: Bool?
+
+        let firstResult = await vm.perform {
+            secondResult = await vm.perform { }
+        }
+
+        #expect(firstResult)
+        #expect(secondResult == false)
+    }
+
+    @MainActor
+    @Test func loadableStateHandlesCancellationAndUpdateClearsStale() async {
+        let loadable = LoadableState<String>()
+
+        await loadable.load(fetch: {
+            throw AFError.explicitlyCancelled
+        })
+        if case .idle = loadable.state {
+            // OK: не застрял в .loading и не показал ошибку
+        } else {
+            Issue.record("Expected .idle after cancellation from empty state")
+        }
+
+        await loadable.load(
+            cached: { "cached" },
+            fetch: { throw URLError(.notConnectedToInternet) }
+        )
+        #expect(loadable.content == "cached")
+        #expect(loadable.isStale)
+
+        loadable.update("fresh")
+        #expect(loadable.content == "fresh")
+        #expect(!loadable.isStale)
+    }
+
+    @MainActor
+    @Test func loadableStateIgnoresStaleOverlappingLoads() async {
+        let loadable = LoadableState<String>()
+
+        let firstTask = Task {
+            await loadable.load(fetch: {
+                try await Task.sleep(for: .milliseconds(120))
+                return "older"
+            })
+        }
+
+        try? await Task.sleep(for: .milliseconds(20))
+
+        await loadable.load(fetch: {
+            return "newer"
+        })
+
+        await firstTask.value
+        #expect(loadable.content == "newer")
+    }
+
+    @Test func authValidationRejectsMalformedEmailsAndAcceptsValidOnes() {
+        let invalidEmails = [
+            "",
+            "   ",
+            "@.",
+            "a b@example.com",
+            "foo.bar@",
+            "@example.com",
+            "user@domain",
+            "user@domain..com",
+            ".user@example.com",
+            "user.@example.com",
+            "user@a.b"
+        ]
+
+        for email in invalidEmails {
+            let validation = AuthValidation(email: email, password: "password123", confirmPassword: "password123")
+            #expect(!validation.isEmailValid, "Expected invalid email: \(email)")
+        }
+
+        let validEmails = [
+            "user@example.com",
+            "  first.last+tag@sub.domain.ru  ",
+            "test_123@doby.app"
+        ]
+
+        for email in validEmails {
+            let validation = AuthValidation(email: email, password: "password123", confirmPassword: "password123")
+            #expect(validation.isEmailValid, "Expected valid email: \(email)")
+        }
+    }
+
+    @Test func authValidationSeparatesPasswordLengthFromConfirmation() {
+        let validation = AuthValidation(
+            email: "user@example.com",
+            password: "password123",
+            confirmPassword: ""
+        )
+
+        #expect(validation.isPasswordLengthValid)
+        #expect(!validation.isPasswordConfirmed)
+        #expect(!validation.isRegisterPasswordValid)
+        #expect(validation.isLoginFormValid)
+        #expect(!validation.isRegisterFormValid)
     }
 }
 

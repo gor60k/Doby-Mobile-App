@@ -1,9 +1,6 @@
 import SwiftUI
-import AuthenticationServices
 
 struct SignInScreen: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    @Environment(SessionService.self) private var sessionService
     @Environment(AuthRouter.self) private var authRouter
 
     @State private var viewModel: AuthViewModel
@@ -15,10 +12,6 @@ struct SignInScreen: View {
     private func login() {
         Task {
             await viewModel.login()
-
-            if viewModel.actionError == nil {
-                sessionService.setAuthenticated(true)
-            }
         }
     }
 

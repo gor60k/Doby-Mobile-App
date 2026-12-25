@@ -1,9 +1,7 @@
 import SwiftUI
-import PhotosUI
 
 struct PetSettingsScreen: View {
     @State private var viewModel: PetSettingsViewModel
-    @State private var selectedPhotoItem: PhotosPickerItem?
     
     let petId: Int
     let ownerUUID: String
@@ -31,10 +29,13 @@ struct PetSettingsScreen: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Готово") {
                     Task {
-                        await viewModel.updatePet()
-                        openPetProfile()
+                        let didSave = await viewModel.updatePet()
+                        if didSave {
+                            openPetProfile()
+                        }
                     }
                 }
+                .disabled(viewModel.isLoading)
             }
         }
         .task {

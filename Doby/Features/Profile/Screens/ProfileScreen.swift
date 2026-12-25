@@ -2,6 +2,11 @@ import SwiftUI
 
 struct ProfileScreen: View {
 
+    private struct QRPresentation: Identifiable {
+        let id: String
+        let imageURL: String?
+    }
+
     // MARK: - ViewModels
 
     @State private var viewModel: ProfileViewModel
@@ -10,7 +15,7 @@ struct ProfileScreen: View {
     // MARK: - State
 
     @State private var currentPage = 1
-    @State private var showQRSheet = false
+    @State private var qrPresentation: QRPresentation?
     @State private var showPhotoGallery = false
 
     // MARK: - Dependencies
@@ -42,20 +47,26 @@ struct ProfileScreen: View {
             )
             .profileToolbar(
                 isCurrentUser: viewModel.target.isCurrentUser,
+                isQREnabled: viewModel.user != nil,
                 onEditTap: profileNavigation.openSettings,
-                onQRScanTap: { showQRSheet = true }
+                onQRScanTap: openQRSheet
             )
-            .fullScreenCover(isPresented: $showQRSheet) {
-                if let user = viewModel.user {
-                    ProfileQRScreen(
-                        showQRSheet: $showQRSheet,
-                        userUUID: user.uuid,
-                        userImageURL: user.photos?.first?.imageURL,
-                        onScanCompleted: {
-                            showQRSheet = false
+            .fullScreenCover(item: $qrPresentation) { presentation in
+                ProfileQRScreen(
+                    showQRSheet: Binding(
+                        get: { qrPresentation != nil },
+                        set: { isPresented in
+                            if !isPresented {
+                                qrPresentation = nil
+                            }
                         }
-                    )
-                }
+                    ),
+                    userUUID: presentation.id,
+                    userImageURL: presentation.imageURL,
+                    onScanCompleted: {
+                        qrPresentation = nil
+                    }
+                )
             }
             .fullScreenCover(isPresented: $showPhotoGallery) {
                 if let user = viewModel.user {
@@ -74,6 +85,14 @@ struct ProfileScreen: View {
             .refreshable {
                 await viewModel.refresh()
             }
+    }
+
+    private func openQRSheet() {
+        guard let user = viewModel.user else { return }
+        qrPresentation = QRPresentation(
+            id: user.uuid,
+            imageURL: user.photos?.first(where: \.isMain)?.imageURL ?? user.photos?.first?.imageURL
+        )
     }
 
     // MARK: - Content
@@ -111,11 +130,19 @@ struct ProfileScreen: View {
             )
 
         case .error(let error):
-            ContentUnavailableView(
-                "Не удалось загрузить профиль",
-                systemImage: "exclamationmark.triangle",
-                description: Text(error.localizedDescription)
-            )
+            ContentUnavailableView {
+                Label("Не удалось загрузить профиль", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error.localizedDescription)
+            } actions: {
+                Button("Повторить") {
+                    Task {
+                        await viewModel.refresh()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .padding(.top, 40)
         }
     }
 

@@ -35,8 +35,19 @@ struct PetProfileScreen: View {
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.refresh() }
         case .error(let error):
-            Text(error.localizedDescription)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ContentUnavailableView {
+                Label("Не удалось загрузить профиль питомца", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error.localizedDescription)
+            } actions: {
+                Button("Повторить") {
+                    Task {
+                        await viewModel.reload()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

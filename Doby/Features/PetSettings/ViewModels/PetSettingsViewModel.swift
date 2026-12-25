@@ -1,7 +1,6 @@
 import SwiftUI
 import Foundation
 import Observation
-import PhotosUI
 
 @Observable
 final class PetSettingsViewModel: ViewModel {
@@ -62,12 +61,13 @@ final class PetSettingsViewModel: ViewModel {
     }
     
     /// Сохраняет изменения на сервер
-    func updatePet() async {
+    @discardableResult
+    func updatePet() async -> Bool {
         // Синхронизируем теги из child ViewModels в форму перед отправкой
         form.warningTags = warningTagsViewModel.tags
         form.featureTags = featureTagsViewModel.tags
         
-        await perform {
+        return await perform {
             let input = form.toUpdateInput()
             try await petRepository.updatePet(input, with: petId)
         }

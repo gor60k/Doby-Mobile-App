@@ -19,6 +19,7 @@ struct PetAddingSubmitView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
+            .disabled(isLoading)
         }
     }
 }

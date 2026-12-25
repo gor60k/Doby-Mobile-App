@@ -1,7 +1,7 @@
 import Foundation
-import _PhotosUI_SwiftUI
 import Observation
 import PhotosUI
+import SwiftUI
 
 @MainActor
 @Observable
@@ -43,9 +43,8 @@ final class PetAddingViewModel: ViewModel {
         let warningTags = warningTagsViewModel.tags
         let featureTags = featureTagsViewModel.tags
 
-        let photos = await loadPhotosData(from: selectedPhotoItems)
-
-        await perform {
+        return await perform {
+            let photos = await loadPhotosData(from: selectedPhotoItems)
             try Task.checkCancellation()
 
             let input = CreatePetInput(
@@ -67,8 +66,6 @@ final class PetAddingViewModel: ViewModel {
 
             _ = try await repository.createPet(input: input)
         }
-
-        return actionError == nil
     }
 
     private func loadPhotosData(

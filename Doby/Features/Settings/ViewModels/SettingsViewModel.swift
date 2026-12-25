@@ -54,10 +54,11 @@ final class SettingsViewModel: ViewModel {
         await load()
     }
 
-    func updateUser() async {
-        let formData = form
+    @discardableResult
+    func updateUser() async -> Bool {
+        guard let formData = loadable.content else { return false }
 
-        await perform {
+        return await perform {
             let input = UpdateUserInput(
                 firstName: formData.firstName.nilIfEmpty,
                 lastName: formData.lastName.nilIfEmpty,
@@ -83,7 +84,8 @@ final class SettingsViewModel: ViewModel {
         }
     }
 
-    func logout() async {
+    @discardableResult
+    func logout() async -> Bool {
         await perform {
             try await authRepository.logout()
         }
@@ -121,9 +123,10 @@ final class SettingsViewModel: ViewModel {
         // Ошибка загрузки городов не должна ломать экран.
         do {
             cities = try await userRepository.getCities()
-        } catch is CancellationError {
-            throw CancellationError()
         } catch {
+            if AppError.isCancellation(error) {
+                throw error
+            }
             // Оставляем предыдущий список городов.
         }
 

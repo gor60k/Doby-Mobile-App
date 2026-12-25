@@ -1,6 +1,5 @@
 import SwiftUI
 import PhotosUI
-import _PhotosUI_SwiftUI
 
 struct PetAddingPhotoView: View {
     @Binding var selectedPhotoItems: [PhotosPickerItem]

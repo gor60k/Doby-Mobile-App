@@ -10,6 +10,7 @@ final class PetProfileViewModel: ViewModel {
     // MARK: - Состояние
     let petId: Int
     private(set) var state: LoadState<Pet> = .idle
+    private var loadGeneration: UInt64 = 0
 
     var pet: Pet? {
         if case .loaded(let pet) = state { return pet }
@@ -30,18 +31,26 @@ final class PetProfileViewModel: ViewModel {
         await load()
     }
 
+    func reload() async {
+        await load(showsLoading: true)
+    }
+
     func refresh() async {
         await load(showsLoading: false)
     }
 
     // MARK: - Загрузка
     private func load(showsLoading: Bool = true) async {
+        loadGeneration &+= 1
+        let generation = loadGeneration
         let previous = state
 
         if showsLoading {
             if let cached = await petRepository.cachedPet(with: petId) {
+                guard generation == loadGeneration else { return }
                 state = .loaded(cached)
             } else {
+                guard generation == loadGeneration else { return }
                 state = .loading
             }
         }
@@ -49,19 +58,29 @@ final class PetProfileViewModel: ViewModel {
         do {
             let freshPet = try await petRepository.fetchPet(with: petId)
             try Task.checkCancellation()
+            guard generation == loadGeneration else { return }
             state = .loaded(freshPet)
-        } catch is CancellationError {
-            if case .loading = state {
-                state = previous
-            }
         } catch {
+            guard generation == loadGeneration else { return }
+
+            if AppError.isCancellation(error) {
+                if case .loading = state {
+                    if case .loading = previous {
+                        state = .idle
+                    } else {
+                        state = previous
+                    }
+                }
+                return
+            }
+
             if case .loaded = state {
                 return
             }
             if case .loaded = previous, !showsLoading {
                 state = previous
             } else {
-                state = .error(error)
+                state = .error(AppError.userFacingError(from: error))
             }
         }
     }

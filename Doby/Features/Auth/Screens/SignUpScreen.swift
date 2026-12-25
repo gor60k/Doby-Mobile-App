@@ -1,10 +1,6 @@
-
 import SwiftUI
 
 struct SignUpScreen: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    @Environment(SessionService.self) private var sessionService
-
     @State private var viewModel: AuthViewModel
 
     init(viewMode: AuthViewModel) {
@@ -14,10 +10,6 @@ struct SignUpScreen: View {
     private func register() {
         Task {
             await viewModel.register()
-
-            if viewModel.actionError == nil {
-                sessionService.setAuthenticated(true)
-            }
         }
     }
 
@@ -25,7 +17,7 @@ struct SignUpScreen: View {
         SignUpContentView(
             validation: viewModel.validation,
             actions: .init(
-                register: {register()},
+                register: { register() }
             ),
             email: $viewModel.email,
             password: $viewModel.password,
@@ -52,5 +44,4 @@ struct SignUpScreen: View {
 #Preview {
     SignUpScreen(viewMode: .mock)
         .PreviewAppEnvironment()
-        .environment(SessionService())
 }

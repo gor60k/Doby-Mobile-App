@@ -8,10 +8,11 @@ class ViewModel {
     private(set) var actionError: Error?
     private(set) var isLoading = false
 
+    @discardableResult
     func perform(
         _ action: () async throws -> Void
-    ) async {
-        guard !isLoading else { return }
+    ) async -> Bool {
+        guard !isLoading else { return false }
 
         isLoading = true
         actionError = nil
@@ -22,19 +23,23 @@ class ViewModel {
 
         do {
             try await action()
-        } catch is CancellationError {
-            return
+            return true
         } catch {
-            actionError = (error as? any LocalizedError)
-                ?? AppError.from(error)
+            if AppError.isCancellation(error) {
+                return false
+            }
+
+            actionError = AppError.userFacingError(from: error)
+            return false
         }
     }
 
     func clearActionError() {
         actionError = nil
     }
-    
+
     func setActionError(_ error: Error) {
-        actionError = error
+        guard !AppError.isCancellation(error) else { return }
+        actionError = AppError.userFacingError(from: error)
     }
 }

@@ -44,9 +44,9 @@ struct SignUpContentView: View {
                     AuthPasswordFieldView(
                         title: "Придумайте пароль",
                         placeholder: "Пароль не менее 8 символов",
-                        isValid: validation.isRegisterPasswordValid,
+                        isValid: validation.isPasswordLengthValid,
                         showsError: didEditPassword,
-                        errorText: validation.isRegisterPasswordValid
+                        errorText: validation.isPasswordLengthValid
                             ? nil
                             : "Минимум 8 символов",
                         password: $password

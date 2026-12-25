@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ProfileToolbarModifier: ViewModifier {
     let isCurrentUser: Bool
+    let isQREnabled: Bool
     let onEditTap: () -> Void
     let onQRScanTap: () -> Void
     
@@ -11,17 +12,19 @@ struct ProfileToolbarModifier: ViewModifier {
                 if isCurrentUser {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Изм.", action: onEditTap)
-                        .tint(.primary)
+                            .tint(.primary)
                     }
                     
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Поделиться", systemImage: "qrcode", action: onQRScanTap)
-                        .tint(.primary)
+                            .tint(.primary)
+                            .disabled(!isQREnabled)
                     }
                 } else {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Поделиться", systemImage: "qrcode", action: onQRScanTap)
-                        .tint(.primary)
+                            .tint(.primary)
+                            .disabled(!isQREnabled)
                     }
                     
                     ToolbarItem(placement: .topBarTrailing) {
@@ -60,11 +63,13 @@ struct ProfileToolbarModifier: ViewModifier {
 extension View {
     func profileToolbar(
         isCurrentUser: Bool,
+        isQREnabled: Bool = true,
         onEditTap: @escaping () -> Void,
         onQRScanTap: @escaping () -> Void
     ) -> some View {
         modifier(ProfileToolbarModifier(
             isCurrentUser: isCurrentUser,
+            isQREnabled: isQREnabled,
             onEditTap: onEditTap,
             onQRScanTap: onQRScanTap
         ))

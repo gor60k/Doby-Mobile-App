@@ -1,35 +1,25 @@
 import SwiftUI
-import PhotosUI
 
 struct SettingsScreen: View {
 
-    @Environment(ProfileRouter.self) private var router
-    @Environment(AppContainer.self) private var appContainer
+    @Environment(\.dismiss) private var dismiss
 
     @State private var viewModel: SettingsViewModel
-
-    private var sessionService: SessionService {
-        appContainer.sessionService
-    }
 
     let settingsNavigation: SettingsNavigation
 
     private func logout() {
         Task {
             await viewModel.logout()
-
-            if viewModel.actionError == nil {
-                sessionService.setAuthenticated(false)
-            }
         }
     }
 
     private func saveChanges() {
         Task {
-            await viewModel.updateUser()
+            let didSave = await viewModel.updateUser()
 
-            if viewModel.actionError == nil {
-                router.pop()
+            if didSave {
+                dismiss()
             }
         }
     }
@@ -55,15 +45,9 @@ struct SettingsScreen: View {
     var body: some View {
         Group {
             switch viewModel.loadable.state {
-            case .idle:
-                Text("Не загружен экран")
-                    .frame(maxWidth: .infinity)
-                    .padding()
-
-            case .loading:
+            case .idle, .loading:
                 ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 40)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             case .loaded:
                 SettingsContentView(
@@ -75,9 +59,19 @@ struct SettingsScreen: View {
                 )
 
             case .error(let error):
-                Text(error.localizedDescription)
-                    .frame(maxWidth: .infinity)
-                    .padding()
+                ContentUnavailableView {
+                    Label("Не удалось загрузить настройки", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(error.localizedDescription)
+                } actions: {
+                    Button("Повторить") {
+                        Task {
+                            await viewModel.refresh()
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -88,8 +82,12 @@ struct SettingsScreen: View {
             Button("Выйти") {
                 logout()
             }
+            .disabled(viewModel.isLoading)
         }
-        .settingsToolbar(onSave: saveChanges)
+        .settingsToolbar(
+            isSaveDisabled: !viewModel.loadable.isLoaded || viewModel.isLoading,
+            onSave: saveChanges
+        )
         .task {
             await viewModel.loadIfNeeded()
         }
