@@ -1,6 +1,6 @@
 import Foundation
 
-struct LogoutEndpoint: APIEndpointProtocol {
+nonisolated struct LogoutEndpoint: APIEndpointProtocol {
     typealias Response = EmptyDTO
 
     var baseURL: URL { APIConstants.baseURL }

@@ -2,18 +2,16 @@ import Alamofire
 import Foundation
 import os
 
-final class APIClient: APIClientProtocol {
+nonisolated final class APIClient: APIClientProtocol {
     private static let emptyResponseCodes = Set(200..<300)
 
     private let session: Session
-    private let decoder: JSONDecoder
-    private let logService = LogService.shared
-    
+    private let logger = Logger(subsystem: "com.doby.app", category: "network")
+
     init(session: Session) {
         self.session = session
-        self.decoder = Self.makeDecoder()
     }
-    
+
     func request<E: APIEndpointProtocol>(_ endpoint: E) async throws -> E.Response {
         let response: DataResponse<Data, AFError>
 
@@ -37,7 +35,7 @@ final class APIClient: APIClientProtocol {
         return try decode(response, as: E.Response.self)
     }
 
-    private func decode<Response: Decodable>(
+    private func decode<Response: Decodable & Sendable>(
         _ response: DataResponse<Data, AFError>,
         as type: Response.Type
     ) throws -> Response {
@@ -68,16 +66,16 @@ final class APIClient: APIClientProtocol {
         }
 
         do {
-            return try decoder.decode(Response.self, from: data)
+            return try Self.makeDecoder().decode(Response.self, from: data)
         } catch {
-            logService.network.error(
-                "Failed to decode \(String(describing: Response.self)): \(String(describing: error))"
+            logger.error(
+                "Failed to decode \(String(describing: Response.self), privacy: .public): \(String(describing: error), privacy: .private)"
             )
             throw AppError.invalidResponse
         }
     }
 
-    private static func makeDecoder() -> JSONDecoder {
+    static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()

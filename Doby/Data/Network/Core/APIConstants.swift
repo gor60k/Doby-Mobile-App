@@ -1,6 +1,6 @@
 import Foundation
 
-enum APIConstants {
+nonisolated enum APIConstants {
     static let baseURL: URL = {
         #if DEBUG
         if let envValue = ProcessInfo.processInfo.environment["API_BASE_URL"],
@@ -42,12 +42,12 @@ enum APIConstants {
     }
 }
 
-extension APIConstants {
+nonisolated extension APIConstants {
     static func getImageBaseURL() -> URL {
         if baseURL.lastPathComponent == "api" {
             return baseURL.deletingLastPathComponent()
         }
-        
+
         return baseURL
     }
 }

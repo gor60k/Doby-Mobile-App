@@ -2,7 +2,7 @@ import Alamofire
 import Foundation
 
 /// Ошибка, которую можно безопасно и понятно показать пользователю.
-enum AppError: LocalizedError {
+nonisolated enum AppError: LocalizedError, Sendable, Equatable {
     case noInternet
     case timeout
     case cancelled
@@ -138,7 +138,7 @@ enum AppError: LocalizedError {
     }
 }
 
-extension AppError {
+nonisolated extension AppError {
     /// Поддерживает распространённые форматы ошибок: message, detail, error и errors.
     static func serverMessage(from data: Data?) -> String? {
         guard let data,

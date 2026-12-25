@@ -1,17 +1,14 @@
-import SwiftUI
+import Foundation
+import os
 
 final class DeepLinkManager {
-    static func parse(url: URL) -> DeepLink? {
+    private static let logger = LogService.shared.ui
 
-        print("🔗 DeepLinkManager.parse")
-        print("url =", url.absoluteString)
-        print("scheme =", url.scheme ?? "nil")
-        print("host =", url.host ?? "nil")
-        print("path =", url.path)
-        print("pathComponents =", url.pathComponents)
+    static func parse(url: URL) -> DeepLink? {
+        logger.debug("DeepLink parse: scheme=\(url.scheme ?? "nil", privacy: .public), host=\(url.host ?? "nil", privacy: .public)")
 
         guard url.scheme == "dobydog" else {
-            print("❌ wrong scheme")
+            logger.debug("DeepLink rejected: unsupported scheme")
             return nil
         }
 
@@ -20,18 +17,18 @@ final class DeepLinkManager {
 
         switch host {
         case "profile":
-            guard components.count >= 2 else {
-                print("❌ profile uuid missing")
+            guard components.count >= 2, !components[1].isEmpty else {
+                logger.error("DeepLink rejected: profile uuid missing")
                 return nil
             }
 
             let uuid = components[1]
-            print("✅ profile deeplink:", uuid)
+            logger.debug("DeepLink resolved: profile")
 
             return .profile(uuid)
 
         default:
-            print("❌ unknown host:", host ?? "nil")
+            logger.debug("DeepLink rejected: unknown host \(host ?? "nil", privacy: .public)")
             return nil
         }
     }

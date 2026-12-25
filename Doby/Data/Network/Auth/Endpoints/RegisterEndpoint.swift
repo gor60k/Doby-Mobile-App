@@ -1,6 +1,6 @@
 import Foundation
 
-struct RegisterEndpoint: APIEndpointProtocol {
+nonisolated struct RegisterEndpoint: APIEndpointProtocol {
     typealias Response = RegisterResponse
 
     let request: RegisterRequest
@@ -8,5 +8,8 @@ struct RegisterEndpoint: APIEndpointProtocol {
     var baseURL: URL { APIConstants.baseURL }
     var path: String { "/auth/register/" }
     var method: HTTPMethod { .post }
-    var body: Data? { try? JSONEncoder().encode(request) }
+
+    func encodeBody() throws -> Data? {
+        try JSONEncoder().encode(request)
+    }
 }

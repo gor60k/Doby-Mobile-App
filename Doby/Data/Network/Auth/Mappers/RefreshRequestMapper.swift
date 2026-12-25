@@ -1,6 +1,6 @@
-struct RefreshRequestMapper {
+nonisolated struct RefreshRequestMapper {
     static func map(input: RefreshInput) -> RefreshRequest {
-        return RefreshRequest(
+        RefreshRequest(
             refresh: input.refresh
         )
     }

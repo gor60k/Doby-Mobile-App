@@ -1,6 +1,6 @@
 import Foundation
 
-struct DeleteMeEndpoint: APIEndpointProtocol {
+nonisolated struct DeleteMeEndpoint: APIEndpointProtocol {
     typealias Response = EmptyDTO
 
     var baseURL: URL { APIConstants.baseURL }

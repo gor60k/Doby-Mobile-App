@@ -6,8 +6,8 @@
 
 - **Платформа:** iOS (`IPHONEOS_DEPLOYMENT_TARGET = 26.0`, `SWIFT_VERSION = 5.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`).
 - **UI и состояние:** SwiftUI + `Observation` (`@Observable`), кастомный `DesignSystem` и библиотека `UIComponents/`.
-- **Сеть:** `Alamofire` (`APIClient`, `AuthInterceptor`, `TokenManager`, `NetworkLogService`) + `WebSocketService` для чата.
-- **Локальная БД и кэш:** `GRDB.swift` (`DatabasePool` в `Application Support/Database/app.sqlite` + `MigrationsManager` + реактивный `ValueObservation`).
+- **Сеть:** `Alamofire` (`nonisolated APIClient`, `APIEndpointProtocol`, `AuthInterceptor`, `TokenManager`, `NetworkLogService` с `#if DEBUG` и редактированием секретов) + `WebSocketService` для чата.
+- **Локальная БД и кэш:** `GRDB.swift` (`DatabasePool` в `Application Support/Database/app.sqlite` + `MigrationsManager` v1–v5 + реактивный `ValueObservation`).
 - **Медиа и утилиты:** `Kingfisher`, `QRCode` (`dagronf/QRCode`), `KeychainService`, `LogService` (`os.Logger`).
 - **Тесты:** `dobyTests` (**Swift Testing**: `import Testing`, `@Test`, `#expect`), `dobyUITests`.
 
@@ -15,14 +15,14 @@
 
 ```text
 Doby/
-├── App/              # Точка входа (dobyApp, AppRootView), AppContainer (DI), Factories/, EnvironmentKeys/
+├── App/              # Точка входа (dobyApp, AppRootView), AppContainer (DI), Factories/, EnvironmentKeys/ (UserTargetKey)
 ├── Features/         # Фич-модули (Auth, Welcome, RootTab, Profile, Pet, PetProfile, PetAdding, PetSettings, Orders, Chat, Settings)
 ├── Navigation/       # Generic Router, Navigation Stacks и структуры действий (Navigation Structure)
-├── Domain/           # Чистые доменные модели (Models/) и протоколы (Protocols/)
+├── Domain/           # Чистые доменные модели (Models/, без SwiftUI/GRDB/Alamofire) и протоколы репозиториев (Protocols/)
 ├── Data/
-│   ├── Network/      # APIClient, AuthInterceptor, APIConstants, API-сервисы, DTO и мапперы
+│   ├── Network/      # nonisolated APIClient, APIEndpointProtocol, AuthInterceptor, APIConstants, API-сервисы, DTO и мапперы
 │   ├── Database/     # GRDB *Record, *Snapshot и *RecordMapper (User, Pet, Cities, Chat, Message)
-│   └── Repositories/ # Протоколы и реализации cache-first + network репозиториев
+│   └── Repositories/ # Реализации cache-first + network репозиториев (Auth, User, Pet, Chat)
 ├── Infrastructure/
 │   ├── Managers/     # MigrationsManager, TokenManager, DeepLinkManager
 │   ├── Services/     # KeychainService, SessionService, LogService, NetworkLogService, WebSocketService, ThemeService, PrimaryColorService
@@ -39,19 +39,19 @@ Doby/
 Единая точка сборки зависимостей — `@MainActor @Observable final class AppContainer` (`Doby/App/Containers/AppContainer.swift`):
 
 1. Инициализирует `DatabasePool` (`app.sqlite`) и применяет миграции через `MigrationsManager.makeMigrator()`.
-2. Создаёт акторы БД (`UserStorageActor`, `PetStorageActor`, `CityStorageActor`, `ChatStorageActor`) и их `@Observable`-фасады (`UserStorage`, `PetStorage`, `CityStorage`, `ChatStorage`).
+2. Создаёт акторы БД (`UserStorageActor`, `PetStorageActor`, `CityStorageActor`) и их `@Observable`-фасады (`UserStorage`, `PetStorage`, `CityStorage`).
 3. Поднимает `KeychainService`, `SessionService`, `TokenManager` (с `onSessionInvalidated`, который очищает и останавливает пользовательские хранилища) и два экземпляра `APIClient`:
    - `authApiClient` (без `AuthInterceptor` — для обновления токенов и первичной авторизации);
-   - `apiClient` (с `AuthInterceptor` — для защищённых запросов).
-4. Собирает протокольные репозитории (`AuthRepository`, `UserRepository`, `PetRepository` и др.) и запускает наблюдение GRDB для активной сессии (`start(userUUID:)`).
-5. Передаётся в дерево SwiftUI через `.appEnvironment(...)`; экраны создаются через `App/Factories/`.
+   - `apiClient` (с `AuthInterceptor` — для защищённых запросов, включая `logout` и `deleteMe`).
+4. Собирает протокольные репозитории (`AuthRepository`, `UserRepository`, `PetRepository`) и запускает наблюдение GRDB для активной сессии (`start(userUUID:)`).
+5. Передаётся в дерево SwiftUI напрямую через `.environment(container)` (в модификаторе `.appEnvironment(...)`); экраны получают контейнер через `@Environment(AppContainer.self)` и собираются фабриками из `App/Factories/`.
 
 ## 4. Потоки данных (Cache-first + Reactive GRDB)
 
 1. **Чтение данных на экране (`LoadableState<Value>`):**
    - `ViewModel` вызывает `load(cached:fetch:)`.
    - Сначала читается локальный кэш через репозиторий (`cached*()` → `*Storage` → `*StorageActor` → `dbPool.read`). Если кэш есть, экран сразу переходит в `.loaded`.
-   - Параллельно идёт сетевой запрос (`apiClient` → DTO → `*Mapper` → `Domain`), результат сохраняется в GRDB (`dbPool.write`).
+   - Параллельно идёт сетевой запрос (`nonisolated APIClient` → декодирование вне `MainActor` → DTO → `*Mapper` → `Domain`), результат сохраняется в GRDB (`dbPool.write`).
    - Если сеть упала при наличии кэша, контент сохраняется, а `LoadableState.isStale` становится `true`.
 2. **Реактивные обновления:**
    - `*StorageActor.observe(...)` возвращает `AsyncValueObservation` (`GRDB ValueObservation.values(in: dbPool)`).

@@ -1,12 +1,9 @@
 import Foundation
-import GRDB
 
-struct Chat: Codable, FetchableRecord, PersistableRecord, Identifiable {
+nonisolated struct Chat: Codable, Identifiable, Hashable, Sendable {
     let id: Int64
     let booking: Int64
-    
+
     let dtCreated: Date
     var isPinned: Bool = false
-    
-    static let databaseTableName = "chats"
 }
