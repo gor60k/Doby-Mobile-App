@@ -40,16 +40,16 @@ struct PetProfileDietView: View {
             HStack(spacing: 8) {
                 Image(systemName: icon)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(primaryColorService.primaryColor.color)
+                    .foregroundStyle(primaryColorService.primaryColor.color)
                 
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
             }
             
             Text(value.isEmpty ? "Не указано" : value)
                 .font(.system(.body, design: .rounded))
-                .foregroundColor(.primary)
+                .foregroundStyle(.primary)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(

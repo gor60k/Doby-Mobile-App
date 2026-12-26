@@ -3,8 +3,8 @@ import SwiftUI
 struct SignUpScreen: View {
     @State private var viewModel: AuthViewModel
 
-    init(viewMode: AuthViewModel) {
-        _viewModel = State(initialValue: viewMode)
+    init(viewModel: AuthViewModel) {
+        _viewModel = State(initialValue: viewModel)
     }
 
     private func register() {
@@ -31,6 +31,6 @@ struct SignUpScreen: View {
 }
 
 #Preview {
-    SignUpScreen(viewMode: .mock)
+    SignUpScreen(viewModel: .mock)
         .PreviewAppEnvironment()
 }

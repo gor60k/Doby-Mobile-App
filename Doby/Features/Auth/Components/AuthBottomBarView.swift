@@ -9,16 +9,18 @@ struct AuthBottomBarView: View {
         HStack {
             Text("Нет аккаунта?")
                 .font(.system(.caption, design: .rounded))
-                .foregroundColor(.secondary)
-            Button(action: {
+                .foregroundStyle(.secondary)
+            Button {
                 withAnimation(.easeInOut(duration: 0.2)) {
                     openSignUp()
                 }
-            }) {
+            } label: {
                 Text("Зарегистрироваться")
                     .font(.system(.caption, design: .rounded))
-                    .foregroundColor(primaryColorService.primaryColor.color)
+                    .foregroundStyle(primaryColorService.primaryColor.color)
                     .underline()
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
         }
     }

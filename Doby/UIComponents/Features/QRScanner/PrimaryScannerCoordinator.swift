@@ -1,45 +1,38 @@
 import UIKit
 import VisionKit
 
-extension PrimaryQRScannerView {
-    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        let onScan: (String) -> Void
-        let onClose: () -> Void
+final class PrimaryScannerCoordinator: NSObject, DataScannerViewControllerDelegate {
+    private let onScan: (String) -> Void
+    private var hasScanned = false
+    
+    init(onScan: @escaping (String) -> Void) {
+        self.onScan = onScan
+    }
+    
+    func dataScanner(
+        _ dataScanner: DataScannerViewController,
+        didTapOn item: RecognizedItem
+    ) {
+        handle(item, scanner: dataScanner)
+    }
+    
+    func dataScanner(
+        _ dataScanner: DataScannerViewController,
+        didAdd addedItems: [RecognizedItem],
+        allItems: [RecognizedItem]
+    ) {
+        guard let item = addedItems.first else { return }
+        handle(item, scanner: dataScanner)
+    }
+    
+    private func handle(_ item: RecognizedItem, scanner: DataScannerViewController) {
+        guard !hasScanned,
+              case .barcode(let barcode) = item,
+              let value = barcode.payloadStringValue
+        else { return }
         
-        init(
-            onScan: @escaping (String) -> Void,
-            onClose: @escaping () -> Void
-        ) {
-            self.onScan = onScan
-            self.onClose = onClose
-        }
-        
-        @objc
-        func closeTapped() {
-            onClose()
-        }
-        
-        func dataScanner(
-            _ dataScanner: DataScannerViewController,
-            didTapOn item: RecognizedItem) {
-            handle(item)
-        }
-        
-        func dataScanner(
-            _ dataScanner: DataScannerViewController,
-            didAdd addedItems: [RecognizedItem],
-            allItems: [RecognizedItem]) {
-            guard let item = addedItems.first else { return }
-            handle(item)
-        }
-        
-        private func handle(_ item: RecognizedItem) {
-            guard case .barcode(let barcode) = item,
-                  let value = barcode.payloadStringValue
-            else { return }
-            
-            onScan(value)
-
-        }
+        hasScanned = true
+        scanner.stopScanning()
+        onScan(value)
     }
 }

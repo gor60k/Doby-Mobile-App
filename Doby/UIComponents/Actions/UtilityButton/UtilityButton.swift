@@ -2,8 +2,8 @@ import SwiftUI
 
 struct UtilityButton: View {
     let action: () -> Void
-    let title: String?
-    let icon: String?
+    let title: String
+    let icon: String
     let tint: Color?
     
     init(
@@ -20,22 +20,23 @@ struct UtilityButton: View {
     
     var body: some View {
         Button(action: action) {
-            HStack {
-                if title != "" {
-                    Text(title ?? "")
+            HStack(spacing: 6) {
+                if !title.isEmpty {
+                    Text(title)
                         .font(.system(.body, design: .rounded))
-                        .foregroundColor(.primary)
+                        .foregroundStyle(.primary)
                 }
                 
-                if icon != "" {
-                    Image(systemName: icon ?? "")
-                        .foregroundColor(.primary)
+                if !icon.isEmpty {
+                    Image(systemName: icon)
+                        .foregroundStyle(.primary)
                 }
             }
-            .frame(alignment: .center)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Capsule())
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
         .glassEffect(
             .regular
                 .tint(tint ?? Color.clear)

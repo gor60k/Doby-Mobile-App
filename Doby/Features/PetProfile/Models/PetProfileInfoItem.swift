@@ -11,7 +11,7 @@ enum PetProfileInfoItem {
         }
     }
     
-    var formattedVale: String {
+    var formattedValue: String {
         switch self {
         case .weight(let value): return "\(value.formatted(.number.locale(Locale(identifier: "ru_RU")))) кг"
         case .height(let value): return "\(value) см"

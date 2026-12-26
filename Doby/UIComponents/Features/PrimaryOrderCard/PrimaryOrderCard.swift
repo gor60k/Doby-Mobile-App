@@ -33,11 +33,11 @@ struct PrimaryOrderCard: View {
                 Spacer()
                 
                 Text(order.status.rawValue)
+                    .font(AppTextStyle.Presets.captionRegular.font)
                     .foregroundStyle(statusColor)
-                    .style(AppTextStyle.Presets.captionRegular)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(statusColor.opacity(0.1), in: Capsule())
+                    .background(statusColor.opacity(0.12), in: Capsule())
             }
             
             VStack(alignment: .leading, spacing: 10) {

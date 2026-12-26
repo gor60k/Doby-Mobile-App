@@ -9,10 +9,10 @@ struct PetProfileInfoCardView: View {
         VStack(alignment: .leading) {
             Text(item.title)
                 .font(.system(.body, design: .rounded))
-                .foregroundColor(.secondary)
-            Text(item.formattedVale)
+                .foregroundStyle(.secondary)
+            Text(item.formattedValue)
                 .font(.system(.headline, design: .rounded))
-                .foregroundColor(primaryColorService.primaryColor.color)
+                .foregroundStyle(primaryColorService.primaryColor.color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()

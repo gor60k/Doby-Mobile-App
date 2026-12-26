@@ -266,6 +266,16 @@ struct UIFoundationTests {
         #expect(viewModel.infoItems.count == 2)
     }
 
+    @Test func petProfileInfoItemFormatsWeightAndHeight() {
+        let weight = PetProfileInfoItem.weight(12)
+        #expect(weight.title == "Вес")
+        #expect(weight.formattedValue == "12 кг")
+
+        let height = PetProfileInfoItem.height(45)
+        #expect(height.title == "Рост")
+        #expect(height.formattedValue == "45 см")
+    }
+
     @MainActor
     @Test func profileQRViewModelCachesImageAndGuardsEmptyAvatarURL() {
         let viewModel = ProfileQRViewModel(

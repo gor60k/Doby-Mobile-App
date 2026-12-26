@@ -8,6 +8,8 @@ struct SettingsContentView: View {
     let photoURL: URL?
     let photoPickerViewModel: PrimaryPhotoPickerViewModel
     let actions: SettingsContentActions
+
+    @State private var isLogoutConfirmationPresented = false
     
     var body: some View {
         Form {
@@ -28,7 +30,7 @@ struct SettingsContentView: View {
                 surname: $form.lastName,
                 phone: $form.phone,
                 selectedCityId: $form.selectedCityId,
-                cities: cities,
+                cities: cities
             )
             
             SettingsBIOView(bio: $form.bio)
@@ -44,14 +46,21 @@ struct SettingsContentView: View {
             )
             
             Section("Аккаунт") {
-                Button("Выйти") {
-                    actions.logout()
+                Button("Выйти", role: .destructive) {
+                    isLogoutConfirmationPresented = true
                 }
-                .foregroundColor(.red)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
         }
+        .confirmationDialog(
+            "Выйти из аккаунта?",
+            isPresented: $isLogoutConfirmationPresented,
+            titleVisibility: .visible
+        ) {
+            Button("Выйти", role: .destructive) {
+                actions.logout()
+            }
+            Button("Отмена", role: .cancel) {}
+        }
     }
 }
-
-

@@ -17,7 +17,7 @@ struct PrimaryEmptyView: View {
             
             Image(systemName: icon)
                 .font(.system(size: 64))
-                .foregroundColor(primaryColorService.primaryColor.color)
+                .foregroundStyle(primaryColorService.primaryColor.color)
             
             VStack(spacing: 8) {
                 Text(title)
@@ -28,7 +28,7 @@ struct PrimaryEmptyView: View {
                 if target.isCurrentUser {
                     Text(description)
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
             }

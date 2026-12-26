@@ -9,6 +9,12 @@ struct PrimaryTagsView: View {
             HStack(spacing: 8) {
                 TextField(viewModel.placeholder, text: $viewModel.input)
                     .textInputAutocapitalization(.sentences)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        if !viewModel.isAddButtonDisabled {
+                            viewModel.addTag()
+                        }
+                    }
 
                 Button("Добавить") {
                     viewModel.addTag()

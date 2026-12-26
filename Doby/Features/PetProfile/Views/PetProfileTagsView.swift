@@ -11,7 +11,7 @@ struct PetProfileTagsView: View {
                 Text(tag)
                     .lineLimit(1)
                     .font(.system(.body, design: .rounded))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(

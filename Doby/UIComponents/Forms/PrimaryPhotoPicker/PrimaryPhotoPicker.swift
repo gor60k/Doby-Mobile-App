@@ -3,7 +3,7 @@ import Kingfisher
 import PhotosUI
 
 struct PrimaryPhotoPicker: View {
-    
+    @Environment(PrimaryColorService.self) private var primaryColorService
     @State private var selectedPhotoItem: PhotosPickerItem?
 
     let viewModel: PrimaryPhotoPickerViewModel
@@ -15,7 +15,7 @@ struct PrimaryPhotoPicker: View {
     let subtitle: String
     
     private var hasPhoto: Bool {
-        viewModel.selectedPhotoImage != nil
+        viewModel.selectedPhotoImage != nil || currentPhotoURL != nil
     }
     
     var body: some View {
@@ -33,9 +33,9 @@ struct PrimaryPhotoPicker: View {
                             PrimaryPhotoPickerCameraBadge()
                         }
 
-                        Text(hasPhoto ? "Добавить фото" : "Загрузить фото")
+                        Text(hasPhoto ? "Изменить фото" : "Загрузить фото")
                             .font(.subheadline.weight(.medium))
-                            .foregroundColor(.accentColor)
+                            .foregroundStyle(primaryColorService.primaryColor.color)
                     }
                 }
                 .buttonStyle(.plain)
@@ -54,7 +54,7 @@ struct PrimaryPhotoPicker: View {
                         .font(.headline)
                     Text(subtitle)
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)

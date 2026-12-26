@@ -11,7 +11,7 @@ struct AuthStack: View {
                 .navigationDestination(for: AuthRoute.self) { route in
                     switch route {
                     case .signUp:
-                        SignUpScreen(viewMode: appContainer.makeAuthViewModel())
+                        SignUpScreen(viewModel: appContainer.makeAuthViewModel())
                     }
                 }
         }

@@ -2,6 +2,9 @@ import SwiftUI
 import AuthenticationServices
 
 struct SignInContentView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(PrimaryColorService.self) private var primaryColorService
+
     let validation: AuthValidation
     let actions: AuthFormActions
     
@@ -12,13 +15,14 @@ struct SignInContentView: View {
     
     @State private var didEditEmail: Bool = false
     @State private var didEditPassword: Bool = false
+    @State private var comingSoonMessage: String?
     
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 16) {
 
                 AuthHeaderView(
-                    title: "C возвращением",
+                    title: "С возвращением",
                     subtitle: "Войдите, чтобы продолжить пользоваться приложением"
                 )
 
@@ -54,12 +58,13 @@ struct SignInContentView: View {
                         }
 
                         Button("Забыли пароль?") {
-                            // TODO: Восстановление пароля
+                            comingSoonMessage = "Восстановление пароля появится в ближайшем обновлении."
                         }
                         .buttonStyle(.plain)
-//                        .foregroundColor(primaryColorService.primaryColor.color)
+                        .foregroundStyle(primaryColorService.primaryColor.color)
                         .font(.system(.subheadline, design: .rounded))
                         .underline()
+                        .frame(minHeight: 36)
                     }
 
                     PrimaryButton(
@@ -77,25 +82,37 @@ struct SignInContentView: View {
 
                 SignInWithAppleButton(
                     .signIn,
-                    onRequest: { request in
-                        // TODO: Настроить Apple Sign In
-                    },
-                    onCompletion: { result in
-                        // TODO: Обработать результат авторизации
+                    onRequest: { _ in },
+                    onCompletion: { _ in
+                        comingSoonMessage = "Вход через Apple появится в ближайшем обновлении."
                     }
                 )
                 .frame(height: 54)
-                .signInWithAppleButtonStyle(.black)
-                .clipShape(RoundedRectangle(cornerRadius: 25))
+                .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
 
                 PrimaryButton(
                     title: "Войти с Telegram",
                     isEnabled: true,
-                    action: {},
+                    action: {
+                        comingSoonMessage = "Вход через Telegram появится в ближайшем обновлении."
+                    },
                     buttonColor: Color("TelegramBlue")
                 )
             }
             .padding(.horizontal)
+        }
+        .alert(
+            "Скоро будет доступно",
+            isPresented: Binding(
+                get: { comingSoonMessage != nil },
+                set: { if !$0 { comingSoonMessage = nil } }
+            ),
+            presenting: comingSoonMessage
+        ) { _ in
+            Button("ОК", role: .cancel) {}
+        } message: { message in
+            Text(message)
         }
     }
 }

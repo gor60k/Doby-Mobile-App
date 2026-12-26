@@ -24,19 +24,20 @@ struct PlainDisclosureGroupStyle: DisclosureGroupStyle {
     
     var chevronIcon: String = "chevron.up"
     func makeBody(configuration: Configuration) -> some View {
-        Button(action: {
+        Button {
             withAnimation {
                 configuration.isExpanded.toggle()
             }
-        }) {
+        } label: {
             HStack {
                 configuration.label
                 Spacer()
                 Image(systemName: chevronIcon)
-                    .foregroundColor(primaryColorService.primaryColor.color)
+                    .foregroundStyle(primaryColorService.primaryColor.color)
                     .rotationEffect(.degrees(configuration.isExpanded ? 180 : 90))
                     .animation(.easeInOut(duration: 0.2), value: configuration.isExpanded)
             }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

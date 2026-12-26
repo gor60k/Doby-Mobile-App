@@ -17,7 +17,7 @@ struct ProfileQRAvatarView: View {
                         .overlay {
                             Image(systemName: "person.fill")
                                 .font(.system(size: 36))
-                                .foregroundColor(.secondary)
+                                .foregroundStyle(.secondary)
                         }
                 }
                 .resizable()

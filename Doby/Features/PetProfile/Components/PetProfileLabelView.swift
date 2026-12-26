@@ -30,10 +30,11 @@ struct PetProfileLabelView: View {
             
             Text(gender == .male ? "♂" : "♀")
                 .font(.system(size: 30))
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 12).fill(primaryColorService.primaryColor.color))
+                .accessibilityLabel(gender.displayName)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()

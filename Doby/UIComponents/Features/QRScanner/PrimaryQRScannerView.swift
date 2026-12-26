@@ -1,32 +1,64 @@
 import SwiftUI
 import UIKit
 import VisionKit
-internal import Vision
 
-//TODO: - добавить обработку урлов через менеджер
-struct PrimaryQRScannerView: UIViewControllerRepresentable {
+struct PrimaryQRScannerView: View {
     let onScan: (String) -> Void
     let onClose: () -> Void
 
+    private var isScannerAvailable: Bool {
+        DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+    }
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            if isScannerAvailable {
+                QRDataScannerRepresentable(onScan: onScan)
+                    .ignoresSafeArea()
+            } else {
+                ContentUnavailableView(
+                    "Сканер QR недоступен",
+                    systemImage: "camera.viewfinder",
+                    description: Text("Разрешите доступ к камере в настройках устройства или используйте устройство с камерой.")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.systemBackground))
+            }
+
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(.black.opacity(0.6), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Закрыть сканер")
+            .padding(.top, 8)
+            .padding(.trailing, 12)
+        }
+    }
+}
+
+private struct QRDataScannerRepresentable: UIViewControllerRepresentable {
+    let onScan: (String) -> Void
+
     func makeUIViewController(context: Context) -> DataScannerViewController {
         let controller = DataScannerViewController.makeQRScanner(
-            delegate: context.coordinator,
-            closeTarget: context.coordinator,
-            closeAction: #selector(Coordinator.closeTapped)
+            delegate: context.coordinator
         )
-        
         try? controller.startScanning()
         return controller
     }
 
     func updateUIViewController(_ uiViewController: DataScannerViewController, context: Context) {}
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(
-            onScan: onScan,
-            onClose: onClose
-        )
+    static func dismantleUIViewController(_ uiViewController: DataScannerViewController, coordinator: PrimaryScannerCoordinator) {
+        uiViewController.stopScanning()
+    }
+
+    func makeCoordinator() -> PrimaryScannerCoordinator {
+        PrimaryScannerCoordinator(onScan: onScan)
     }
 }
-
-

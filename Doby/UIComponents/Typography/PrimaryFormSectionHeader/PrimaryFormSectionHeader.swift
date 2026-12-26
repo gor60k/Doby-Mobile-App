@@ -12,7 +12,8 @@ struct PrimaryFormSectionHeader: View {
             
             if isRequired {
                 Text("*")
-                    .foregroundColor(primaryColorService.primaryColor.color)
+                    .foregroundStyle(primaryColorService.primaryColor.color)
+                    .accessibilityHidden(true)
             }
         }
     }

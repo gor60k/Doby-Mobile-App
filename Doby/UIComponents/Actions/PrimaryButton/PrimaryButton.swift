@@ -14,7 +14,7 @@ struct PrimaryButton: View {
         title: String,
         icon: String = "",
         isEnabled: Bool = true,
-        action: @escaping() -> Void,
+        action: @escaping () -> Void,
         buttonColor: Color? = nil,
         size: PrimaryButtonSize = .large
     ) {
@@ -31,37 +31,38 @@ struct PrimaryButton: View {
     }
 
     var body: some View {
-        
-        Button {
-            action()
-        } label: {
-            if !icon.isEmpty {
-                Image(systemName: icon)
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if !icon.isEmpty {
+                    Image(systemName: icon)
+                        .font(size.font)
+                }
+                
+                Text(title)
                     .font(size.font)
+                    .fontWeight(.medium)
             }
-            
-            Text(title)
-                .font(size.font)
-                .fontWeight(.medium)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, size.verticalPadding)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.vertical, size.verticalPadding)
         .glassEffect(
             .regular
                 .tint(isEnabled ? resolvedColor : Color.secondary)
-                .interactive(),
+                .interactive()
         )
         .animation(.easeInOut(duration: 0.3), value: isEnabled)
-        .foregroundColor(.white)
+        .foregroundStyle(.white)
         .disabled(!isEnabled)
     }
 }
 
-//#Preview {
-//    PrimaryButton(
-//        title: "text",
-//        icon: "plus",
-//        action: {},
-//    )
-//    .withAppEnvironment()
-//}
+#Preview {
+    PrimaryButton(
+        title: "Продолжить",
+        icon: "plus",
+        action: {}
+    )
+    .padding()
+    .PreviewAppEnvironment()
+}

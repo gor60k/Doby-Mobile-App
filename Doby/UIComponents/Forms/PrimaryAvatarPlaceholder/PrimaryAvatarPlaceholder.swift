@@ -10,7 +10,7 @@ struct PrimaryAvatarPlaceholder: View {
             .overlay {
                 Image(systemName: icon)
                     .font(.system(size: 36))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
             }
     }
 }
