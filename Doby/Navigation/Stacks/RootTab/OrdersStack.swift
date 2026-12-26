@@ -10,7 +10,9 @@ struct OrdersStack: View {
         ProfileNavigation(
             openSettings: {},
             openPetAdding: {},
-            openPetProfile: { _ in }
+            openPetProfile: { id in
+                ordersRouter.push(.petProfile(id: id))
+            }
         )
     }
     
@@ -19,23 +21,26 @@ struct OrdersStack: View {
         NavigationStack(path: $ordersRouter.path) {
             OrdersScreen(
                 openOrderTypes: { ordersRouter.push(.orderTypes) },
-                openSitters: { ordersRouter.push(.sitters) }
+                openSitters: { orderType in ordersRouter.push(.sitters(orderType)) }
             )
-                .navigationDestination(for: OrdersRoute.self) { route in
-                    switch route {
-                    case .orderTypes: OrdersChooseScreen(
-                        openSitters: { ordersRouter.push(.sitters) }
+            .navigationDestination(for: OrdersRoute.self) { route in
+                switch route {
+                case .orderTypes:
+                    OrdersChooseScreen(
+                        openSitters: { orderType in ordersRouter.push(.sitters(orderType)) }
                     )
-                    case .sitters: OrdersSitterScreen()
-                    case .profile(let uuid):
-                        createProfileScreen(target: .user(uuid: uuid))
-                    case .petProfile(let id):
-                        createPetProfileScreen(petId: id)
-                    case .chatRoom:
-                        ChatRoomScreen()
-                    }
+                case .sitters(let orderType):
+                    OrdersSitterScreen(orderType: orderType)
+                case .profile(let uuid):
+                    createProfileScreen(target: .user(uuid: uuid))
+                case .petProfile(let id):
+                    createPetProfileScreen(petId: id)
+                case .chatRoom:
+                    ChatRoomScreen()
                 }
+            }
         }
+        .environment(ordersRouter)
     }
 }
 
@@ -52,7 +57,7 @@ extension OrdersStack {
     func createPetProfileScreen(petId: Int) -> PetProfileScreen {
         PetProfileScreen(
             viewModel: appContainer.makePetProfileViewModel(petId: petId),
-            openSettings: { id in }
+            openSettings: { _ in }
         )
     }
 }

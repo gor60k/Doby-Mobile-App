@@ -4,8 +4,13 @@ struct ProfileStack: View {
     @Environment(AppContainer.self) private var appContainer
     @Environment(UserStorage.self) private var userStorage
     
+    @Binding var pendingProfileUUID: String?
+
     @State private var profileRouter = ProfileRouter()
-    @State private var petRouter = PetRouter()
+
+    init(pendingProfileUUID: Binding<String?> = .constant(nil)) {
+        _pendingProfileUUID = pendingProfileUUID
+    }
 
     private var ownerUUID: String { userStorage.user?.uuid ?? "" }
     
@@ -13,13 +18,10 @@ struct ProfileStack: View {
         profileRouter.pop()
     }
     
-    private func openURL(url: URL) {
-        guard let deepLink = DeepLinkManager.parse(url: url) else { return }
-        
-        switch deepLink {
-        case .profile(let uuid):
-            profileRouter.push(.profile(uuid: uuid))
-        }
+    private func consumePendingDeepLink() {
+        guard let uuid = pendingProfileUUID else { return }
+        pendingProfileUUID = nil
+        profileRouter.push(.profile(uuid: uuid))
     }
     
     // MARK: - структуры навигации
@@ -48,7 +50,7 @@ struct ProfileStack: View {
                 .navigationDestination(for: ProfileRoute.self) { route in
                     switch route {
                     case .profile(let uuid):
-                        createProfileScreen(target: .user(uuid: uuid ))
+                        createProfileScreen(target: .user(uuid: uuid))
                     case .settings:
                         createSettingsScreen()
                     case .settingsAppearance:
@@ -67,8 +69,11 @@ struct ProfileStack: View {
                 }
         }
         .environment(profileRouter)
-        .onOpenURL { url in
-            openURL(url: url)
+        .onAppear {
+            consumePendingDeepLink()
+        }
+        .onChange(of: pendingProfileUUID) { _, _ in
+            consumePendingDeepLink()
         }
     }
 }
@@ -79,8 +84,7 @@ extension ProfileStack {
         ProfileScreen(
             viewModel: appContainer.makeProfileViewModel(with: target),
             ordersViewModel: appContainer.makeProfileOrdersViewModel(),
-            
-            profileNavigation: profileNavigation,
+            profileNavigation: profileNavigation
         )
     }
     

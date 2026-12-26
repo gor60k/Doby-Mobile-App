@@ -18,6 +18,7 @@ struct CurrentFlowView: View {
                     .transition(.opacity)
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: sessionService.isRegistered)
         .animation(.easeInOut(duration: 0.25), value: sessionService.isAuthenticated)
     }
 }

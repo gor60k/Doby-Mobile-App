@@ -3,9 +3,10 @@ import SwiftUI
 struct PetStack: View {
     @Environment(AppContainer.self) private var appContainer
     @Environment(UserStorage.self) private var userStorage
-    @Environment(PetStorage.self) private var petStorage
     
     @State private var petRouter = PetRouter()
+
+    private var ownerUUID: String { userStorage.user?.uuid ?? "" }
     
     private func openPetProfile() {
         petRouter.pop()
@@ -37,7 +38,8 @@ extension PetStack {
             viewModel: appContainer.makePetViewModel(),
             openPetAdding: { petRouter.push(.petAdding) },
             openPetProfile: { id in
-                petRouter.push(.profile(id: id)) }
+                petRouter.push(.profile(id: id))
+            }
         )
     }
     
@@ -54,10 +56,10 @@ extension PetStack {
         PetSettingsScreen(
             viewModel: appContainer.makePetSettingsViewModel(
                 petId: petId,
-                ownerUUID: ""
+                ownerUUID: ownerUUID
             ),
             petId: petId,
-            ownerUUID: "",
+            ownerUUID: ownerUUID,
             openPetProfile: openPetProfile
         )
     }

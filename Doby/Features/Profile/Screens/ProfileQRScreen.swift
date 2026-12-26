@@ -53,7 +53,8 @@ struct ProfileQRScreen: View {
             
             ProfileQRBottomView(
                 showQRSheet: $showQRSheet,
-                showScanner: $showScanner
+                showScanner: $showScanner,
+                shareURL: viewModel?.shareURL
             )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

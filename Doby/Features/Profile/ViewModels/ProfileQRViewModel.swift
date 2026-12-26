@@ -11,20 +11,18 @@ final class ProfileQRViewModel {
     let profileURLString: String
     let primaryColor: Color
     
+    let qrImage: UIImage?
+
+    var shareURL: URL? {
+        URL(string: profileURLString)
+    }
+
     var avatarURL: URL? {
-        guard let userImageURL else { return nil }
+        guard let userImageURL, !userImageURL.isEmpty else { return nil }
         
         return APIConstants
             .getImageBaseURL()
             .appendingPathComponent(userImageURL)
-    }
-    
-    var qrImage: UIImage? {
-        generateQRImage()
-    }
-    
-    private var logoUIImage: UIImage? {
-        return UIImage(named: "MockLogo")
     }
     
     init(
@@ -36,10 +34,17 @@ final class ProfileQRViewModel {
         self.userImageURL = userImageURL
         self.profileURLString = "dobydog://profile/\(userUUID)"
         self.primaryColor = primaryColor
+        self.qrImage = Self.generateQRImage(
+            for: "dobydog://profile/\(userUUID)",
+            primaryColor: primaryColor
+        )
     }
     
-    private func generateQRImage() -> UIImage? {
-        guard let doc = try? QRCode.Document(utf8String: profileURLString) else {
+    private static func generateQRImage(
+        for urlString: String,
+        primaryColor: Color
+    ) -> UIImage? {
+        guard let doc = try? QRCode.Document(utf8String: urlString) else {
             return nil
         }
 
@@ -47,16 +52,13 @@ final class ProfileQRViewModel {
         doc.design.foregroundColor(UIColor(primaryColor).cgColor)
 
         doc.design.shape.onPixels = QRCode.PixelShape.RoundedPath()
-
         doc.design.shape.eye = QRCode.EyeShape.RoundedRect()
         doc.design.shape.pupil = QRCode.PupilShape.RoundedRect()
         
         doc.errorCorrection = .high
-        
 
-        if let logo = logoUIImage,
+        if let logo = UIImage(named: "MockLogo"),
            let cgLogo = logo.cgImage {
-
             doc.logoTemplate = QRCode.LogoTemplate(
                 image: cgLogo,
                 path: CGPath(

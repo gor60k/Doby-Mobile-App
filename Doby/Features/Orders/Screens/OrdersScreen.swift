@@ -4,14 +4,12 @@ struct OrdersScreen: View {
     @State private var selectedTab = 0
     @State private var viewModel = OrdersViewModel()
     
-    @State private var isPresented: Bool = false
-    
     let openOrderTypes: () -> Void
-    let openSitters: () -> Void
+    let openSitters: (OrderType) -> Void
     
     init(
         openOrderTypes: @escaping () -> Void,
-        openSitters: @escaping () -> Void
+        openSitters: @escaping (OrderType) -> Void
     ) {
         self.openOrderTypes = openOrderTypes
         self.openSitters = openSitters
@@ -20,7 +18,7 @@ struct OrdersScreen: View {
     var body: some View {
         PrimaryTabsPager(
             selectedIndex: $selectedTab,
-            pageCount: viewModel.orders.count
+            pageCount: 3
         ) {
             OrdersListView(orderType: .boarding, orders: viewModel.orders)
             
@@ -32,7 +30,6 @@ struct OrdersScreen: View {
         .navigationTitle("Заказы")
         .navigationBarTitleDisplayMode(.inline)
         .ordersToolbar(
-            onEditTap: {},
             onAddTap: { openOrderTypes() }
         )
         .ordersTopBar(selectedTab: $selectedTab)

@@ -27,27 +27,45 @@ struct WelcomeScreen: View {
                 // MARK: - Сам слайдер
                 PrimarySlider(
                     currentPage: $viewModel.currentPage,
-                    items: viewModel.slides,
+                    items: viewModel.slides
                 ) { slide in
                     WelcomeSlideContentView(slide: slide)
                 }
                 
-                // MARK: - Кнопка для перехода на другой экран
+                // MARK: - Кнопка перехода к следующему слайду или входу
                 PrimaryButton(
-                    title: "Продолжить",
-                    isEnabled: viewModel.isLastSlide,
+                    title: viewModel.isLastSlide ? "Продолжить" : "Далее",
                     action: {
                         if viewModel.isLastSlide {
                             sessionService.setRegistered(true)
+                        } else {
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                viewModel.currentPage += 1
+                            }
                         }
-                    },
+                    }
                 )
             }
-            .padding(EdgeInsets(top: 16, leading: 16, bottom: 32, trailing: 16))
+            .padding(EdgeInsets(top: 16, leading: 16, bottom: 20, trailing: 16))
             .background(.primaryBackground)
-            .cornerRadius(16)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .padding(.horizontal, 8)
+            .padding(.bottom, 8)
         }
-        .ignoresSafeArea(edges: .bottom)
+        .overlay(alignment: .topTrailing) {
+            if !viewModel.isLastSlide {
+                Button("Пропустить") {
+                    sessionService.setRegistered(true)
+                }
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial, in: Capsule())
+                .padding(.top, 12)
+                .padding(.trailing, 16)
+            }
+        }
     }
 }
 

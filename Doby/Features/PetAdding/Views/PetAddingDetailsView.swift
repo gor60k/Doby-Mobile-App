@@ -55,12 +55,3 @@ struct PetAddingDetailsView: View {
         }
     }
 }
-
-extension Binding where Value == Int? {
-    var stringValue: Binding<String> {
-        Binding<String>(
-            get: { wrappedValue.map(String.init) ?? "" },
-            set: { wrappedValue = Int($0) }
-        )
-    }
-}

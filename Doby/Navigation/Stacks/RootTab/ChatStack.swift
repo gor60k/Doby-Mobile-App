@@ -9,7 +9,7 @@ struct ChatStack: View {
         ProfileNavigation(
             openSettings: {},
             openPetAdding: {},
-            openPetProfile: {_ in}
+            openPetProfile: { _ in }
         )
     }
     
@@ -18,26 +18,23 @@ struct ChatStack: View {
             ChatScreen(
                 openChatroom: { id in
                     chatRouter.push(.chatRoom(id: id))
-                    print("OPEN CHAT ROOM")
                 }
             )
-                .navigationDestination(for: ChatRoute.self) { route in
-                    switch route {
-                    case .chatRoom(let id):
-                        ChatRoomScreen()
-                    case .profile(let uuid):
-                        ProfileScreen(
-                            viewModel: appContainer.makeProfileViewModel(
-                                with: .user(uuid: uuid)
-                            ),
-//                            profilePetsViewModel: appContainer.makeProfilePetsViewModel(),
-                            ordersViewModel: appContainer.makeProfileOrdersViewModel(),
-                            profileNavigation: profileNavigation
-                        )
-                    }
+            .navigationDestination(for: ChatRoute.self) { route in
+                switch route {
+                case .chatRoom:
+                    ChatRoomScreen()
+                case .profile(let uuid):
+                    ProfileScreen(
+                        viewModel: appContainer.makeProfileViewModel(
+                            with: .user(uuid: uuid)
+                        ),
+                        ordersViewModel: appContainer.makeProfileOrdersViewModel(),
+                        profileNavigation: profileNavigation
+                    )
                 }
+            }
         }
         .environment(chatRouter)
-        
     }
 }

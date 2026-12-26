@@ -8,10 +8,6 @@ extension AppContainer {
         )
     }
     
-    func makeProfilePetsViewModel() -> ProfilePetsViewModel {
-        ProfilePetsViewModel(petRepository: petRepository)
-    }
-    
     func makeProfileOrdersViewModel() -> ProfileOrdersViewModel {
         ProfileOrdersViewModel()
     }

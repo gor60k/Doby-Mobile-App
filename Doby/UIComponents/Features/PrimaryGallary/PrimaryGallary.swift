@@ -3,16 +3,17 @@ import Kingfisher
 
 struct PrimaryGallary: View {
     
-    @State var fullName: String
-    @State var photos: [Photo]
-    
+    let fullName: String
+    let photos: [Photo]
     let hidePhotoGallary: () -> Void
     
     @State private var currentPage: Int?
     
-    private var baseURL = APIConstants.getImageBaseURL()
+    private let baseURL = APIConstants.getImageBaseURL()
+
     private func getPhotoURL(imageURL: String) -> URL? {
-        URL(string: baseURL.absoluteString)?.appendingPathComponent(imageURL)
+        guard !imageURL.isEmpty else { return nil }
+        return baseURL.appendingPathComponent(imageURL)
     }
     
     init(
@@ -27,50 +28,61 @@ struct PrimaryGallary: View {
     
     var body: some View {
         VStack {
-            VStack(alignment: .leading) {
-                
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 0) {
-                        ForEach(Array(photos.enumerated()), id: \.offset) { index, photo in
-                            KFImage(getPhotoURL(imageURL: photo.imageURL))
-                                .resizable()
-                                .scaledToFill()
-                                .zoomable()
-                                .frame(maxWidth: .infinity, maxHeight: 350)
-                                .id(index)
-                                .containerRelativeFrame(.horizontal)
-                        }
-                    }
-                    .scrollTargetLayout()
-                }
-                .scrollIndicators(.hidden)
-                .scrollTargetBehavior(.paging)
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollPosition(id: $currentPage)
-                
-                PrimaryGalleryPagination(
-                    currentPage: currentPage ?? 0,
-                    itemsCount: photos.count,
+            if photos.isEmpty {
+                ContentUnavailableView(
+                    "Нет фотографий",
+                    systemImage: "photo.on.rectangle.angled"
                 )
+                .foregroundStyle(.white)
+            } else {
+                VStack(alignment: .leading) {
+                    ScrollView(.horizontal) {
+                        LazyHStack(spacing: 0) {
+                            ForEach(Array(photos.enumerated()), id: \.offset) { index, photo in
+                                KFImage(getPhotoURL(imageURL: photo.imageURL))
+                                    .placeholder {
+                                        ProgressView()
+                                            .tint(.white)
+                                    }
+                                    .resizable()
+                                    .scaledToFit()
+                                    .zoomable()
+                                    .frame(maxWidth: .infinity, maxHeight: 420)
+                                    .id(index)
+                                    .containerRelativeFrame(.horizontal)
+                            }
+                        }
+                        .scrollTargetLayout()
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollTargetBehavior(.paging)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollPosition(id: $currentPage)
+                    
+                    PrimaryGalleryPagination(
+                        currentPage: currentPage ?? 0,
+                        itemsCount: photos.count
+                    )
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.black)
-        .navigationTitle(fullName)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem {
-                Button("Изм.") {
-                    
-                }
-            }
-        }
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .overlay(alignment: .topLeading) {
-            Button("Закрыть", systemImage: "") {
+            Button {
                 hidePhotoGallary()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(.white.opacity(0.18), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .foregroundColor(.white)
+            .accessibilityLabel("Закрыть галерею")
+            .padding(.top, 8)
+            .padding(.leading, 12)
         }
     }
 }

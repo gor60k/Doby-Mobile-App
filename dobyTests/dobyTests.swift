@@ -1,6 +1,7 @@
 import Alamofire
 import Foundation
 import GRDB
+import SwiftUI
 import Testing
 @testable import Doby
 
@@ -263,6 +264,39 @@ struct UIFoundationTests {
 
         await viewModel.loadIfNeeded()
         #expect(viewModel.infoItems.count == 2)
+    }
+
+    @MainActor
+    @Test func profileQRViewModelCachesImageAndGuardsEmptyAvatarURL() {
+        let viewModel = ProfileQRViewModel(
+            userUUID: "user-42",
+            userImageURL: "",
+            primaryColor: .blue
+        )
+
+        #expect(viewModel.avatarURL == nil)
+        #expect(viewModel.shareURL?.absoluteString == "dobydog://profile/user-42")
+        #expect(viewModel.qrImage != nil)
+        #expect(viewModel.qrImage === viewModel.qrImage)
+    }
+
+    @MainActor
+    @Test func appRouterPushPopAndPopToRoot() {
+        let router = OrdersRouter()
+        #expect(router.path.isEmpty)
+
+        router.push(.orderTypes)
+        router.push(.sitters(.walking))
+        #expect(router.path.count == 2)
+
+        router.pop()
+        #expect(router.path.count == 1)
+
+        router.popToRoot()
+        #expect(router.path.isEmpty)
+
+        router.pop()
+        #expect(router.path.isEmpty)
     }
 }
 

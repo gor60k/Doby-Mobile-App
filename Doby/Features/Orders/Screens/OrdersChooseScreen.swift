@@ -2,7 +2,7 @@ import SwiftUI
 
 struct OrdersChooseScreen: View {
     
-    let openSitters: () -> Void
+    let openSitters: (OrderType) -> Void
     
     var body: some View {
         ScrollView {
@@ -25,7 +25,7 @@ struct OrdersChooseScreen: View {
                         subtitle: "Питомец живёт у ситтера дома",
                         icon: "house.fill",
                         gradient: [.primaryYellowLight, .primaryYellow],
-                        openSitters: openSitters
+                        action: { openSitters(.boarding) }
                     )
 
                     ServiceCard(
@@ -33,7 +33,7 @@ struct OrdersChooseScreen: View {
                         subtitle: "Активные прогулки в удобное время",
                         icon: "figure.walk",
                         gradient: [.primaryBlueLight, .primaryBlue],
-                        openSitters: openSitters
+                        action: { openSitters(.walking) }
                     )
 
                     ServiceCard(
@@ -41,7 +41,7 @@ struct OrdersChooseScreen: View {
                         subtitle: "Кормление, уход и внимание у вас дома",
                         icon: "heart.text.square.fill",
                         gradient: [.primaryGreenLight, .primaryGreen],
-                        openSitters: openSitters
+                        action: { openSitters(.daycare) }
                     )
                 }
                 .padding(.horizontal)
@@ -49,6 +49,7 @@ struct OrdersChooseScreen: View {
             .padding(.bottom, 24)
         }
         .background(Color(.systemGroupedBackground))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -58,10 +59,10 @@ private struct ServiceCard: View {
     let icon: String
     let gradient: [Color]
     
-    let openSitters: () -> Void
+    let action: () -> Void
 
     var body: some View {
-        Button(action: { openSitters() }) {
+        Button(action: action) {
             HStack(spacing: 16) {
                 ZStack {
                     LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -91,7 +92,7 @@ private struct ServiceCard: View {
                     .foregroundStyle(.tertiary)
             }
             .padding(18)
-            .background(.background)
+            .background(Color(.secondarySystemGroupedBackground))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: .black.opacity(0.06), radius: 12, x: 0, y: 6)
         }
@@ -101,6 +102,6 @@ private struct ServiceCard: View {
 
 #Preview {
     OrdersChooseScreen(
-        openSitters: {}
+        openSitters: { _ in }
     )
 }

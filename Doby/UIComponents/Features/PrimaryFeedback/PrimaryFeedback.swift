@@ -1,6 +1,23 @@
 import SwiftUI
 
 struct PrimaryFeedback: View {
+    let authorName: String
+    let dateText: String
+    let rating: Int
+    let comment: String
+
+    init(
+        authorName: String = "Анна К.",
+        dateText: String = "01.04.2026, 14:00",
+        rating: Int = 5,
+        comment: String = "Я осталась в полном восторге! Это была первая передержка для нашей Лоры, и всё прошло отлично. Ирина каждый день присылала фото и видео, всегда была на связи. Обязательно обратимся ещё раз."
+    ) {
+        self.authorName = authorName
+        self.dateText = dateText
+        self.rating = min(max(rating, 0), 5)
+        self.comment = comment
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
@@ -11,32 +28,32 @@ struct PrimaryFeedback: View {
                     .clipShape(Circle())
                     .overlay(
                         Circle()
-                            .stroke(Color.black.opacity(0.06), lineWidth: 1)
+                            .stroke(Color.primary.opacity(0.08), lineWidth: 1)
                     )
                 
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .center) {
-                        Text("42 БОСС")
+                        Text(authorName)
                             .style(AppTextStyle.Presets.bodyBold)
                         
                         Spacer(minLength: 8)
                         
-                        Text("01.04.2026, 14:00")
+                        Text(dateText)
                             .style(AppTextStyle.Presets.footnoteRegular)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                     
                     HStack(spacing: 4) {
-                        ForEach(0..<5) { _ in
-                            Image(systemName: "star.fill")
+                        ForEach(0..<5, id: \.self) { index in
+                            Image(systemName: index < rating ? "star.fill" : "star")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.yellow)
+                                .foregroundStyle(.yellow)
                         }
                     }
                 }
             }
             
-            Text("Я осталась в полном восторге :) это была первая передержка для нашей Лоры за 13 лет, и всё прошло супер! Ирина каждые несколько часов первого дня кидала фото и видео, чтобы мне было спокойнее. Потом был ежедневный фотоотчет. Ирина всегда была на связи. Когда забирали собачку было видно, что Ирина ей очень полюбилась :) на радостях не знала к кому бежать, к нам или к ней. Очень и очень довольна. Рекомендую Обязательно обратимся ещё раз именно к Ирине")
+            Text(comment)
                 .style(AppTextStyle.Presets.bodySemibold)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
@@ -49,7 +66,7 @@ struct PrimaryFeedback: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.black.opacity(0.05), lineWidth: 1)
+                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
         )
     }
 }

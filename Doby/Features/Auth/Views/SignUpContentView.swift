@@ -35,7 +35,9 @@ struct SignUpContentView: View {
                     ) {
                         TextField("Email", text: $email)
                             .keyboardType(.emailAddress)
+                            .textContentType(.emailAddress)
                             .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
                             .onChange(of: email) { _, _ in
                                 didEditEmail = true
                             }
@@ -49,6 +51,7 @@ struct SignUpContentView: View {
                         errorText: validation.isPasswordLengthValid
                             ? nil
                             : "Минимум 8 символов",
+                        textContentType: .newPassword,
                         password: $password
                     )
                     .onChange(of: password) { _, _ in
@@ -63,6 +66,7 @@ struct SignUpContentView: View {
                         errorText: validation.isPasswordConfirmed
                             ? nil
                             : "Пароли не совпадают",
+                        textContentType: .newPassword,
                         password: $confirmPassword
                     )
                     .onChange(of: confirmPassword) { _, _ in
