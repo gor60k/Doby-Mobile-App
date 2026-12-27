@@ -3,49 +3,42 @@ import SwiftUI
 struct SignUpContentView: View {
     let validation: AuthValidation
     let actions: AuthFormActions
-    
+
     @Binding var email: String
     @Binding var password: String
     @Binding var confirmPassword: String
-    
+
     let isLoading: Bool
-    
+
     @State private var didEditEmail: Bool = false
     @State private var didEditPassword: Bool = false
     @State private var didEditConfirmPassword: Bool = false
-    
+
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 24) {
-
+            VStack(alignment: .leading, spacing: DSSpacing.lg) {
                 AuthHeaderView(
-                    title: "Добро пожаловать!",
-                    subtitle: "Зарегистрируйтесь, чтобы продолжить пользоваться приложением"
+                    title: "Создать аккаунт",
+                    subtitle: "Укажите почту и придумайте пароль"
                 )
 
-                VStack(spacing: 16) {
-
-                    PrimaryTextField(
-                        title: "Введите ваш Email",
+                VStack(spacing: DSSpacing.md) {
+                    AuthEmailFieldView(
+                        title: "Почта",
                         isValid: validation.isEmailValid,
                         showsError: didEditEmail,
                         errorText: validation.isEmailValid
-                            ? nil
-                            : "Некорректный email"
-                    ) {
-                        TextField("Email", text: $email)
-                            .keyboardType(.emailAddress)
-                            .textContentType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .onChange(of: email) { _, _ in
-                                didEditEmail = true
-                            }
+                            ? ""
+                            : "Некорректный email",
+                        email: $email
+                    )
+                    .onChange(of: email) { _, _ in
+                        didEditEmail = true
                     }
 
                     AuthPasswordFieldView(
-                        title: "Придумайте пароль",
-                        placeholder: "Пароль не менее 8 символов",
+                        title: "Пароль",
+                        placeholder: "Минимум 8 символов",
                         isValid: validation.isPasswordLengthValid,
                         showsError: didEditPassword,
                         errorText: validation.isPasswordLengthValid
@@ -77,13 +70,15 @@ struct SignUpContentView: View {
                         title: isLoading
                             ? "Регистрируемся..."
                             : "Зарегистрироваться",
-                        isEnabled: validation.isRegisterFormValid &&
-                            !isLoading,
+                        isEnabled: validation.isRegisterFormValid && !isLoading,
                         action: actions.register
                     )
+                    .padding(.top, DSSpacing.xs)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity)
             }
+            .padding(.horizontal, DSSpacing.screenHorizontal)
+            .padding(.bottom, DSSpacing.xl)
         }
     }
 }

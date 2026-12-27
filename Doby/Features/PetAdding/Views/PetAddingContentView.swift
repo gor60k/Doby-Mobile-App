@@ -20,32 +20,38 @@ struct PetAddingContentView: View {
                 breedName: $form.breedName,
                 age: $form.age
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             PetAddingDetailsView(
                 height: $form.height,
                 weight: $form.weight,
                 description: $form.description
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             PetAddingNutritionView(
                 feedingType: $form.dietType,
                 feedingSchedule: $form.dietPattern,
                 feedingNotes: $form.dietAdditionalInfo
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             PetAddingPhotoView(
                 selectedPhotoItems: $selectedPhotoItems
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             PetAddingTagsView(
                 viewModel: $warningTagsViewModel,
-                title: "Особые предупреждения"
+                title: "Важные предупреждения"
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             PetAddingTagsView(
                 viewModel: $featureTagsViewModel,
                 title: "Особенности"
             )
+            .listRowBackground(DSColors.bgSurface)
         
             PetAddingSubmitView(
                 addPet: {

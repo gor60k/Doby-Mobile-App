@@ -50,6 +50,7 @@ struct PetScreen: View {
         ScrollView {
             content
         }
+        .dsCanvasBackground()
         .navigationTitle("Питомцы")
         .navigationBarTitleDisplayMode(.inline)
         .petToolbar(isEditing: $isEditing) {
@@ -81,7 +82,7 @@ struct PetScreen: View {
                 petPendingDelete = nil
             }
         } message: { _ in
-            Text("Это действие нельзя отменить.")
+            Text("Это действие нельзя отменить")
         }
         .errorAlert(for: viewModel)
     }
@@ -96,6 +97,7 @@ struct PetScreen: View {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity)
+                .padding(.top, DSSpacing.xxl)
 
         case .loaded:
             PetContentView(
@@ -110,14 +112,18 @@ struct PetScreen: View {
             } description: {
                 Text(error.localizedDescription)
             } actions: {
-                Button("Повторить") {
-                    Task {
-                        await viewModel.refresh()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
+                PrimaryButton(
+                    title: "Повторить",
+                    action: {
+                        Task {
+                            await viewModel.refresh()
+                        }
+                    },
+                    size: .medium
+                )
+                .frame(maxWidth: 200)
             }
-            .padding(.top, 40)
+            .padding(.top, DSSpacing.xxxl)
         }
     }
 }

@@ -2,17 +2,33 @@ import SwiftUI
 
 struct PrimaryCollapsibleSection<Content: View>: View {
     let title: String
+    let icon: String?
     @ViewBuilder let content: () -> Content
 
     @State private var isExpanded = true
 
+    init(
+        title: String,
+        icon: String? = nil,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.title = title
+        self.icon = icon
+        self.content = content
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DSSpacing.sm) {
             DisclosureGroup(isExpanded: $isExpanded) {
                 content()
             } label: {
-                DividerWithTitle(title: title)
-                    .contentShape(Rectangle())
+                if let icon {
+                    DSSectionHeader(title: title, icon: icon)
+                        .contentShape(Rectangle())
+                } else {
+                    DividerWithTitle(title: title)
+                        .contentShape(Rectangle())
+                }
             }
             .disclosureGroupStyle(PlainDisclosureGroupStyle())
         }
@@ -20,24 +36,23 @@ struct PrimaryCollapsibleSection<Content: View>: View {
 }
 
 struct PlainDisclosureGroupStyle: DisclosureGroupStyle {
-    @Environment(PrimaryColorService.self) var primaryColorService
-    
     var chevronIcon: String = "chevron.up"
+
     func makeBody(configuration: Configuration) -> some View {
         Button {
-            withAnimation {
+            withAnimation(DSMotion.standard) {
                 configuration.isExpanded.toggle()
             }
         } label: {
-            HStack {
+            HStack(spacing: DSSpacing.xs) {
                 configuration.label
-                Spacer()
+                Spacer(minLength: DSSpacing.xs)
                 Image(systemName: chevronIcon)
-                    .foregroundStyle(primaryColorService.primaryColor.color)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(DSColors.textMuted)
                     .rotationEffect(.degrees(configuration.isExpanded ? 180 : 90))
-                    .animation(.easeInOut(duration: 0.2), value: configuration.isExpanded)
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: DSSpacing.minTouchTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

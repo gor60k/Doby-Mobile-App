@@ -18,8 +18,8 @@ nonisolated enum OrderType: Hashable, Sendable {
 }
 
 nonisolated enum OrderStatus: String, Hashable, Sendable {
-    case scheduled = "запланирован"
-    case inProgress = "в процессе"
-    case completed = "завершен"
-    case canceled = "отменен"
+    case scheduled = "Запланирован"
+    case inProgress = "В процессе"
+    case completed = "Завершён"
+    case canceled = "Отменён"
 }

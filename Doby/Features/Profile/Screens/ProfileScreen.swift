@@ -38,6 +38,7 @@ struct ProfileScreen: View {
 
     var body: some View {
         content
+            .dsCanvasBackground()
             .environment(\.userTarget, viewModel.target)
             .navigationTitle("Профиль")
             .navigationBarTitleDisplayMode(.inline)
@@ -105,7 +106,7 @@ struct ProfileScreen: View {
     @ViewBuilder
     private var content: some View {
         ScrollView {
-            VStack(spacing: 12) {
+            VStack(spacing: DSSpacing.sm) {
                 staleWarning
                 screenContent
             }
@@ -122,7 +123,7 @@ struct ProfileScreen: View {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity)
-                .padding(.top, 40)
+                .padding(.top, DSSpacing.xxl)
 
         case .loaded(let profile):
             ProfileContentView(
@@ -141,14 +142,18 @@ struct ProfileScreen: View {
             } description: {
                 Text(error.localizedDescription)
             } actions: {
-                Button("Повторить") {
-                    Task {
-                        await viewModel.refresh()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
+                PrimaryButton(
+                    title: "Повторить",
+                    action: {
+                        Task {
+                            await viewModel.refresh()
+                        }
+                    },
+                    size: .medium
+                )
+                .frame(maxWidth: 200)
             }
-            .padding(.top, 40)
+            .padding(.top, DSSpacing.xxxl)
         }
     }
 
@@ -161,10 +166,14 @@ struct ProfileScreen: View {
                 "Не удалось обновить данные",
                 systemImage: "exclamationmark.triangle"
             )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .dsTextStyle(.caption1, color: DSColors.textSecondary)
+            .padding(.horizontal, DSSpacing.sm)
+            .padding(.vertical, DSSpacing.xs)
+            .background(
+                RoundedRectangle.ds(DSRadius.xs)
+                    .fill(DSColors.bgGrouped)
+            )
+            .padding(.top, DSSpacing.xs)
         }
     }
 }

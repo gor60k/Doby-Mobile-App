@@ -19,61 +19,53 @@ struct PrimaryFeedback: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: DSSpacing.sm) {
+            HStack(alignment: .center, spacing: DSSpacing.sm) {
                 Image("ProfileAvatarPlaceholder")
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 56, height: 56)
+                    .frame(width: 48, height: 48)
                     .clipShape(Circle())
                     .overlay(
                         Circle()
-                            .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                            .stroke(DSColors.borderHairline, lineWidth: 1)
                     )
-                
-                VStack(alignment: .leading, spacing: 8) {
+
+                VStack(alignment: .leading, spacing: DSSpacing.xxs) {
                     HStack(alignment: .center) {
                         Text(authorName)
-                            .style(AppTextStyle.Presets.bodyBold)
-                        
-                        Spacer(minLength: 8)
-                        
+                            .dsTextStyle(.headline, color: DSColors.textPrimary)
+
+                        Spacer(minLength: DSSpacing.xs)
+
                         Text(dateText)
-                            .style(AppTextStyle.Presets.footnoteRegular)
-                            .foregroundStyle(.secondary)
+                            .dsTextStyle(.caption1, color: DSColors.textMuted)
+                            .monospacedDigit()
                     }
-                    
-                    HStack(spacing: 4) {
+
+                    HStack(spacing: DSSpacing.xxs) {
                         ForEach(0..<5, id: \.self) { index in
                             Image(systemName: index < rating ? "star.fill" : "star")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(.yellow)
+                                .foregroundStyle(index < rating ? DSColors.star : DSColors.indicatorInactive)
                         }
                     }
                 }
             }
-            
+
             Text(comment)
-                .style(AppTextStyle.Presets.bodySemibold)
+                .dsTextStyle(.subheadline, color: DSColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
         }
-        .padding(16)
+        .padding(DSSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .dsCardSurface(radius: DSRadius.lg, hasShadow: true)
     }
 }
 
 #Preview {
-    VStack {
-        PrimaryFeedback()
-    }
-    .padding()
+    PrimaryFeedback()
+        .padding()
+        .dsCanvasBackground()
 }

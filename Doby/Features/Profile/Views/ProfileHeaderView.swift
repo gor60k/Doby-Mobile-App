@@ -8,16 +8,16 @@ struct ProfileHeaderView: View {
     let firstName: String?
     let lastName: String?
     let cityName: String?
-    
+
     let showPhotoGallery: () -> Void
-    
+
     private let baseURL: URL = APIConstants.getImageBaseURL()
-    
+
     private var imageURL: URL? {
         guard let photo, !photo.imageURL.isEmpty else { return nil }
         return baseURL.appendingPathComponent(photo.imageURL)
     }
-    
+
     private var fullName: String {
         if let firstName, !firstName.isEmpty {
             if let lastName, !lastName.isEmpty {
@@ -25,23 +25,23 @@ struct ProfileHeaderView: View {
             }
             return firstName
         }
-        
+
         if let username, !username.isEmpty {
             return username
         }
-        
-        return "Хвостик-\(uuid ?? "unknown")"
+
+        return "Пользователь Doby"
     }
-    
+
     private var subtitle: String {
         if let cityName, !cityName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return cityName
         }
         return "Город не указан"
     }
-    
+
     var body: some View {
-        VStack {
+        VStack(spacing: DSSpacing.sm) {
             Button(action: showPhotoGallery) {
                 Group {
                     if let imageURL {
@@ -55,45 +55,51 @@ struct ProfileHeaderView: View {
                         PrimaryAvatarPlaceholder(icon: "person.fill")
                     }
                 }
-                .frame(width: 100, height: 100)
+                .frame(width: 96, height: 96)
                 .clipShape(Circle())
+                .overlay(
+                    Circle()
+                        .stroke(DSColors.borderHairline, lineWidth: 1)
+                )
                 .unredacted()
             }
-            
-            Text(fullName)
-                .style(AppTextStyle.Presets.titleSemibold)
-            
-            Text(subtitle)
-                .style(AppTextStyle.Presets.headlineRegular)
+            .buttonStyle(.plain)
+
+            VStack(spacing: DSSpacing.xxs) {
+                Text(fullName)
+                    .dsTextStyle(.title2, color: DSColors.textPrimary)
+                    .multilineTextAlignment(.center)
+
+                HStack(spacing: DSSpacing.xxs) {
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(DSColors.textSecondary)
+
+                    Text(subtitle)
+                        .dsTextStyle(.subheadline, color: DSColors.textSecondary)
+                }
+            }
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, DSSpacing.md)
+        .padding(.horizontal, DSSpacing.md)
+        .dsCardSurface(radius: DSRadius.lg, hasShadow: true)
     }
 }
 
 #Preview {
     NavigationStack {
-        VStack {
-            ProfileHeaderView(
-                uuid: "228",
-                photo: Photo(
-                    id: 1,
-                    imageURL: "",
-                    orderNumber: 1,
-                    isMain: true
-                ),
-                username: "Username username",
-                firstName: "",
-                lastName: "",
-                cityName: "Москва",
-                showPhotoGallery: {}
-            )
-            
-            Spacer()
-        }
+        ProfileHeaderView(
+            uuid: "228",
+            photo: nil,
+            username: "Анна",
+            firstName: "Анна",
+            lastName: "Петрова",
+            cityName: "Москва",
+            showPhotoGallery: {}
+        )
+        .padding()
+        .dsCanvasBackground()
     }
-    .navigationTitle("Профиль")
-    .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
-            Button("Кнопка", systemImage: "pen") {}
-        }
-    }
+    .PreviewAppEnvironment()
 }

@@ -1,37 +1,39 @@
 import SwiftUI
 
 struct ProfileToolbarModifier: ViewModifier {
+    @Environment(\.dsPalette) private var palette
+
     let isCurrentUser: Bool
     let isQREnabled: Bool
     let onEditTap: () -> Void
     let onQRScanTap: () -> Void
-    
+
     func body(content: Content) -> some View {
         content
             .toolbar {
                 if isCurrentUser {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Изм.", action: onEditTap)
-                            .tint(.primary)
+                        Button("Настройки", systemImage: "gearshape", action: onEditTap)
+                            .tint(palette.ink)
                     }
-                    
+
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Поделиться", systemImage: "qrcode", action: onQRScanTap)
-                            .tint(.primary)
+                            .tint(palette.ink)
                             .disabled(!isQREnabled)
                     }
                 } else {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Поделиться", systemImage: "qrcode", action: onQRScanTap)
-                            .tint(.primary)
+                            .tint(palette.ink)
                             .disabled(!isQREnabled)
                     }
-                    
+
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Написать", systemImage: "message", action: {})
-                            .tint(.primary)
+                            .tint(palette.ink)
                     }
-                    
+
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button("Пожаловаться", systemImage: "flag") {
@@ -53,6 +55,7 @@ struct ProfileToolbarModifier: ViewModifier {
                             }
                         } label: {
                             Image(systemName: "ellipsis")
+                                .foregroundStyle(palette.ink)
                         }
                     }
                 }

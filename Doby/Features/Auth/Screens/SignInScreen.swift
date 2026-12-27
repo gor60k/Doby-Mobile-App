@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SignInScreen: View {
     @Environment(AuthRouter.self) private var authRouter
+    @Environment(\.dsPalette) private var palette
 
     @State private var viewModel: AuthViewModel
 
@@ -28,6 +29,8 @@ struct SignInScreen: View {
         )
         .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .dsCanvasBackground()
+        .tint(palette.ink)
         .errorAlert(for: viewModel)
     }
 }

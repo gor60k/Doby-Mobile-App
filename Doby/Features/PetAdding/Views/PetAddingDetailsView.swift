@@ -26,9 +26,11 @@ struct PetAddingDetailsView: View {
     }
     
     var body: some View {
-        Section("Параметры и описание") {
+        Section(
+            header: PrimaryFormSectionHeader(title: "Параметры и описание")
+        ) {
             HStack {
-                PrimaryFormSectionHeader(title: "Высота", isRequired: true)
+                PrimaryFormSectionHeader(title: "Рост", isRequired: true)
                 Spacer()
                 TextField("см", text: heightString)
                     .multilineTextAlignment(.trailing)
@@ -43,10 +45,10 @@ struct PetAddingDetailsView: View {
                     .keyboardType(.numberPad)
             }
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DSSpacing.xs) {
                 Text("Описание")
                 TextField(
-                    "Опишите своего питомца, например: характер, любимые и нелюбимые люди, и т.д.",
+                    "Характер, привычки и любимые занятия",
                     text: $description,
                     axis: .vertical
                 )

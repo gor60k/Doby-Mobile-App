@@ -6,7 +6,7 @@ struct SettingsAccountInfoView: View {
     var body: some View {
         Section("Данные аккаунта") {
             LabeledContent("Почта", value: email.isEmpty ? "Не указана" : email)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DSColors.textSecondary)
         }
     }
 }

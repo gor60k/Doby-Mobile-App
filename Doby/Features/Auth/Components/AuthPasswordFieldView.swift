@@ -7,7 +7,7 @@ struct AuthPasswordFieldView: View {
         case plain
     }
 
-    @Environment(PrimaryColorService.self) private var primaryColorService
+    @Environment(\.dsPalette) private var palette
 
     let title: String
     let placeholder: String
@@ -23,11 +23,13 @@ struct AuthPasswordFieldView: View {
     var body: some View {
         PrimaryTextField(
             title: title,
+            leadingIcon: "lock",
+            isFocused: focusedField != nil,
             isValid: isValid,
             showsError: showsError,
             errorText: errorText
         ) {
-            HStack(spacing: 8) {
+            HStack(spacing: DSSpacing.xs) {
                 Group {
                     if isPasswordVisible {
                         TextField(placeholder, text: $password)
@@ -49,10 +51,12 @@ struct AuthPasswordFieldView: View {
                     }
                 } label: {
                     Image(systemName: isPasswordVisible ? "eye.slash" : "eye")
-                        .foregroundStyle(primaryColorService.primaryColor.color)
-                        .frame(width: 32, height: 32)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(palette.ink)
+                        .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(isPasswordVisible ? "Скрыть пароль" : "Показать пароль")
             }
         }

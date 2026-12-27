@@ -1,54 +1,55 @@
 import SwiftUI
 
 struct OrdersChooseScreen: View {
-    
+    @Environment(\.dsPalette) private var palette
+
     let openSitters: (OrderType) -> Void
-    
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DSSpacing.xl) {
+                VStack(alignment: .leading, spacing: DSSpacing.xs) {
                     Text("Выберите услугу")
-                        .font(.system(.largeTitle, design: .rounded))
-                        .fontWeight(.bold)
+                        .dsTextStyle(.display, color: DSColors.textPrimary)
 
-                    Text("Найдите заботливого помощника для вашего питомца")
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(.secondary)
+                    Text("Выберите формат помощи для питомца")
+                        .dsTextStyle(.subheadline, color: DSColors.textSecondary)
                 }
-                .padding(.horizontal)
-                .padding(.top, 12)
+                .padding(.top, DSSpacing.sm)
 
-                VStack(spacing: 16) {
+                VStack(spacing: DSSpacing.sm) {
                     ServiceCard(
                         title: "Передержка",
                         subtitle: "Питомец живёт у ситтера дома",
-                        icon: "house.fill",
-                        gradient: [.primaryYellowLight, .primaryYellow],
+                        icon: "house",
+                        iconBackground: palette.soft,
+                        iconForeground: palette.ink,
                         action: { openSitters(.boarding) }
                     )
 
                     ServiceCard(
                         title: "Выгул",
-                        subtitle: "Активные прогулки в удобное время",
+                        subtitle: "Прогулки в удобное время",
                         icon: "figure.walk",
-                        gradient: [.primaryBlueLight, .primaryBlue],
+                        iconBackground: palette.soft,
+                        iconForeground: palette.ink,
                         action: { openSitters(.walking) }
                     )
 
                     ServiceCard(
-                        title: "Визиты",
-                        subtitle: "Кормление, уход и внимание у вас дома",
-                        icon: "heart.text.square.fill",
-                        gradient: [.primaryGreenLight, .primaryGreen],
+                        title: "Няня",
+                        subtitle: "Кормление и уход у вас дома",
+                        icon: "heart.text.square",
+                        iconBackground: palette.soft,
+                        iconForeground: palette.ink,
                         action: { openSitters(.daycare) }
                     )
                 }
-                .padding(.horizontal)
             }
-            .padding(.bottom, 24)
+            .padding(.horizontal, DSSpacing.screenHorizontal)
+            .padding(.bottom, DSSpacing.xl)
         }
-        .background(Color(.systemGroupedBackground))
+        .dsCanvasBackground()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -57,44 +58,41 @@ private struct ServiceCard: View {
     let title: String
     let subtitle: String
     let icon: String
-    let gradient: [Color]
-    
+    let iconBackground: Color
+    let iconForeground: Color
+
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 16) {
+            HStack(spacing: DSSpacing.md) {
                 ZStack {
-                    LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing)
+                    RoundedRectangle.ds(DSRadius.sm)
+                        .fill(iconBackground)
 
                     Image(systemName: icon)
-                        .font(.system(size: 28, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(iconForeground)
                 }
-                .frame(width: 72, height: 72)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .frame(width: 52, height: 52)
 
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: DSSpacing.xxs) {
                     Text(title)
-                        .font(.title3.bold())
-                        .foregroundStyle(.primary)
+                        .dsTextStyle(.title3, color: DSColors.textPrimary)
 
                     Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .dsTextStyle(.subheadline, color: DSColors.textSecondary)
                         .multilineTextAlignment(.leading)
                 }
 
-                Spacer()
+                Spacer(minLength: DSSpacing.xs)
 
                 Image(systemName: "chevron.right")
-                    .font(.headline)
-                    .foregroundStyle(.tertiary)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(DSColors.textMuted)
             }
-            .padding(18)
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .shadow(color: .black.opacity(0.06), radius: 12, x: 0, y: 6)
+            .padding(DSSpacing.md)
+            .dsCardSurface(radius: DSRadius.lg, hasShadow: true)
         }
         .buttonStyle(.plain)
     }
@@ -104,4 +102,5 @@ private struct ServiceCard: View {
     OrdersChooseScreen(
         openSitters: { _ in }
     )
+    .PreviewAppEnvironment()
 }

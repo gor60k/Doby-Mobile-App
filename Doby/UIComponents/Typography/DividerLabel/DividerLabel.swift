@@ -2,19 +2,18 @@ import SwiftUI
 
 struct DividerLabel: View {
     let label: String
-    
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: DSSpacing.sm) {
             Rectangle()
-                .fill(Color(.separator))
+                .fill(DSColors.borderHairline)
                 .frame(height: 1)
-            
+
             Text(label)
-                .font(.system(.footnote, design: .rounded))
-                .foregroundStyle(.secondary)
-            
+                .dsTextStyle(.footnote, color: DSColors.textMuted)
+
             Rectangle()
-                .fill(Color(.separator))
+                .fill(DSColors.borderHairline)
                 .frame(height: 1)
         }
     }

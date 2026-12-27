@@ -1,50 +1,38 @@
 import SwiftUI
 
 struct PetProfileLabelView: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
+    @Environment(\.dsPalette) private var palette
+
     let name: String
     let species: String
     let age: Int
     let gender: PetGender
-    
+
     var body: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading) {
+        DSFrostedHeroCard {
+            VStack(alignment: .leading, spacing: DSSpacing.xxs) {
                 Text(name)
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                
-                HStack {
-                    Text(species)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    
-                    Text("\(age.yearsString)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                    .dsTextStyle(.title2, color: DSColors.textPrimary)
+                    .lineLimit(1)
+
+                Text("\(species) · \(age.yearsString)")
+                    .dsTextStyle(.subheadline, color: DSColors.textSecondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
             }
-            
-            Spacer()
-            
+        } trailing: {
             Text(gender == .male ? "♂" : "♀")
-                .font(.system(size: 30))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12).fill(primaryColorService.primaryColor.color))
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(palette.onPrimary)
+                .frame(width: 40, height: 40)
+                .background(
+                    RoundedRectangle.ds(DSRadius.sm)
+                        .fill(palette.primary)
+                )
                 .accessibilityLabel(gender.displayName)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .glassEffect(
-            .regular
-                .tint(primaryColorService.primaryColor.color.opacity(0.1)),
-            in: RoundedRectangle(cornerRadius: 16)
-        )
-        .padding(.horizontal, 16)
-        .offset(y: -16)
+        .padding(.horizontal, DSSpacing.screenHorizontal)
+        .offset(y: -28)
         .zIndex(1)
     }
 }

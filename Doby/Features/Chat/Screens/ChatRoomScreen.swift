@@ -7,8 +7,8 @@ struct ChatRoomScreen: View {
         let isOutgoing: Bool
     }
 
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
+    @Environment(\.dsPalette) private var palette
+
     @State private var messageText = ""
     @State private var messages: [PreviewMessage] = [
         .init(text: "Здравствуйте! Готова взять вашего питомца на прогулку.", isOutgoing: false),
@@ -25,26 +25,32 @@ struct ChatRoomScreen: View {
         messages.append(.init(text: text, isOutgoing: true))
         messageText = ""
     }
-    
+
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 12) {
+            LazyVStack(spacing: DSSpacing.sm) {
                 ForEach(messages) { message in
                     HStack {
                         if message.isOutgoing {
                             Spacer(minLength: 60)
                         }
-                        
+
                         Text(message.text)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
+                            .dsTextStyle(.body, color: DSColors.textPrimary)
+                            .padding(.horizontal, DSSpacing.md)
+                            .padding(.vertical, DSSpacing.sm)
                             .background(
-                                message.isOutgoing
-                                    ? primaryColorService.primaryColor.color.opacity(0.15)
-                                    : Color(.secondarySystemBackground)
+                                RoundedRectangle.ds(DSRadius.lg)
+                                    .fill(message.isOutgoing ? palette.soft : DSColors.bgSurface)
                             )
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        
+                            .overlay(
+                                RoundedRectangle.ds(DSRadius.lg)
+                                    .stroke(
+                                        message.isOutgoing ? palette.border : DSColors.borderHairline,
+                                        lineWidth: 1
+                                    )
+                            )
+
                         if !message.isOutgoing {
                             Spacer(minLength: 60)
                         }
@@ -52,48 +58,65 @@ struct ChatRoomScreen: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .padding()
+            .padding(DSSpacing.screenHorizontal)
         }
+        .dsCanvasBackground()
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                HStack(spacing: 12) {
+                HStack(spacing: DSSpacing.xs) {
                     Image("MockUserIcon")
                         .resizable()
                         .scaledToFill()
                         .frame(width: 36, height: 36)
                         .clipShape(Circle())
-                    
+                        .overlay(
+                            Circle()
+                                .stroke(DSColors.borderHairline, lineWidth: 1)
+                        )
+
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Ситтер")
-                            .font(.headline)
-                        
-                        Text("в сети")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .dsTextStyle(.headline, color: DSColors.textPrimary)
+
+                        HStack(spacing: DSSpacing.xxs) {
+                            Circle()
+                                .fill(DSColors.verified)
+                                .frame(width: 8, height: 8)
+
+                            Text("в сети")
+                                .dsTextStyle(.caption1, color: DSColors.textSecondary)
+                        }
                     }
                 }
             }
-            
+
             ToolbarItem(placement: .bottomBar) {
-                HStack(alignment: .bottom, spacing: 10) {
+                let canSend = !trimmedMessageText.isEmpty
+                HStack(alignment: .bottom, spacing: DSSpacing.xs) {
                     TextField("Сообщение", text: $messageText, axis: .vertical)
+                        .dsTextStyle(.body, color: DSColors.textPrimary)
                         .lineLimit(1...6)
-                    
-                    if !trimmedMessageText.isEmpty {
-                        Button(action: sendMessage) {
-                            Image(systemName: "arrow.up.circle.fill")
-                                .font(.system(size: 28))
-                                .foregroundStyle(primaryColorService.primaryColor.color)
+
+                    Button(action: sendMessage) {
+                        ZStack {
+                            Circle()
+                                .fill(canSend ? palette.primary : DSColors.bgGrouped)
+                                .frame(width: 32, height: 32)
+
+                            Image(systemName: "arrow.up")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(canSend ? palette.onPrimary : DSColors.textMuted)
                         }
-                        .accessibilityLabel("Отправить сообщение")
-                        .transition(.scale.combined(with: .opacity))
                     }
+                    .buttonStyle(.plain)
+                    .disabled(!canSend)
+                    .accessibilityLabel("Отправить сообщение")
+                    .animation(DSMotion.fast, value: canSend)
                 }
-                .padding(.horizontal, 12)
-                .animation(.easeInOut(duration: 0.2), value: trimmedMessageText.isEmpty)
+                .padding(.horizontal, DSSpacing.sm)
             }
         }
     }

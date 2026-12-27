@@ -1,37 +1,43 @@
 import SwiftUI
 
 struct PetContentView: View {
-    
+
     let pets: [Pet]
     let actions: PetContentActions
     let isEditing: Bool
-    
+
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: DSSpacing.sm) {
             if pets.isEmpty {
-                VStack(alignment: .center) {
-                    PrimaryEmptyView(
-                        icon: "pawprint.circle.fill",
-                        title: "У вас пока нет питомцев",
-                        description: "Добавьте своего первого питомца, чтобы начать",
-                        buttonTitle: "Добавить питомца",
-                        buttonIcon: "plus",
-                        action: { actions.openPetAdding() }
-                    )
-                }
+                PrimaryEmptyView(
+                    icon: "pawprint.fill",
+                    title: "У вас пока нет питомцев",
+                    description: "Добавьте своего первого питомца, чтобы начать",
+                    buttonTitle: "Добавить питомца",
+                    buttonIcon: "plus",
+                    action: { actions.openPetAdding() }
+                )
+                .padding(.top, DSSpacing.xxxl)
             } else {
                 ForEach(pets) { pet in
-                    HStack {
+                    HStack(spacing: DSSpacing.sm) {
                         if isEditing {
                             Button(role: .destructive) {
                                 actions.deletePet(pet.id)
                             } label: {
-                                Image(systemName: "trash")
-                                    .frame(width: 44, height: 44)
+                                Image(systemName: "trash.fill")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundStyle(DSColors.danger)
+                                    .frame(width: DSSpacing.minTouchTarget, height: DSSpacing.minTouchTarget)
+                                    .background(
+                                        Circle()
+                                            .fill(DSColors.dangerSoft)
+                                    )
                             }
+                            .buttonStyle(.plain)
                             .transition(.move(edge: .leading).combined(with: .opacity))
                         }
-                        
+
                         PetCard(
                             id: pet.id,
                             imageURL: pet.photos.first(where: \.isMain)?.imageURL ?? pet.photos.first?.imageURL,
@@ -41,10 +47,10 @@ struct PetContentView: View {
                             openPetProfile: { actions.openPetProfile(pet.id) }
                         )
                     }
-                    .animation(.easeInOut, value: isEditing)
                 }
             }
         }
-        .padding()
+        .padding(.horizontal, DSSpacing.screenHorizontal)
+        .padding(.vertical, DSSpacing.md)
     }
 }

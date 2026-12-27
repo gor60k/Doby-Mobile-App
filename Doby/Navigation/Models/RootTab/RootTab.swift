@@ -7,7 +7,7 @@ enum RootTab: Hashable {
     var icon: String {
         switch self {
         case .pet: return "dog.fill"
-        case .orders: return "list.bullet.clipboard"
+        case .orders: return "list.bullet.clipboard.fill"
         case .chat: return "bubble.left.and.bubble.right.fill"
         case .profile: return "person.fill"
         }

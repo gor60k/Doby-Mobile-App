@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct SettingsScreen: View {
-
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dsPalette) private var palette
 
     @State private var viewModel: SettingsViewModel
     @State private var isLogoutConfirmationPresented = false
@@ -69,16 +69,22 @@ struct SettingsScreen: View {
                 } description: {
                     Text(error.localizedDescription)
                 } actions: {
-                    Button("Повторить") {
-                        Task {
-                            await viewModel.refresh()
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
+                    PrimaryButton(
+                        title: "Повторить",
+                        action: {
+                            Task {
+                                await viewModel.refresh()
+                            }
+                        },
+                        size: .medium
+                    )
+                    .frame(maxWidth: 200)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .dsCanvasBackground()
+        .tint(palette.ink)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Настройки")
         .navigationBarTitleDisplayMode(.inline)

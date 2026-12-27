@@ -1,32 +1,23 @@
 import SwiftUI
 
 struct ProfileQRScreen: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
     @Environment(\.openURL) private var openURL
-    
+
     @Binding var showQRSheet: Bool
-    
+
     @State private var viewModel: ProfileQRViewModel?
     @State private var showScanner = false
     @State private var invalidQRMessage: String?
-    
+
     let userUUID: String
     let userImageURL: String?
-    
+
     let onScanCompleted: () -> Void
-    
+
     private var qrCodeImage: UIImage? {
         viewModel?.qrImage
     }
-    
-    private var backgroundImageString: String {
-        switch primaryColorService.primaryColor {
-        case .yellow: return "QRScreenBackgroundYellow"
-        case .blue: return "QRScreenBackgroundBlue"
-        case .green: return "QRScreenBackgroundGreen"
-        }
-    }
-    
+
     init(
         showQRSheet: Binding<Bool>,
         userUUID: String,
@@ -38,35 +29,34 @@ struct ProfileQRScreen: View {
         self.userImageURL = userImageURL
         self.onScanCompleted = onScanCompleted
     }
-    
+
     var body: some View {
-        VStack {
-            VStack(spacing: 28) {
-                ProfileQRAvatarView(avatarURL: viewModel?.avatarURL)
-
-                ProfileQRImageView(qrCodeImage: qrCodeImage)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 24)
-
-            Spacer()
-            
-            ProfileQRBottomView(
-                showQRSheet: $showQRSheet,
-                showScanner: $showScanner,
-                shareURL: viewModel?.shareURL
-            )
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(8)
-        .padding(.bottom, 0)
-        .background {
-            Image(backgroundImageString)
-                .resizable()
-                .scaledToFill()
+        ZStack {
+            DSColors.bgCanvas
                 .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                topBar
+
+                Spacer(minLength: DSSpacing.md)
+
+                // Единая фокусная карточка с аватаром на верхней кромке
+                ZStack(alignment: .top) {
+                    ProfileQRImageView(qrCodeImage: qrCodeImage)
+                        .padding(.top, 40)
+
+                    ProfileQRAvatarView(avatarURL: viewModel?.avatarURL)
+                }
+                .padding(.horizontal, DSSpacing.xl)
+
+                Spacer(minLength: DSSpacing.lg)
+
+                ProfileQRBottomView(
+                    showScanner: $showScanner,
+                    shareURL: viewModel?.shareURL
+                )
+            }
         }
-        .ignoresSafeArea(.container, edges: .bottom)
         .fullScreenCover(isPresented: $showScanner) {
             PrimaryQRScannerView(
                 onScan: handleScannedCode(_:),
@@ -91,11 +81,25 @@ struct ProfileQRScreen: View {
             if viewModel == nil {
                 viewModel = ProfileQRViewModel(
                     userUUID: userUUID,
-                    userImageURL: userImageURL,
-                    primaryColor: primaryColorService.primaryColor.color
+                    userImageURL: userImageURL
                 )
             }
         }
+    }
+
+    private var topBar: some View {
+        HStack {
+            Spacer()
+
+            UtilityButton(
+                action: { showQRSheet = false },
+                icon: "xmark",
+                variant: .surface
+            )
+            .accessibilityLabel("Закрыть")
+        }
+        .padding(.horizontal, DSSpacing.xl)
+        .padding(.top, DSSpacing.xs)
     }
 
     private func handleScannedCode(_ code: String) {
@@ -103,7 +107,7 @@ struct ProfileQRScreen: View {
 
         guard let url = URL(string: code.trimmingCharacters(in: .whitespacesAndNewlines)),
               DeepLinkManager.parse(url: url) != nil else {
-            invalidQRMessage = "Отсканированный QR-код не является профилем Doby."
+            invalidQRMessage = "Отсканированный QR-код не относится к профилю Doby"
             return
         }
 

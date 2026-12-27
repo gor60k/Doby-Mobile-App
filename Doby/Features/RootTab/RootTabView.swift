@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct RootTabView: View {
-    @Environment(PrimaryColorService.self) var primaryColorService
-    
+    @Environment(\.dsPalette) private var palette
+
     @State private var selectedTab: RootTab = .pet
     @State private var pendingProfileUUID: String?
 
@@ -24,7 +24,7 @@ struct RootTabView: View {
                 ProfileStack(pendingProfileUUID: $pendingProfileUUID)
             }
         }
-        .tint(primaryColorService.primaryColor.color)
+        .tint(palette.ink)
         .onOpenURL { url in
             guard let deepLink = DeepLinkManager.parse(url: url) else { return }
 

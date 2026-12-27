@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct ProfileContentView: View {
-    // Данные приходят снаружи, вью их не владеет
     let user: User
     let pets: [Pet]
     let orders: [Order]
@@ -11,13 +10,12 @@ struct ProfileContentView: View {
 
     @Binding var currentPage: Int
 
-    // Локальное UI-состояние, принадлежит только этой вью
     @State private var selection: ProfileDetailsTab = .about
 
     private var isOwner: Bool { target == .currentUser }
 
     var body: some View {
-        section {
+        VStack(spacing: DSSpacing.lg) {
             ProfileHeaderView(
                 uuid: user.uuid,
                 photo: user.photos?.first(where: \.isMain) ?? user.photos?.first,
@@ -27,10 +25,8 @@ struct ProfileContentView: View {
                 cityName: user.city?.name,
                 showPhotoGallery: onPhotoTap
             )
-        }
 
-        section {
-            PrimaryCollapsibleSection(title: "Питомцы") {
+            PrimaryCollapsibleSection(title: "Питомцы", icon: "pawprint") {
                 ProfilePetsView(
                     currentPage: $currentPage,
                     pets: pets,
@@ -38,10 +34,8 @@ struct ProfileContentView: View {
                     openPetProfile: profileNavigation.openPetProfile
                 )
             }
-        }
 
-        section {
-            PrimaryCollapsibleSection(title: "Подробнее") {
+            PrimaryCollapsibleSection(title: "Подробнее", icon: "person.text.rectangle") {
                 ProfileDetailsView(
                     selection: $selection,
                     aboutValue: .about,
@@ -52,12 +46,10 @@ struct ProfileContentView: View {
                     buttonAction: profileNavigation.openSettings
                 )
             }
-        }
 
-        if isOwner {
-            section {
-                PrimaryCollapsibleSection(title: "История заказов") {
-                    VStack(spacing: 12) {
+            if isOwner {
+                PrimaryCollapsibleSection(title: "История заказов", icon: "clock.arrow.circlepath") {
+                    VStack(spacing: DSSpacing.sm) {
                         ForEach(orders, id: \.self) { order in
                             PrimaryOrderCard(order: order)
                         }
@@ -65,5 +57,7 @@ struct ProfileContentView: View {
                 }
             }
         }
+        .padding(.horizontal, DSSpacing.screenHorizontal)
+        .padding(.vertical, DSSpacing.md)
     }
 }

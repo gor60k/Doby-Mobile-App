@@ -18,16 +18,17 @@ extension View {
     ) -> some View {
         self
             .environment(container)
-        
+
             .environment(container.petStorage)
             .environment(container.userStorage)
             .environment(container.cityStorage)
-        
+
             .environment(container.sessionService)
-        
+
             .environment(themeService)
             .environment(primaryColorService)
-        
+            .environment(\.dsPalette, primaryColorService.palette)
+
             .preferredColorScheme(themeService.colorScheme)
     }
 }
@@ -41,14 +42,14 @@ struct LoadingPlaceholder: ViewModifier {
         content
             .overlay {
                 if isLoading {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color(.secondarySystemBackground))
+                    RoundedRectangle.ds(DSRadius.xs)
+                        .fill(DSColors.bgGrouped)
                         .overlay {
                             GeometryReader { proxy in
                                 LinearGradient(
                                     colors: [
                                         .clear,
-                                        .white.opacity(0.18),
+                                        .white.opacity(0.22),
                                         .clear
                                     ],
                                     startPoint: .top,

@@ -1,17 +1,21 @@
 import SwiftUI
 
 struct PrimaryPhotoPickerCameraBadge: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
+    @Environment(\.dsPalette) private var palette
 
     var body: some View {
         ZStack {
             Circle()
-                .fill(primaryColorService.primaryColor.color)
-                .frame(width: 28, height: 28)
+                .fill(palette.primary)
+                .frame(width: 30, height: 30)
+                .overlay(
+                    Circle()
+                        .stroke(DSColors.bgSurface, lineWidth: 2)
+                )
 
             Image(systemName: "camera.fill")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(palette.onPrimary)
         }
     }
 }

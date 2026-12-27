@@ -36,21 +36,21 @@ struct ChatScreen: View {
                 || $0.lastMessage.localizedCaseInsensitiveContains(query)
         }
     }
-    
+
     private let openChatroom: (Int) -> Void
-    
+
     init(openChatroom: @escaping (Int) -> Void) {
         self.openChatroom = openChatroom
     }
-    
+
     var body: some View {
         Group {
             if filteredChats.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(filteredChats) { chat in
+                    DSInsetGroupedCard {
+                        ForEach(Array(filteredChats.enumerated()), id: \.element.id) { index, chat in
                             ChatItemView(
                                 chatId: chat.id,
                                 userIcon: chat.userIcon,
@@ -59,13 +59,19 @@ struct ChatScreen: View {
                                 lastMessageTime: chat.lastMessageTime,
                                 openChatroom: openChatroom
                             )
+
+                            if index < filteredChats.count - 1 {
+                                DSListDivider(insetLeading: 80)
+                            }
                         }
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, DSSpacing.screenHorizontal)
+                    .padding(.vertical, DSSpacing.sm)
                 }
                 .scrollIndicators(.automatic)
             }
         }
+        .dsCanvasBackground()
         .navigationTitle("Чаты")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(

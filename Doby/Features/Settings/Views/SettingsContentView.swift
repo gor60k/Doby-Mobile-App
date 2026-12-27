@@ -2,15 +2,13 @@ import SwiftUI
 import PhotosUI
 
 struct SettingsContentView: View {
-    
+
     @Binding var form: SettingsFormData
     let cities: [City]
     let photoURL: URL?
     let photoPickerViewModel: PrimaryPhotoPickerViewModel
     let actions: SettingsContentActions
 
-    @State private var isLogoutConfirmationPresented = false
-    
     var body: some View {
         Form {
             PrimaryPhotoPicker(
@@ -19,12 +17,11 @@ struct SettingsContentView: View {
                 onImageReady: { data in
                     await actions.uploadPhoto(data)
                 },
-                
                 placeholderIcon: "person.fill",
-                title: "Ваш профиль",
-                subtitle: "Управляйте своими данными и настройками приложения"
+                title: "Фото профиля",
+                subtitle: "Отображается в вашем профиле и чатах"
             )
-            
+
             SettingsPersonalInfoView(
                 name: $form.firstName,
                 surname: $form.lastName,
@@ -32,35 +29,32 @@ struct SettingsContentView: View {
                 selectedCityId: $form.selectedCityId,
                 cities: cities
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             SettingsBIOView(bio: $form.bio)
-            
+                .listRowBackground(DSColors.bgSurface)
+
             SettingsAccountInfoView(
                 email: $form.email
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             SettingsAppView(
                 appearanceAction: { actions.openAppearance() },
                 privacyAction: { actions.openPrivacy() },
                 notificationsAction: { actions.openNotifications() }
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             Section("Аккаунт") {
                 Button("Выйти", role: .destructive) {
-                    isLogoutConfirmationPresented = true
+                    actions.logout()
                 }
+                .foregroundStyle(DSColors.danger)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
+            .listRowBackground(DSColors.bgSurface)
         }
-        .confirmationDialog(
-            "Выйти из аккаунта?",
-            isPresented: $isLogoutConfirmationPresented,
-            titleVisibility: .visible
-        ) {
-            Button("Выйти", role: .destructive) {
-                actions.logout()
-            }
-            Button("Отмена", role: .cancel) {}
-        }
+        .scrollContentBackground(.hidden)
     }
 }

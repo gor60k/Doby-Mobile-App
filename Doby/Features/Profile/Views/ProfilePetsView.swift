@@ -1,17 +1,17 @@
 import SwiftUI
 
 struct ProfilePetsView: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
     @Environment(\.userTarget) private var target
-    
+    @Environment(\.dsPalette) private var palette
+
     @Binding var currentPage: Int
-    
+    @State private var scrolledPage: Int?
+
     let pets: [Pet]
-    
-    // MARK: - Функции для перехода на дочерние экраны
+
     let openPetAdding: () -> Void
     let openPetProfile: (Int) -> Void
-    
+
     private var emptyViewTitle: String {
         if target.isCurrentUser {
             return "Вы пока не добавили ни одного питомца"
@@ -19,11 +19,11 @@ struct ProfilePetsView: View {
             return "Пользователь пока не добавил ни одного питомца"
         }
     }
-    
+
     var body: some View {
         if pets.isEmpty {
             PrimaryEmptyView(
-                icon: "pawprint.circle.fill",
+                icon: "pawprint.fill",
                 title: emptyViewTitle,
                 description: "Добавьте своего первого питомца, чтобы начать",
                 buttonTitle: "Добавить питомца",
@@ -31,13 +31,10 @@ struct ProfilePetsView: View {
                 action: { openPetAdding() }
             )
         } else {
-            ZStack(alignment: .topTrailing) {
-                VStack {
-                    VStack {
-                        PrimarySlider(
-                            currentPage: $currentPage,
-                            items: pets
-                        ) { pet in
+            VStack(spacing: DSSpacing.sm) {
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: DSSpacing.sm) {
+                        ForEach(Array(pets.enumerated()), id: \.element.id) { index, pet in
                             ProfilePetCardView(
                                 id: pet.id,
                                 imageURL: pet.photos.first(where: \.isMain)?.imageURL ?? pet.photos.first?.imageURL,
@@ -50,31 +47,66 @@ struct ProfilePetsView: View {
                                     openPetProfile(id)
                                 }
                             )
+                            .containerRelativeFrame(.horizontal)
+                            .id(index)
                         }
-                        .frame(height: 200)
-                        
-                        PrimaryPagination(
-                            numberOfPages: pets.count,
-                            currentPage: min(currentPage, max(pets.count - 1, 0))
-                        )
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollIndicators(.hidden)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $scrolledPage)
+                .scrollClipDisabled()
+
+                if pets.count > 1 || target.isCurrentUser {
+                    HStack(alignment: .center) {
+                        if pets.count > 1 {
+                            PrimaryPagination(
+                                numberOfPages: pets.count,
+                                currentPage: min(currentPage, max(pets.count - 1, 0))
+                            )
+                        }
+
+                        Spacer(minLength: DSSpacing.xs)
+
+                        if target.isCurrentUser {
+                            Button {
+                                openPetAdding()
+                            } label: {
+                                Label("Добавить питомца", systemImage: "plus")
+                                    .dsTextStyle(.footnote, color: palette.ink)
+                                    .padding(.vertical, DSSpacing.xs)
+                                    .padding(.horizontal, DSSpacing.sm)
+                                    .background(
+                                        RoundedRectangle.ds(DSRadius.xs)
+                                            .fill(palette.soft)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
-                .overlay(alignment: .topTrailing) {
-                    if target.isCurrentUser {
-                        UtilityButton(
-                            action: { openPetAdding() },
-                            icon: "plus"
-                        )
-                        .padding(.vertical, 16)
-                        .padding(.trailing, 16)
-                    }
+            }
+            .onAppear {
+                scrolledPage = min(currentPage, max(pets.count - 1, 0))
+            }
+            .onChange(of: scrolledPage) { _, newValue in
+                if let newValue, newValue != currentPage {
+                    currentPage = newValue
+                }
+            }
+            .onChange(of: currentPage) { _, newValue in
+                if scrolledPage != newValue {
+                    scrolledPage = newValue
                 }
             }
             .onChange(of: pets.count) { _, newCount in
                 if newCount > 0 && currentPage >= newCount {
                     currentPage = newCount - 1
+                    scrolledPage = newCount - 1
                 } else if newCount == 0 {
                     currentPage = 0
+                    scrolledPage = 0
                 }
             }
         }

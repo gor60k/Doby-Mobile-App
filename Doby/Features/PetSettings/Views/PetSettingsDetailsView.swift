@@ -26,7 +26,9 @@ struct PetSettingsDetailsView: View {
     }
     
     var body: some View {
-        Section("Параметры и описание") {
+        Section(
+            header: PrimaryFormSectionHeader(title: "Параметры и описание")
+        ) {
             HStack {
                 Text("Рост")
                 Spacer()
@@ -41,10 +43,10 @@ struct PetSettingsDetailsView: View {
                     .multilineTextAlignment(.trailing)
                     .keyboardType(.numberPad)
             }
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DSSpacing.xs) {
                 Text("Описание")
                 TextField(
-                    "Опишите своего питомца, например: характер, любимые и нелюбимые люди, и т.д.",
+                    "Характер, привычки и любимые занятия",
                     text: $description,
                     axis: .vertical
                 )

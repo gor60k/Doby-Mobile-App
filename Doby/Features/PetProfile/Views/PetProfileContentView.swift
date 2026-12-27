@@ -1,38 +1,37 @@
 import SwiftUI
 
 struct PetProfileContentView: View {
-    
+
     let pet: Pet
     let infoItems: [PetProfileInfoItem]
     let openSettings: () -> Void
 
-    // Локальное UI-состояние
     @State private var currentPage = 0
     @State private var selection: PetDetailsTab = .about
-    
+
     var body: some View {
         VStack(spacing: 0) {
             PetProfileGallaryView(
                 currentPage: $currentPage,
                 items: pet.photos
             )
-            
+
             PetProfileLabelView(
                 name: pet.name,
                 species: pet.breedName,
                 age: pet.age,
                 gender: pet.gender
             )
-            
-            section {
-                PrimaryCollapsibleSection(title: "Подробнее") {
-                    VStack(spacing: 10) {
-                        HStack(spacing: 8) {
+
+            VStack(spacing: DSSpacing.lg) {
+                PrimaryCollapsibleSection(title: "О питомце", icon: "pawprint") {
+                    VStack(spacing: DSSpacing.md) {
+                        HStack(spacing: DSSpacing.xs) {
                             ForEach(Array(infoItems.enumerated()), id: \.offset) { _, item in
                                 PetProfileInfoCardView(item: item)
                             }
                         }
-                        
+
                         PetProfileDetailsView(
                             selection: $selection,
                             aboutValue: .about,
@@ -44,29 +43,29 @@ struct PetProfileContentView: View {
                         )
                     }
                 }
-            }
-            
-            section {
-                PrimaryCollapsibleSection(title: "Мои особенности") {
+
+                PrimaryCollapsibleSection(title: "Особенности", icon: "tag") {
                     PetProfileTagsView(tags: pet.specificTags)
                 }
-            }
-            
-            section {
-                PrimaryCollapsibleSection(title: "Что я ем") {
+
+                PrimaryCollapsibleSection(title: "Питание", icon: "fork.knife") {
                     PetProfileDietView(
                         dietType: pet.dietType,
                         dietPatterns: pet.dietPatterns,
                         dietAdditionalInfo: pet.dietAdditionalInfo
                     )
                 }
-            }
-            
-            section {
-                PrimaryCollapsibleSection(title: "Важные предупреждения!") {
-                    PetProfileTagsView(tags: pet.warningTags)
+
+                PrimaryCollapsibleSection(title: "Важные предупреждения", icon: "exclamationmark.triangle") {
+                    PetProfileTagsView(
+                        tags: pet.warningTags,
+                        style: .danger
+                    )
                 }
             }
+            .padding(.horizontal, DSSpacing.screenHorizontal)
+            .padding(.top, -DSSpacing.md)
+            .padding(.bottom, DSSpacing.xxl)
         }
     }
 }

@@ -2,28 +2,32 @@ import SwiftUI
 import Kingfisher
 
 struct PetProfileGallaryView: View {
+    @Environment(\.dsPalette) private var palette
+
     @Binding var currentPage: Int
     let items: [Photo]
-    
+
     private let baseURL = APIConstants.getImageBaseURL()
-    
+
     private func getFullImageURL(imageURL: String) -> URL? {
         guard !imageURL.isEmpty else { return nil }
         return baseURL.appendingPathComponent(imageURL)
     }
-    
+
     private var isPreview: Bool {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
     }
-    
+
     var body: some View {
         ZStack {
+            palette.studio
+
             if items.isEmpty {
                 Image("PetAvatarPlaceholder")
                     .resizable()
                     .scaledToFill()
                     .frame(maxWidth: .infinity)
-                    .frame(height: 350)
+                    .frame(height: 360)
                     .clipped()
             } else {
                 PrimarySlider(
@@ -47,12 +51,12 @@ struct PetProfileGallaryView: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 350)
+                    .frame(height: 360)
                     .clipped()
                 }
             }
         }
-        .frame(height: 350)
+        .frame(height: 360)
         .clipped()
         .overlay(alignment: .bottomLeading) {
             if !items.isEmpty {
@@ -60,7 +64,7 @@ struct PetProfileGallaryView: View {
                     currentPage: min(currentPage, items.count - 1),
                     itemsCount: items.count
                 )
-                .offset(x: 16, y: -32)
+                .offset(x: DSSpacing.screenHorizontal, y: -44)
             }
         }
     }
@@ -71,4 +75,5 @@ struct PetProfileGallaryView: View {
         currentPage: .constant(0),
         items: []
     )
+    .PreviewAppEnvironment()
 }

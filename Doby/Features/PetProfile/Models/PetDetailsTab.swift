@@ -3,7 +3,7 @@ enum PetDetailsTab: CaseIterable {
 
     var title: String {
         switch self {
-        case .about: "Обо мне"
+        case .about: "Описание"
         case .feedback: "Отзывы"
         }
     }

@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct PetAddingScreen: View {
-
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dsPalette) private var palette
 
     @State private var viewModel: PetAddingViewModel
 
@@ -29,8 +29,11 @@ struct PetAddingScreen: View {
             addPet: addPet,
             isLoading: viewModel.isLoading
         )
+        .scrollContentBackground(.hidden)
+        .dsCanvasBackground()
+        .tint(palette.ink)
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle("Добавьте питомца!")
+        .navigationTitle("Новый питомец")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {

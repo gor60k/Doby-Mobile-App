@@ -16,8 +16,7 @@ struct PetProfileScreen: View {
 
     var body: some View {
         content
-            .background(.primaryBackground)
-            .ignoresSafeArea(edges: .top)
+            .dsSurfaceBackground()
             .task {
                 if viewModel.pet != nil {
                     await viewModel.refresh()
@@ -42,6 +41,7 @@ struct PetProfileScreen: View {
                     openSettings: { openSettings(pet.id) }
                 )
             }
+            .ignoresSafeArea(edges: .top)
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.refresh() }
         case .error(let error):
@@ -50,12 +50,16 @@ struct PetProfileScreen: View {
             } description: {
                 Text(error.localizedDescription)
             } actions: {
-                Button("Повторить") {
-                    Task {
-                        await viewModel.reload()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
+                PrimaryButton(
+                    title: "Повторить",
+                    action: {
+                        Task {
+                            await viewModel.reload()
+                        }
+                    },
+                    size: .medium
+                )
+                .frame(maxWidth: 200)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
