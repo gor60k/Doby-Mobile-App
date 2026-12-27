@@ -70,7 +70,6 @@ struct SignInContentView: View {
                     )
 
                     AuthBottomBarView(openSignUp: actions.openSignUp)
-                        .border(.red)
                 }
                 .frame(maxWidth: .infinity)
 
@@ -115,4 +114,49 @@ struct SignInContentView: View {
             Text(message)
         }
     }
+}
+
+#Preview("Пустая форма") {
+    @Previewable @State var email = ""
+    @Previewable @State var password = ""
+
+    SignInContentView(
+        validation: AuthValidation(email: email, password: password, confirmPassword: ""),
+        actions: AuthFormActions(),
+        email: $email,
+        password: $password,
+        isLoading: false
+    )
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Заполненная") {
+    @Previewable @State var email = PreviewFixtures.currentUser.username
+    @Previewable @State var password = "DobyPass123"
+
+    SignInContentView(
+        validation: AuthValidation(email: email, password: password, confirmPassword: ""),
+        actions: AuthFormActions(),
+        email: $email,
+        password: $password,
+        isLoading: false
+    )
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    @Previewable @State var email = PreviewFixtures.currentUser.username
+    @Previewable @State var password = "DobyPass123"
+
+    SignInContentView(
+        validation: AuthValidation(email: email, password: password, confirmPassword: ""),
+        actions: AuthFormActions(),
+        email: $email,
+        password: $password,
+        isLoading: false
+    )
+    .dsCanvasBackground()
+    .PreviewAppEnvironment(theme: .dark)
 }

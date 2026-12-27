@@ -32,3 +32,30 @@ struct OrdersListView: View {
         }
     }
 }
+
+#Preview("Передержка") {
+    OrdersListView(
+        orderType: .boarding,
+        orders: OrdersViewModel().orders
+    )
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Пустой список") {
+    OrdersListView(
+        orderType: .walking,
+        orders: []
+    )
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    OrdersListView(
+        orderType: .boarding,
+        orders: OrdersViewModel().orders
+    )
+    .dsCanvasBackground()
+    .PreviewAppEnvironment(theme: .dark)
+}

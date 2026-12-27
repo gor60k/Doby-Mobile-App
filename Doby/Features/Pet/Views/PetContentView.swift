@@ -55,3 +55,67 @@ struct PetContentView: View {
         }
     }
 }
+
+#Preview("Питомцы") {
+    ScrollView {
+        PetContentView(
+            pets: PreviewFixtures.pets,
+            actions: PetContentActions(
+                openPetAdding: {},
+                deletePet: { _ in },
+                openPetProfile: { _ in }
+            ),
+            isEditing: false
+        )
+    }
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Редактирование") {
+    ScrollView {
+        PetContentView(
+            pets: PreviewFixtures.pets,
+            actions: PetContentActions(
+                openPetAdding: {},
+                deletePet: { _ in },
+                openPetProfile: { _ in }
+            ),
+            isEditing: true
+        )
+    }
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Пустой список") {
+    ScrollView {
+        PetContentView(
+            pets: [],
+            actions: PetContentActions(
+                openPetAdding: {},
+                deletePet: { _ in },
+                openPetProfile: { _ in }
+            ),
+            isEditing: false
+        )
+    }
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    ScrollView {
+        PetContentView(
+            pets: PreviewFixtures.pets,
+            actions: PetContentActions(
+                openPetAdding: {},
+                deletePet: { _ in },
+                openPetProfile: { _ in }
+            ),
+            isEditing: false
+        )
+    }
+    .dsCanvasBackground()
+    .PreviewAppEnvironment(theme: .dark)
+}

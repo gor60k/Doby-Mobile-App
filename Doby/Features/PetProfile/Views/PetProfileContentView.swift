@@ -75,3 +75,33 @@ struct PetProfileContentView: View {
         }
     }
 }
+
+#Preview("Собака") {
+    let pet = PreviewFixtures.petVarya
+
+    ScrollView {
+        PetProfileContentView(
+            pet: pet,
+            infoItems: [.weight(pet.weight), .height(pet.height)],
+            openSettings: {}
+        )
+    }
+    .ignoresSafeArea(edges: .top)
+    .dsSurfaceBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Кошка (Тёмная)") {
+    let pet = PreviewFixtures.petMila
+
+    ScrollView {
+        PetProfileContentView(
+            pet: pet,
+            infoItems: [.weight(pet.weight), .height(pet.height)],
+            openSettings: {}
+        )
+    }
+    .ignoresSafeArea(edges: .top)
+    .dsSurfaceBackground()
+    .PreviewAppEnvironment(theme: .dark)
+}

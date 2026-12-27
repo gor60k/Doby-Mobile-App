@@ -60,3 +60,49 @@ struct SettingsContentView: View {
         .scrollContentBackground(.hidden)
     }
 }
+
+#Preview("Настройки") {
+    @Previewable @State var form = SettingsFormData(user: PreviewFixtures.currentUser)
+    @Previewable @State var photoPickerViewModel = PrimaryPhotoPickerViewModel()
+
+    NavigationStack {
+        SettingsContentView(
+            form: $form,
+            cities: PreviewFixtures.cities,
+            photoURL: nil,
+            photoPickerViewModel: photoPickerViewModel,
+            actions: SettingsContentActions(
+                uploadPhoto: { _ in },
+                openAppearance: {},
+                openPrivacy: {},
+                openNotifications: {},
+                logout: {}
+            )
+        )
+        .dsCanvasBackground()
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    @Previewable @State var form = SettingsFormData(user: PreviewFixtures.currentUser)
+    @Previewable @State var photoPickerViewModel = PrimaryPhotoPickerViewModel()
+
+    NavigationStack {
+        SettingsContentView(
+            form: $form,
+            cities: PreviewFixtures.cities,
+            photoURL: nil,
+            photoPickerViewModel: photoPickerViewModel,
+            actions: SettingsContentActions(
+                uploadPhoto: { _ in },
+                openAppearance: {},
+                openPrivacy: {},
+                openNotifications: {},
+                logout: {}
+            )
+        )
+        .dsCanvasBackground()
+    }
+    .PreviewAppEnvironment(theme: .dark)
+}

@@ -82,3 +82,54 @@ struct SignUpContentView: View {
         }
     }
 }
+
+#Preview("Пустая форма") {
+    @Previewable @State var email = ""
+    @Previewable @State var password = ""
+    @Previewable @State var confirmPassword = ""
+
+    SignUpContentView(
+        validation: AuthValidation(email: email, password: password, confirmPassword: confirmPassword),
+        actions: AuthFormActions(),
+        email: $email,
+        password: $password,
+        confirmPassword: $confirmPassword,
+        isLoading: false
+    )
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Заполненная") {
+    @Previewable @State var email = PreviewFixtures.currentUser.username
+    @Previewable @State var password = "DobyPass123"
+    @Previewable @State var confirmPassword = "DobyPass123"
+
+    SignUpContentView(
+        validation: AuthValidation(email: email, password: password, confirmPassword: confirmPassword),
+        actions: AuthFormActions(),
+        email: $email,
+        password: $password,
+        confirmPassword: $confirmPassword,
+        isLoading: false
+    )
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    @Previewable @State var email = PreviewFixtures.currentUser.username
+    @Previewable @State var password = "DobyPass123"
+    @Previewable @State var confirmPassword = "DobyPass123"
+
+    SignUpContentView(
+        validation: AuthValidation(email: email, password: password, confirmPassword: confirmPassword),
+        actions: AuthFormActions(),
+        email: $email,
+        password: $password,
+        confirmPassword: $confirmPassword,
+        isLoading: false
+    )
+    .dsCanvasBackground()
+    .PreviewAppEnvironment(theme: .dark)
+}

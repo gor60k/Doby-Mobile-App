@@ -15,7 +15,7 @@ struct ProfileContentView: View {
     private var isOwner: Bool { target == .currentUser }
 
     var body: some View {
-        VStack(spacing: DSSpacing.lg) {
+        VStack(spacing: DSSpacing.xs) {
             ProfileHeaderView(
                 uuid: user.uuid,
                 photo: user.photos?.first(where: \.isMain) ?? user.photos?.first,
@@ -61,4 +61,62 @@ struct ProfileContentView: View {
         .padding(.horizontal, DSSpacing.screenHorizontal)
         .padding(.vertical, DSSpacing.md)
     }
+}
+
+#Preview("Мой профиль") {
+    @Previewable @State var currentPage = 0
+
+    ScrollView {
+        ProfileContentView(
+            user: PreviewFixtures.currentUser,
+            pets: PreviewFixtures.pets,
+            orders: ProfileOrdersViewModel.mock.orders,
+            target: .currentUser,
+            profileNavigation: .preview,
+            onPhotoTap: {},
+            currentPage: $currentPage
+        )
+    }
+    .dsCanvasBackground()
+    .environment(\.userTarget, .currentUser)
+    .PreviewAppEnvironment()
+}
+
+#Preview("Чужой профиль") {
+    @Previewable @State var currentPage = 0
+    let target = ProfileTarget.user(uuid: PreviewFixtures.otherUserUUID)
+
+    ScrollView {
+        ProfileContentView(
+            user: PreviewFixtures.otherUser,
+            pets: [PreviewFixtures.otherUserPet],
+            orders: [],
+            target: target,
+            profileNavigation: .preview,
+            onPhotoTap: {},
+            currentPage: $currentPage
+        )
+    }
+    .dsCanvasBackground()
+    .environment(\.userTarget, target)
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    @Previewable @State var currentPage = 0
+
+    ScrollView {
+        ProfileContentView(
+            user: PreviewFixtures.currentUser,
+            pets: PreviewFixtures.pets,
+            orders: ProfileOrdersViewModel.mock.orders,
+            target: .currentUser,
+            profileNavigation: .preview,
+            onPhotoTap: {},
+            currentPage: $currentPage
+        )
+    }
+    .dsCanvasBackground()
+    .environment(\.userTarget, .currentUser)
+    .PreviewAppEnvironment(theme: .dark)
 }

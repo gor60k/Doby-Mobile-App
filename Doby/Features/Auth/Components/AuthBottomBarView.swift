@@ -15,10 +15,14 @@ struct AuthBottomBarView: View {
             } label: {
                 Text("Зарегистрироваться")
                     .dsTextStyle(.footnote, color: palette.ink)
-                    .frame(minHeight: DSSpacing.minTouchTarget)
+//                    .frame(minHeight: DSSpacing.minTouchTarget)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
     }
+}
+
+#Preview {
+    AuthBottomBarView(openSignUp: {})
 }

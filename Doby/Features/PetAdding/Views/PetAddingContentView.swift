@@ -62,3 +62,88 @@ struct PetAddingContentView: View {
         }
     }
 }
+
+#Preview("Пустая форма") {
+    @Previewable @State var form = PetAddingFormData()
+    @Previewable @State var selectedPhotoItems: [PhotosPickerItem] = []
+    @Previewable @State var warningTags = PrimaryTagsViewModel(
+        type: .warning,
+        placeholder: "Например: аллергия"
+    )
+    @Previewable @State var featureTags = PrimaryTagsViewModel(
+        type: .feature,
+        placeholder: "Например: любит детей"
+    )
+
+    NavigationStack {
+        PetAddingContentView(
+            form: $form,
+            selectedPhotoItems: $selectedPhotoItems,
+            warningTagsViewModel: $warningTags,
+            featureTagsViewModel: $featureTags,
+            addPet: {},
+            isLoading: false
+        )
+        .scrollContentBackground(.hidden)
+        .dsCanvasBackground()
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Заполненная") {
+    @Previewable @State var form = PetAddingFormData(pet: PreviewFixtures.petVarya)
+    @Previewable @State var selectedPhotoItems: [PhotosPickerItem] = []
+    @Previewable @State var warningTags = PrimaryTagsViewModel(
+        type: .warning,
+        placeholder: "Например: аллергия",
+        tags: PreviewFixtures.petVarya.warningTags
+    )
+    @Previewable @State var featureTags = PrimaryTagsViewModel(
+        type: .feature,
+        placeholder: "Например: любит детей",
+        tags: PreviewFixtures.petVarya.specificTags
+    )
+
+    NavigationStack {
+        PetAddingContentView(
+            form: $form,
+            selectedPhotoItems: $selectedPhotoItems,
+            warningTagsViewModel: $warningTags,
+            featureTagsViewModel: $featureTags,
+            addPet: {},
+            isLoading: false
+        )
+        .scrollContentBackground(.hidden)
+        .dsCanvasBackground()
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    @Previewable @State var form = PetAddingFormData(pet: PreviewFixtures.petVarya)
+    @Previewable @State var selectedPhotoItems: [PhotosPickerItem] = []
+    @Previewable @State var warningTags = PrimaryTagsViewModel(
+        type: .warning,
+        placeholder: "Например: аллергия",
+        tags: PreviewFixtures.petVarya.warningTags
+    )
+    @Previewable @State var featureTags = PrimaryTagsViewModel(
+        type: .feature,
+        placeholder: "Например: любит детей",
+        tags: PreviewFixtures.petVarya.specificTags
+    )
+
+    NavigationStack {
+        PetAddingContentView(
+            form: $form,
+            selectedPhotoItems: $selectedPhotoItems,
+            warningTagsViewModel: $warningTags,
+            featureTagsViewModel: $featureTags,
+            addPet: {},
+            isLoading: false
+        )
+        .scrollContentBackground(.hidden)
+        .dsCanvasBackground()
+    }
+    .PreviewAppEnvironment(theme: .dark)
+}
