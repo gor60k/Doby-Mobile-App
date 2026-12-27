@@ -177,3 +177,47 @@ struct ProfileScreen: View {
         }
     }
 }
+
+#Preview("Мой профиль") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .preview(),
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Чужой профиль") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .previewOtherUser,
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Ошибка") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .previewError,
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .preview(),
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
+}

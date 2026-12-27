@@ -52,3 +52,17 @@ struct PetAddingScreen: View {
         .errorAlert(for: viewModel)
     }
 }
+
+#Preview("Пустая форма") {
+    NavigationStack {
+        PetAddingScreen(viewModel: .mock)
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Заполненная") {
+    NavigationStack {
+        PetAddingScreen(viewModel: .previewFilled)
+    }
+    .PreviewAppEnvironment()
+}

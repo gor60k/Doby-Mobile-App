@@ -13,52 +13,63 @@ struct PrimaryEmptyView: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: DSSpacing.md) {
-            Spacer()
-
             ZStack {
-                Circle()
-                    .fill(palette.soft)
-                    .frame(width: 88, height: 88)
+                RoundedRectangle.ds(DSRadius.sm)
+                    .fill(DSColors.bgGrouped)
+                    .frame(width: 48, height: 48)
 
                 Image(systemName: icon)
-                    .font(.system(size: 36, weight: .semibold))
-                    .foregroundStyle(palette.ink)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(DSColors.textSecondary)
             }
 
-            VStack(spacing: DSSpacing.xs) {
+            VStack(spacing: DSSpacing.xxs) {
                 Text(title)
-                    .dsTextStyle(.title3, color: DSColors.textPrimary)
+                    .dsTextStyle(.headline, color: DSColors.textPrimary)
                     .multilineTextAlignment(.center)
 
-                if target.isCurrentUser {
+                if target.isCurrentUser, !description.isEmpty {
                     Text(description)
                         .dsTextStyle(.subheadline, color: DSColors.textSecondary)
                         .multilineTextAlignment(.center)
                 }
             }
 
-            if target.isCurrentUser {
-                PrimaryButton(
-                    title: buttonTitle,
-                    icon: buttonIcon,
-                    action: action,
-                    size: .medium
-                )
-                .padding(.top, DSSpacing.xs)
-            }
+            if target.isCurrentUser, !buttonTitle.isEmpty {
+                Button(action: action) {
+                    HStack(spacing: DSSpacing.xs) {
+                        if !buttonIcon.isEmpty {
+                            Image(systemName: buttonIcon)
+                                .font(.system(size: 14, weight: .semibold))
+                        }
 
-            Spacer()
+                        Text(buttonTitle)
+                            .dsTextStyle(.callout, color: palette.onPrimary)
+                    }
+                    .foregroundStyle(palette.onPrimary)
+                    .padding(.horizontal, DSSpacing.lg)
+                    .frame(minHeight: DSSpacing.mediumButtonHeight)
+                    .background(
+                        RoundedRectangle.ds(DSRadius.md)
+                            .fill(palette.primary)
+                    )
+                    .contentShape(RoundedRectangle.ds(DSRadius.md))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, DSSpacing.xxs)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .padding(.horizontal, DSSpacing.screenHorizontal)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, DSSpacing.xl)
+        .padding(.horizontal, DSSpacing.md)
     }
 }
 
 #Preview {
     PrimaryEmptyView(
-        icon: "pawprint.fill",
+        icon: "pawprint",
         title: "Питомцев пока нет",
-        description: "Добавьте своего первого хвостика, чтобы заполнить его карточку",
+        description: "Добавьте питомца, чтобы заполнить его карточку",
         buttonTitle: "Добавить питомца",
         buttonIcon: "plus",
         action: {}

@@ -30,6 +30,12 @@ struct PetProfileContentView: View {
                             ForEach(Array(infoItems.enumerated()), id: \.offset) { _, item in
                                 PetProfileInfoCardView(item: item)
                             }
+
+                            DSStatTile(
+                                label: "Возраст",
+                                value: pet.age.yearsString,
+                                variant: .warmTint
+                            )
                         }
 
                         PetProfileDetailsView(

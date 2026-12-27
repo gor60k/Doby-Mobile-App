@@ -8,8 +8,29 @@ struct ProfileHeaderView: View {
     let firstName: String?
     let lastName: String?
     let cityName: String?
+    let petsCount: Int
 
     let showPhotoGallery: () -> Void
+
+    init(
+        uuid: String?,
+        photo: Photo?,
+        username: String?,
+        firstName: String?,
+        lastName: String?,
+        cityName: String?,
+        petsCount: Int = 0,
+        showPhotoGallery: @escaping () -> Void
+    ) {
+        self.uuid = uuid
+        self.photo = photo
+        self.username = username
+        self.firstName = firstName
+        self.lastName = lastName
+        self.cityName = cityName
+        self.petsCount = petsCount
+        self.showPhotoGallery = showPhotoGallery
+    }
 
     private let baseURL: URL = APIConstants.getImageBaseURL()
 
@@ -40,8 +61,25 @@ struct ProfileHeaderView: View {
         return "Город не указан"
     }
 
+    private var petsLabel: String? {
+        guard petsCount > 0 else { return nil }
+        let mod100 = petsCount % 100
+        let mod10 = petsCount % 10
+        let word: String
+        if (11...14).contains(mod100) {
+            word = "питомцев"
+        } else if mod10 == 1 {
+            word = "питомец"
+        } else if (2...4).contains(mod10) {
+            word = "питомца"
+        } else {
+            word = "питомцев"
+        }
+        return "\(petsCount) \(word)"
+    }
+
     var body: some View {
-        VStack(spacing: DSSpacing.sm) {
+        HStack(alignment: .center, spacing: DSSpacing.md) {
             Button(action: showPhotoGallery) {
                 Group {
                     if let imageURL {
@@ -55,7 +93,7 @@ struct ProfileHeaderView: View {
                         PrimaryAvatarPlaceholder(icon: "person.fill")
                     }
                 }
-                .frame(width: 96, height: 96)
+                .frame(width: 72, height: 72)
                 .clipShape(Circle())
                 .overlay(
                     Circle()
@@ -65,10 +103,10 @@ struct ProfileHeaderView: View {
             }
             .buttonStyle(.plain)
 
-            VStack(spacing: DSSpacing.xxs) {
+            VStack(alignment: .leading, spacing: DSSpacing.xxs) {
                 Text(fullName)
                     .dsTextStyle(.title2, color: DSColors.textPrimary)
-                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
 
                 HStack(spacing: DSSpacing.xxs) {
                     Image(systemName: "mappin.and.ellipse")
@@ -77,12 +115,18 @@ struct ProfileHeaderView: View {
 
                     Text(subtitle)
                         .dsTextStyle(.subheadline, color: DSColors.textSecondary)
+                        .lineLimit(1)
+                }
+
+                if let petsLabel {
+                    Text(petsLabel)
+                        .dsTextStyle(.caption1, color: DSColors.textMuted)
+                        .monospacedDigit()
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, DSSpacing.md)
-        .padding(.horizontal, DSSpacing.md)
+        .padding(DSSpacing.md)
         .dsCardSurface(radius: DSRadius.lg, hasShadow: true)
     }
 }
@@ -96,6 +140,7 @@ struct ProfileHeaderView: View {
             firstName: "Анна",
             lastName: "Петрова",
             cityName: "Москва",
+            petsCount: 2,
             showPhotoGallery: {}
         )
         .padding()

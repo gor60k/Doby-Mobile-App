@@ -70,6 +70,7 @@ struct SignInContentView: View {
                     )
 
                     AuthBottomBarView(openSignUp: actions.openSignUp)
+                        .border(.red)
                 }
                 .frame(maxWidth: .infinity)
 
@@ -89,11 +90,12 @@ struct SignInContentView: View {
 
                     PrimaryButton(
                         title: "Войти с Telegram",
+                        icon: "paperplane",
                         isEnabled: true,
                         action: {
                             comingSoonMessage = "Вход через Telegram появится в ближайшем обновлении."
                         },
-                        buttonColor: Color("TelegramBlue")
+                        variant: .secondary
                     )
                 }
             }

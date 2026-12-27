@@ -46,7 +46,9 @@ struct SettingsContentView: View {
             )
             .listRowBackground(DSColors.bgSurface)
 
-            Section("Аккаунт") {
+            Section(
+                header: PrimaryFormSectionHeader(title: "Аккаунт")
+            ) {
                 Button("Выйти", role: .destructive) {
                     actions.logout()
                 }

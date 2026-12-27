@@ -23,6 +23,7 @@ struct ProfileContentView: View {
                 firstName: user.firstName,
                 lastName: user.lastName,
                 cityName: user.city?.name,
+                petsCount: pets.count,
                 showPhotoGallery: onPhotoTap
             )
 

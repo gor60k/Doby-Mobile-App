@@ -67,3 +67,30 @@ final class PetViewModel: ViewModel {
         }
     }
 }
+
+// MARK: - Preview
+
+extension PetViewModel {
+    static func preview(pets: [Pet]? = nil) -> PetViewModel {
+        let resolvedPets = pets ?? PreviewFixtures.pets
+        let viewModel = PetViewModel(repository: MockPetRepository(pets: resolvedPets))
+        viewModel.loadable.update(PetContent(pets: resolvedPets))
+        return viewModel
+    }
+
+    static var previewEmpty: PetViewModel {
+        preview(pets: [])
+    }
+
+    static var previewError: PetViewModel {
+        let viewModel = PetViewModel(
+            repository: MockPetRepository(
+                pets: [],
+                useCache: false,
+                fetchError: AppError.noInternet
+            )
+        )
+        viewModel.loadable.setError(AppError.noInternet)
+        return viewModel
+    }
+}

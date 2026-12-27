@@ -118,12 +118,26 @@ struct ProfileQRScreen: View {
     }
 }
 
-#Preview {
+#Preview("QR-код") {
+    @Previewable @State var showQRSheet = true
+
     ProfileQRScreen(
-        showQRSheet: .constant(true),
-        userUUID: "1",
-        userImageURL: "",
+        showQRSheet: $showQRSheet,
+        userUUID: PreviewFixtures.currentUserUUID,
+        userImageURL: nil,
         onScanCompleted: {}
     )
     .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    @Previewable @State var showQRSheet = true
+
+    ProfileQRScreen(
+        showQRSheet: $showQRSheet,
+        userUUID: PreviewFixtures.currentUserUUID,
+        userImageURL: nil,
+        onScanCompleted: {}
+    )
+    .PreviewAppEnvironment(theme: .dark)
 }

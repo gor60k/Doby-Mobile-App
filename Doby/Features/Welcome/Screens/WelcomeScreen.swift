@@ -9,20 +9,19 @@ struct WelcomeScreen: View {
     @State private var viewModel = WelcomeViewModel()
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // MARK: - Студийная верхняя зона с изображением
-            ZStack {
-                palette.studio
+        VStack(spacing: -DSRadius.sheet) {
+            // MARK: - Студийная верхняя зона (заполняет всю высоту над листом + 28 pt под скругления)
+            Color.clear
+                .background(palette.studio)
+                .overlay {
+                    Image("welcomeImage")
+                        .resizable()
+                        .scaledToFill()
+                }
+                .clipped()
+                .ignoresSafeArea(edges: .top)
 
-                Image("welcomeImage")
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .containerRelativeFrame(.horizontal)
-                    .clipped()
-            }
-            .ignoresSafeArea()
-
-            // MARK: - Прижатый нижний лист (r=[28, 28, 0, 0])
+            // MARK: - Чистый нижний лист (r=[28, 28, 0, 0])
             VStack(spacing: DSSpacing.lg) {
                 PrimaryPagination(
                     numberOfPages: viewModel.slides.count,
@@ -74,6 +73,7 @@ struct WelcomeScreen: View {
                     .fill(DSColors.bgSurface)
                     .ignoresSafeArea(edges: .bottom)
             }
+            .zIndex(1)
         }
         .overlay(alignment: .topTrailing) {
             if !viewModel.isLastSlide {
@@ -89,7 +89,12 @@ struct WelcomeScreen: View {
     }
 }
 
-#Preview {
+#Preview("Светлая") {
     WelcomeScreen()
-        .PreviewAppEnvironment()
+        .PreviewAppEnvironment(theme: .light)
+}
+
+#Preview("Тёмная") {
+    WelcomeScreen()
+        .PreviewAppEnvironment(theme: .dark)
 }

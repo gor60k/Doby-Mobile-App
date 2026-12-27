@@ -27,7 +27,7 @@ struct PetProfileGallaryView: View {
                     .resizable()
                     .scaledToFill()
                     .frame(maxWidth: .infinity)
-                    .frame(height: 360)
+                    .frame(height: 380)
                     .clipped()
             } else {
                 PrimarySlider(
@@ -51,20 +51,21 @@ struct PetProfileGallaryView: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 360)
+                    .frame(height: 380)
                     .clipped()
                 }
             }
         }
-        .frame(height: 360)
+        .frame(height: 380)
         .clipped()
-        .overlay(alignment: .bottomLeading) {
-            if !items.isEmpty {
+        .overlay(alignment: .bottomTrailing) {
+            if items.count > 1 {
                 PrimaryGalleryPagination(
                     currentPage: min(currentPage, items.count - 1),
                     itemsCount: items.count
                 )
-                .offset(x: DSSpacing.screenHorizontal, y: -44)
+                .padding(.trailing, DSSpacing.screenHorizontal)
+                .padding(.bottom, 40)
             }
         }
     }

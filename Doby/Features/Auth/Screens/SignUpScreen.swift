@@ -34,7 +34,16 @@ struct SignUpScreen: View {
     }
 }
 
-#Preview {
-    SignUpScreen(viewModel: .mock)
-        .PreviewAppEnvironment()
+#Preview("Пустая форма") {
+    NavigationStack {
+        SignUpScreen(viewModel: .mock)
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Заполненная") {
+    NavigationStack {
+        SignUpScreen(viewModel: .previewFilled)
+    }
+    .PreviewAppEnvironment()
 }

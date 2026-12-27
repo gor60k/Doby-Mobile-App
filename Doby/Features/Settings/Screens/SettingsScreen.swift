@@ -111,3 +111,33 @@ struct SettingsScreen: View {
         .errorAlert(for: viewModel)
     }
 }
+
+#Preview("Настройки") {
+    NavigationStack {
+        SettingsScreen(
+            viewModel: .preview(),
+            settingsNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Ошибка") {
+    NavigationStack {
+        SettingsScreen(
+            viewModel: .previewError,
+            settingsNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        SettingsScreen(
+            viewModel: .preview(),
+            settingsNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
+}

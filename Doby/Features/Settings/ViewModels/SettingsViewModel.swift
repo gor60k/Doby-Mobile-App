@@ -180,3 +180,34 @@ final class SettingsViewModel: ViewModel {
         return baseURL.appendingPathComponent(path)
     }
 }
+
+// MARK: - Preview
+
+extension SettingsViewModel {
+    static func preview(
+        user: User? = nil,
+        cities: [City]? = nil
+    ) -> SettingsViewModel {
+        let resolvedUser = user ?? PreviewFixtures.currentUser
+        let resolvedCities = cities ?? PreviewFixtures.cities
+        let viewModel = SettingsViewModel(
+            authRepository: MockAuthRepository(),
+            userRepository: MockUserRepository(user: resolvedUser, cities: resolvedCities)
+        )
+        viewModel.cities = resolvedCities
+        viewModel.applyPhotos(resolvedUser.photos ?? [])
+        let formData = SettingsFormData(user: resolvedUser)
+        viewModel.loadedFormSnapshot = formData
+        viewModel.loadable.update(formData)
+        return viewModel
+    }
+
+    static var previewError: SettingsViewModel {
+        let viewModel = SettingsViewModel(
+            authRepository: MockAuthRepository(),
+            userRepository: MockUserRepository(useCache: false, fetchError: AppError.noInternet)
+        )
+        viewModel.loadable.setError(AppError.noInternet)
+        return viewModel
+    }
+}

@@ -44,28 +44,53 @@ struct SettingsAppearensScreen: View {
                     }
                 }
 
-                // MARK: - Живой предпросмотр
+                // MARK: - Живой предпросмотр паспорта питомца
                 VStack(alignment: .leading, spacing: DSSpacing.sm) {
                     DSSectionHeader(title: "Предпросмотр", icon: "eye")
 
-                    VStack(alignment: .leading, spacing: DSSpacing.sm) {
+                    VStack(alignment: .leading, spacing: DSSpacing.md) {
+                        HStack(alignment: .center, spacing: DSSpacing.sm) {
+                            Image("PetAvatarPlaceholder")
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 48, height: 48)
+                                .clipShape(Circle())
+                                .overlay(
+                                    Circle()
+                                        .stroke(DSColors.borderHairline, lineWidth: 1)
+                                )
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Арчи")
+                                    .dsTextStyle(.headline, color: DSColors.textPrimary)
+                                Text("Корги · 2 года")
+                                    .dsTextStyle(.footnote, color: DSColors.textSecondary)
+                                    .monospacedDigit()
+                            }
+
+                            Spacer(minLength: DSSpacing.xs)
+
+                            Text("♂")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(palette.onPrimary)
+                                .frame(width: 36, height: 36)
+                                .background(
+                                    RoundedRectangle.ds(DSRadius.xs)
+                                        .fill(palette.primary)
+                                )
+                                .accessibilityHidden(true)
+                        }
+
                         HStack(spacing: DSSpacing.xs) {
                             DSStatTile(label: "Вес", value: "12 кг")
                             DSStatTile(label: "Рост", value: "38 см")
                             DSStatTile(label: "Возраст", value: "2 года")
                         }
 
-                        HStack(spacing: DSSpacing.xs) {
+                        FlowLayout(spacing: DSSpacing.xs) {
                             DSBehaviorChip(title: "Дружелюбный")
-                            DSBehaviorChip(title: "Проверен", icon: "checkmark.seal.fill", style: .verified)
+                            DSBehaviorChip(title: "Любит прогулки")
                         }
-
-                        PrimaryButton(
-                            title: "Основная кнопка",
-                            action: {},
-                            size: .medium
-                        )
-                        .allowsHitTesting(false)
                     }
                     .padding(DSSpacing.md)
                     .dsCardSurface(radius: DSRadius.lg, hasShadow: true)
@@ -135,9 +160,16 @@ struct SettingsAppearensScreen: View {
     }
 }
 
-#Preview {
+#Preview("Оформление") {
     NavigationStack {
         SettingsAppearensScreen()
     }
-    .PreviewAppEnvironment()
+    .PreviewAppEnvironment(theme: .light, primaryColor: .yellow)
+}
+
+#Preview("Тёмная · Хвойный") {
+    NavigationStack {
+        SettingsAppearensScreen()
+    }
+    .PreviewAppEnvironment(theme: .dark, primaryColor: .green)
 }

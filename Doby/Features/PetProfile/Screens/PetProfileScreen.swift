@@ -65,3 +65,33 @@ struct PetProfileScreen: View {
         }
     }
 }
+
+#Preview("Собака") {
+    NavigationStack {
+        PetProfileScreen(
+            viewModel: .preview(),
+            openSettings: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Кошка (Тёмная)") {
+    NavigationStack {
+        PetProfileScreen(
+            viewModel: .preview(pet: PreviewFixtures.petMila),
+            openSettings: { _ in }
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
+}
+
+#Preview("Ошибка") {
+    NavigationStack {
+        PetProfileScreen(
+            viewModel: .previewError,
+            openSettings: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}

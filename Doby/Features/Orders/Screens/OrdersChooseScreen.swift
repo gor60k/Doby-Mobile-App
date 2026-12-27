@@ -98,9 +98,20 @@ private struct ServiceCard: View {
     }
 }
 
-#Preview {
-    OrdersChooseScreen(
-        openSitters: { _ in }
-    )
+#Preview("Выбор услуги") {
+    NavigationStack {
+        OrdersChooseScreen(
+            openSitters: { _ in }
+        )
+    }
     .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        OrdersChooseScreen(
+            openSitters: { _ in }
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

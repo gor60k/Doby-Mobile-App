@@ -196,9 +196,23 @@ private struct DogSitter: Identifiable {
     let reviewsCount: Int
 }
 
-#Preview {
+#Preview("Передержка") {
     NavigationStack {
         OrdersSitterScreen(orderType: .boarding)
     }
     .PreviewAppEnvironment()
+}
+
+#Preview("Выгул") {
+    NavigationStack {
+        OrdersSitterScreen(orderType: .walking)
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        OrdersSitterScreen(orderType: .boarding)
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

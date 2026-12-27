@@ -15,7 +15,7 @@ struct SettingsPrivacyScreen: View {
     var body: some View {
         Form {
             Section(
-                header: Text("Смена пароля"),
+                header: PrimaryFormSectionHeader(title: "Смена пароля"),
                 footer: Text("Новый пароль должен содержать не менее 8 символов")
             ) {
                 SecureField("Старый пароль", text: $viewModel.password)
@@ -54,4 +54,18 @@ struct SettingsPrivacyScreen: View {
             Text("Смена пароля появится в ближайшем обновлении приложения.")
         }
     }
+}
+
+#Preview("Безопасность") {
+    NavigationStack {
+        SettingsPrivacyScreen()
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        SettingsPrivacyScreen()
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

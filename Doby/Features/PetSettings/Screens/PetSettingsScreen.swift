@@ -106,3 +106,27 @@ struct PetSettingsScreen: View {
         }
     }
 }
+
+#Preview("Редактирование") {
+    NavigationStack {
+        PetSettingsScreen(
+            viewModel: .preview(),
+            petId: PreviewFixtures.petVarya.id,
+            ownerUUID: PreviewFixtures.currentUserUUID,
+            openPetProfile: {}
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        PetSettingsScreen(
+            viewModel: .preview(),
+            petId: PreviewFixtures.petVarya.id,
+            ownerUUID: PreviewFixtures.currentUserUUID,
+            openPetProfile: {}
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
+}

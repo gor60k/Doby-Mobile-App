@@ -10,13 +10,25 @@ struct OrdersListView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: DSSpacing.sm) {
-                ForEach(filteredOrders, id: \.self) { order in
-                    PrimaryOrderCard(order: order)
+            if filteredOrders.isEmpty {
+                PrimaryEmptyView(
+                    icon: "list.bullet.clipboard",
+                    title: "Заказов пока нет",
+                    description: "Здесь появятся активные и завершённые заказы",
+                    buttonTitle: "",
+                    buttonIcon: "",
+                    action: {}
+                )
+                .containerRelativeFrame(.vertical)
+            } else {
+                LazyVStack(spacing: DSSpacing.sm) {
+                    ForEach(filteredOrders, id: \.self) { order in
+                        PrimaryOrderCard(order: order)
+                    }
                 }
+                .padding(.horizontal, DSSpacing.screenHorizontal)
+                .padding(.vertical, DSSpacing.sm)
             }
-            .padding(.horizontal, DSSpacing.screenHorizontal)
-            .padding(.vertical, DSSpacing.sm)
         }
     }
 }

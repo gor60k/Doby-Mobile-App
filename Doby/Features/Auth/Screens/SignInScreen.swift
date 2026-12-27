@@ -34,3 +34,27 @@ struct SignInScreen: View {
         .errorAlert(for: viewModel)
     }
 }
+
+#Preview("Пустая форма") {
+    NavigationStack {
+        SignInScreen(viewModel: .mock)
+    }
+    .environment(AuthRouter())
+    .PreviewAppEnvironment()
+}
+
+#Preview("Заполненная") {
+    NavigationStack {
+        SignInScreen(viewModel: .previewFilled)
+    }
+    .environment(AuthRouter())
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        SignInScreen(viewModel: .previewFilled)
+    }
+    .environment(AuthRouter())
+    .PreviewAppEnvironment(theme: .dark)
+}

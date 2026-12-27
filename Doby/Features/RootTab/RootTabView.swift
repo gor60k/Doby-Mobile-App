@@ -37,7 +37,12 @@ struct RootTabView: View {
     }
 }
 
-#Preview {
+#Preview("Приложение") {
     RootTabView()
         .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная · Небесный") {
+    RootTabView()
+        .PreviewAppEnvironment(theme: .dark, primaryColor: .blue)
 }

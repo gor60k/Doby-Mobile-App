@@ -36,3 +36,23 @@ struct OrdersScreen: View {
         .ordersTopBar(selectedTab: $selectedTab)
     }
 }
+
+#Preview("Заказы") {
+    NavigationStack {
+        OrdersScreen(
+            openOrderTypes: {},
+            openSitters: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        OrdersScreen(
+            openOrderTypes: {},
+            openSitters: { _ in }
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
+}

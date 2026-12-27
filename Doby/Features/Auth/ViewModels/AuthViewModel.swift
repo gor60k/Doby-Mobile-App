@@ -110,4 +110,12 @@ extension AuthViewModel {
             repository: MockAuthRepository()
         )
     }
+
+    static var previewFilled: AuthViewModel {
+        let viewModel = AuthViewModel(repository: MockAuthRepository())
+        viewModel.email = PreviewFixtures.currentUser.username
+        viewModel.password = "DobyPass123"
+        viewModel.confirmPassword = "DobyPass123"
+        return viewModel
+    }
 }

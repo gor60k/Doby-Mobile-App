@@ -7,18 +7,19 @@ struct PetContentView: View {
     let isEditing: Bool
 
     var body: some View {
-        VStack(spacing: DSSpacing.sm) {
-            if pets.isEmpty {
-                PrimaryEmptyView(
-                    icon: "pawprint.fill",
-                    title: "У вас пока нет питомцев",
-                    description: "Добавьте своего первого питомца, чтобы начать",
-                    buttonTitle: "Добавить питомца",
-                    buttonIcon: "plus",
-                    action: { actions.openPetAdding() }
-                )
-                .padding(.top, DSSpacing.xxxl)
-            } else {
+        if pets.isEmpty {
+            PrimaryEmptyView(
+                icon: "pawprint",
+                title: "У вас пока нет питомцев",
+                description: "Добавьте питомца, чтобы создать его паспорт",
+                buttonTitle: "Добавить питомца",
+                buttonIcon: "plus",
+                action: { actions.openPetAdding() }
+            )
+            .padding(.horizontal, DSSpacing.screenHorizontal)
+            .containerRelativeFrame(.vertical)
+        } else {
+            VStack(spacing: DSSpacing.sm) {
                 ForEach(pets) { pet in
                     HStack(spacing: DSSpacing.sm) {
                         if isEditing {
@@ -49,8 +50,8 @@ struct PetContentView: View {
                     }
                 }
             }
+            .padding(.horizontal, DSSpacing.screenHorizontal)
+            .padding(.vertical, DSSpacing.md)
         }
-        .padding(.horizontal, DSSpacing.screenHorizontal)
-        .padding(.vertical, DSSpacing.md)
     }
 }

@@ -62,3 +62,19 @@ private struct QRDataScannerRepresentable: UIViewControllerRepresentable {
         PrimaryScannerCoordinator(onScan: onScan)
     }
 }
+
+#Preview("Сканер QR") {
+    PrimaryQRScannerView(
+        onScan: { _ in },
+        onClose: {}
+    )
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    PrimaryQRScannerView(
+        onScan: { _ in },
+        onClose: {}
+    )
+    .PreviewAppEnvironment(theme: .dark)
+}

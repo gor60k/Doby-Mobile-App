@@ -97,7 +97,7 @@ struct PetScreen: View {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity)
-                .padding(.top, DSSpacing.xxl)
+                .containerRelativeFrame(.vertical)
 
         case .loaded:
             PetContentView(
@@ -123,7 +123,51 @@ struct PetScreen: View {
                 )
                 .frame(maxWidth: 200)
             }
-            .padding(.top, DSSpacing.xxxl)
+            .containerRelativeFrame(.vertical)
         }
     }
+}
+
+#Preview("Питомцы") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .preview(),
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Пустой список") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .previewEmpty,
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Ошибка") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .previewError,
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .preview(),
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

@@ -79,6 +79,11 @@ final class LoadableState<Value> {
         isStale = false
     }
 
+    func setError(_ error: Error) {
+        state = .error(AppError.userFacingError(from: error))
+        isStale = false
+    }
+
     func reset() {
         loadGeneration &+= 1
         state = .idle

@@ -1,12 +1,45 @@
 import SwiftUI
 
+private struct PreviewAppEnvironmentContainer<Content: View>: View {
+    @State private var container: AppContainer
+    @State private var themeService: ThemeService
+    @State private var primaryColorService: PrimaryColorService
+    private let content: Content
+
+    init(
+        theme: AppTheme,
+        primaryColor: AppPrimaryColor,
+        container: AppContainer?,
+        content: Content
+    ) {
+        self._container = State(initialValue: container ?? AppContainer.makePreview())
+        self._themeService = State(initialValue: ThemeService(theme: theme, defaults: nil))
+        self._primaryColorService = State(initialValue: PrimaryColorService(primaryColor: primaryColor, defaults: nil))
+        self.content = content
+    }
+
+    var body: some View {
+        content
+            .appEnvironment(
+                container: container,
+                themeService: themeService,
+                primaryColorService: primaryColorService
+            )
+    }
+}
+
 extension View {
     @MainActor
-    func PreviewAppEnvironment() -> some View {
-        appEnvironment(
-            container: try! AppContainer(),
-            themeService: ThemeService(),
-            primaryColorService: PrimaryColorService()
+    func PreviewAppEnvironment(
+        theme: AppTheme = .system,
+        primaryColor: AppPrimaryColor = .yellow,
+        container: AppContainer? = nil
+    ) -> some View {
+        PreviewAppEnvironmentContainer(
+            theme: theme,
+            primaryColor: primaryColor,
+            container: container,
+            content: self
         )
     }
 

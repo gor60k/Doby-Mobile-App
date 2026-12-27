@@ -122,9 +122,16 @@ struct ChatRoomScreen: View {
     }
 }
 
-#Preview {
+#Preview("Диалог") {
     NavigationStack {
         ChatRoomScreen()
     }
     .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        ChatRoomScreen()
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

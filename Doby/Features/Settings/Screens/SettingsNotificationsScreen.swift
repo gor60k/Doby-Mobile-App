@@ -13,3 +13,17 @@ struct SettingsNotificationsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+#Preview("Уведомления") {
+    NavigationStack {
+        SettingsNotificationsScreen()
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        SettingsNotificationsScreen()
+    }
+    .PreviewAppEnvironment(theme: .dark)
+}

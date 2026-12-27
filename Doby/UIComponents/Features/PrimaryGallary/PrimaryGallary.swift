@@ -87,28 +87,22 @@ struct PrimaryGallary: View {
     }
 }
 
-#Preview {
+#Preview("Пустая") {
     PrimaryGallary(
-        fullName: "UserName",
+        fullName: PreviewFixtures.currentUser.username,
+        photos: [],
+        hidePhotoGallary: {}
+    )
+    .PreviewAppEnvironment()
+}
+
+#Preview("С пагинацией") {
+    PrimaryGallary(
+        fullName: PreviewFixtures.currentUser.username,
         photos: [
-            Photo(
-                id: 1,
-                imageURL: "MockUserIcon",
-                orderNumber: 1,
-                isMain: true
-            ),
-            Photo(
-                id: 2,
-                imageURL: "MockUserIcon",
-                orderNumber: 2,
-                isMain: false
-            ),
-            Photo(
-                id: 3,
-                imageURL: "MockUserIcon",
-                orderNumber: 3,
-                isMain: false
-            ),
+            Photo(id: 1, imageURL: "", orderNumber: 1, isMain: true),
+            Photo(id: 2, imageURL: "", orderNumber: 2, isMain: false),
+            Photo(id: 3, imageURL: "", orderNumber: 3, isMain: false)
         ],
         hidePhotoGallary: {}
     )

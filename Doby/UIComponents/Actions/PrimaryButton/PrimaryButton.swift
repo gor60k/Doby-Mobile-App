@@ -39,12 +39,9 @@ struct PrimaryButton: View {
         if let foregroundColor {
             return foregroundColor
         }
-        if buttonColor != nil {
-            return .white
-        }
         switch variant {
         case .primary:
-            return palette.onPrimary
+            return buttonColor != nil ? .white : palette.onPrimary
         case .secondary:
             return DSColors.textPrimary
         case .dark:
