@@ -11,7 +11,7 @@ struct PrimaryPagination: View {
             ForEach(0..<max(numberOfPages, 0), id: \.self) { index in
                 Capsule()
                     .fill(currentPage == index ? palette.primary : DSColors.indicatorInactive)
-                    .frame(width: currentPage == index ? 20 : 8, height: 4)
+                    .frame(width: currentPage == index ? 20 : 8, height: 8)
                     .animation(DSMotion.standard, value: currentPage)
             }
         }

@@ -10,8 +10,7 @@ struct SettingsToolbarModifier: ViewModifier {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Готово", action: onSave)
-                        .fontWeight(.semibold)
+                    Button("Готово", systemImage: "checkmark", action: onSave)
                         .tint(palette.ink)
                         .disabled(isSaveDisabled)
                 }

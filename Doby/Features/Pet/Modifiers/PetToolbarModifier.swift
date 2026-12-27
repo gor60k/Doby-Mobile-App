@@ -10,11 +10,15 @@ struct PetToolbarModifier: ViewModifier {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(isEditing ? "Готово" : "Править") {
+                    Button(
+                        isEditing ? "Готово" : "Править",
+                        systemImage: isEditing ? "checkmark" : "pencil"
+                    ) {
                         withAnimation(DSMotion.standard) {
                             isEditing.toggle()
                         }
                     }
+                    .contentTransition(.symbolEffect(.replace))
                     .tint(palette.ink)
                 }
 

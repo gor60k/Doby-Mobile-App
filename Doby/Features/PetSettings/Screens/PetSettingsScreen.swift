@@ -23,6 +23,15 @@ struct PetSettingsScreen: View {
         self.openPetProfile = openPetProfile
     }
 
+    private func savePet() {
+        Task {
+            let didSave = await viewModel.updatePet()
+            if didSave {
+                openPetProfile()
+            }
+        }
+    }
+
     var body: some View {
         content
             .scrollContentBackground(.hidden)
@@ -31,32 +40,15 @@ struct PetSettingsScreen: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(viewModel.pet?.name ?? "")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Готово") {
-                        Task {
-                            let didSave = await viewModel.updatePet()
-                            if didSave {
-                                openPetProfile()
-                            }
-                        }
-                    }
-                    .fontWeight(.semibold)
-                    .tint(palette.ink)
-                    .disabled(viewModel.isLoading || viewModel.pet == nil)
-                }
-
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Готово") {
-                        UIApplication.shared.sendAction(
-                            #selector(UIResponder.resignFirstResponder),
-                            to: nil,
-                            from: nil,
-                            for: nil
-                        )
-                    }
-                }
+            .toolbarVisibility(.hidden, for: .tabBar)
+            .safeAreaBar(edge: .bottom) {
+                PrimaryButton(
+                    title: viewModel.isLoading ? "Сохраняем…" : "Сохранить",
+                    isEnabled: !viewModel.isLoading && viewModel.pet != nil,
+                    action: savePet
+                )
+                .padding(.horizontal, DSSpacing.screenHorizontal)
+                .padding(.vertical, DSSpacing.xs)
             }
             .task {
                 await viewModel.loadPet()

@@ -21,8 +21,7 @@ struct WelcomeScreen: View {
                 .clipped()
                 .ignoresSafeArea(edges: .top)
 
-            // MARK: - Чистый нижний лист (r=[28, 28, 0, 0])
-            VStack(spacing: DSSpacing.lg) {
+            VStack(spacing: DSSpacing.md) {
                 PrimaryPagination(
                     numberOfPages: viewModel.slides.count,
                     currentPage: viewModel.currentPage

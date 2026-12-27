@@ -9,7 +9,7 @@ struct PetProfileToolbarModifier: ViewModifier {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Править", action: onEdit)
+                    Button("Править", systemImage: "pencil", action: onEdit)
                         .tint(palette.ink)
                 }
             }
