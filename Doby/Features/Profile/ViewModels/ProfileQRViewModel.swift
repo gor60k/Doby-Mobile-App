@@ -49,8 +49,8 @@ final class ProfileQRViewModel {
 
         doc.errorCorrection = .high
 
-        if let logo = UIImage(named: "MockLogo"),
-           let cgLogo = logo.cgImage {
+        if let logo = UIImage(named: "QRLogo"),
+           let cgLogo = Self.makeSquircleLogo(from: logo) {
             doc.logoTemplate = QRCode.LogoTemplate(
                 image: cgLogo,
                 path: CGPath(
@@ -60,8 +60,8 @@ final class ProfileQRViewModel {
                         width: 0.26,
                         height: 0.26
                     ),
-                    cornerWidth: 0.08,
-                    cornerHeight: 0.08,
+                    cornerWidth: 0.06,
+                    cornerHeight: 0.06,
                     transform: nil
                 ),
                 inset: 0.08
@@ -73,5 +73,19 @@ final class ProfileQRViewModel {
         }
 
         return UIImage(cgImage: cgImage)
+    }
+
+    private static func makeSquircleLogo(from image: UIImage, size: CGFloat = 256) -> CGImage? {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+
+        let rect = CGRect(origin: .zero, size: CGSize(width: size, height: size))
+        let renderer = UIGraphicsImageRenderer(size: rect.size, format: format)
+        let rounded = renderer.image { _ in
+            UIBezierPath(roundedRect: rect, cornerRadius: size * 0.225).addClip()
+            image.draw(in: rect)
+        }
+        return rounded.cgImage
     }
 }
