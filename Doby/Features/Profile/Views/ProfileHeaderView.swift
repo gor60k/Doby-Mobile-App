@@ -1,5 +1,4 @@
 import SwiftUI
-import Kingfisher
 
 struct ProfileHeaderView: View {
     @Environment(\.dsPalette) private var palette
@@ -10,33 +9,12 @@ struct ProfileHeaderView: View {
     let lastName: String?
     let cityName: String?
 
-    let onPhotoTap: () -> Void
+    let onPhotoTap: (Int) -> Void
     let onQRTap: () -> Void
 
     @State private var currentPage = 0
 
-    private let baseURL: URL = APIConstants.getImageBaseURL()
     private let heroHeight: CGFloat = 320
-
-    private var orderedPhotos: [Photo] {
-        Self.orderedPhotos(from: photos)
-    }
-
-    static func orderedPhotos(from photos: [Photo]) -> [Photo] {
-        let valid = photos.filter { !$0.imageURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        guard let mainIndex = valid.firstIndex(where: \.isMain), mainIndex > 0 else {
-            return valid
-        }
-        var reordered = valid
-        let mainPhoto = reordered.remove(at: mainIndex)
-        reordered.insert(mainPhoto, at: 0)
-        return reordered
-    }
-
-    private func fullImageURL(for imageURL: String) -> URL? {
-        guard !imageURL.isEmpty else { return nil }
-        return baseURL.appendingPathComponent(imageURL)
-    }
 
     private var fullName: String {
         let parts = [firstName, lastName]
@@ -76,75 +54,22 @@ struct ProfileHeaderView: View {
         return trimmedCity.isEmpty ? "Город не указан" : trimmedCity
     }
 
-    private var isPreview: Bool {
-        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
-    }
-
     var body: some View {
         VStack(spacing: 0) {
-            heroMedia
+            ProfileHeroGalleryView(
+                currentPage: $currentPage,
+                photos: photos,
+                height: heroHeight,
+                onOpenGallery: onPhotoTap
+            ) {
+                studioPlaceholder
+            }
+
             frostedIdentityCard
         }
-        .onChange(of: orderedPhotos.count) { _, newCount in
-            if newCount == 0 {
-                currentPage = 0
-            } else if currentPage >= newCount {
-                currentPage = newCount - 1
-            }
-        }
     }
 
-    // MARK: - Hero Media
-
-    private var heroMedia: some View {
-        ZStack {
-            palette.studio
-
-            if orderedPhotos.isEmpty {
-                studioPlaceholder
-            } else {
-                PrimarySlider(
-                    currentPage: $currentPage,
-                    items: orderedPhotos
-                ) { photo in
-                    Group {
-                        if isPreview {
-                            studioPlaceholder
-                        } else if let url = fullImageURL(for: photo.imageURL) {
-                            KFImage(url)
-                                .placeholder {
-                                    ProgressView()
-                                        .tint(palette.onPrimary)
-                                }
-                                .resizable()
-                                .scaledToFill()
-                        } else {
-                            studioPlaceholder
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: heroHeight)
-                    .clipped()
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: onPhotoTap)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel("Открыть галерею фото")
-                }
-            }
-        }
-        .frame(height: heroHeight)
-        .clipped()
-        .overlay(alignment: .bottomTrailing) {
-            if orderedPhotos.count > 1 {
-                PrimaryGalleryPagination(
-                    currentPage: min(currentPage, orderedPhotos.count - 1),
-                    itemsCount: orderedPhotos.count
-                )
-                .padding(.trailing, DSSpacing.screenHorizontal)
-                .padding(.bottom, DSSpacing.xxxl)
-            }
-        }
-    }
+    // MARK: - Studio Placeholder
 
     private var studioPlaceholder: some View {
         VStack(spacing: DSSpacing.sm) {
@@ -223,7 +148,7 @@ struct ProfileHeaderView: View {
             firstName: "Анна",
             lastName: "Смирнова",
             cityName: "Москва",
-            onPhotoTap: {},
+            onPhotoTap: { _ in },
             onQRTap: {}
         )
     }
@@ -240,7 +165,7 @@ struct ProfileHeaderView: View {
             firstName: "Дмитрий",
             lastName: "Волков",
             cityName: "Санкт-Петербург",
-            onPhotoTap: {},
+            onPhotoTap: { _ in },
             onQRTap: {}
         )
     }

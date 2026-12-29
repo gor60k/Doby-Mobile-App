@@ -101,7 +101,20 @@ private struct DSFrostedSurfaceModifier: ViewModifier {
                 }
             }
             .clipShape(shape)
-            .overlay(shape.stroke(DSColors.borderGlass, lineWidth: 1))
+            .overlay(
+                shape.stroke(
+                    LinearGradient(
+                        colors: [
+                            DSColors.borderGlass,
+                            DSColors.borderGlass.opacity(0.22)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+            )
+            .overlay(shape.stroke(DSColors.borderHairline, lineWidth: 0.5))
             .dsShadow(.frosted)
     }
 }

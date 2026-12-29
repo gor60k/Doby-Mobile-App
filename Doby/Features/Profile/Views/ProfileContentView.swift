@@ -7,7 +7,7 @@ struct ProfileContentView: View {
     let target: ProfileTarget
     let isStale: Bool
     let profileNavigation: ProfileNavigation
-    let onPhotoTap: () -> Void
+    let onPhotoTap: (Int) -> Void
     let onQRTap: () -> Void
 
     @State private var selection: ProfileDetailsTab = .about
@@ -126,7 +126,7 @@ struct ProfileContentView: View {
             target: .currentUser,
             isStale: false,
             profileNavigation: .preview,
-            onPhotoTap: {},
+            onPhotoTap: { _ in },
             onQRTap: {}
         )
     }
@@ -145,7 +145,7 @@ struct ProfileContentView: View {
             target: .currentUser,
             isStale: false,
             profileNavigation: .preview,
-            onPhotoTap: {},
+            onPhotoTap: { _ in },
             onQRTap: {}
         )
     }
@@ -164,7 +164,7 @@ struct ProfileContentView: View {
             target: .currentUser,
             isStale: false,
             profileNavigation: .preview,
-            onPhotoTap: {},
+            onPhotoTap: { _ in },
             onQRTap: {}
         )
     }
@@ -185,7 +185,7 @@ struct ProfileContentView: View {
             target: target,
             isStale: false,
             profileNavigation: .preview,
-            onPhotoTap: {},
+            onPhotoTap: { _ in },
             onQRTap: {}
         )
     }
@@ -204,7 +204,7 @@ struct ProfileContentView: View {
             target: .currentUser,
             isStale: false,
             profileNavigation: .preview,
-            onPhotoTap: {},
+            onPhotoTap: { _ in },
             onQRTap: {}
         )
     }

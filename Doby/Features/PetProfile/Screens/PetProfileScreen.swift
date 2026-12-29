@@ -1,7 +1,13 @@
 import SwiftUI
 
 struct PetProfileScreen: View {
+    private struct GalleryPresentation: Identifiable {
+        let id = UUID()
+        let initialPage: Int
+    }
+
     @State private var viewModel: PetProfileViewModel
+    @State private var galleryPresentation: GalleryPresentation?
 
     // MARK: - Навигация
     let openSettings: (Int) -> Void
@@ -25,6 +31,19 @@ struct PetProfileScreen: View {
                 }
             }
             .petProfileToolbar(onEdit: { openSettings(viewModel.petId) })
+            .fullScreenCover(item: $galleryPresentation) { presentation in
+                if let pet = viewModel.pet {
+                    PrimaryGallary(
+                        fullName: pet.name,
+                        photos: ProfileGalleryPhotos.ordered(from: pet.photos),
+                        initialPage: presentation.initialPage,
+                        hidePhotoGallary: {
+                            galleryPresentation = nil
+                        }
+                    )
+                    .presentationBackground(.clear)
+                }
+            }
     }
 
     @ViewBuilder
@@ -38,7 +57,10 @@ struct PetProfileScreen: View {
                 PetProfileContentView(
                     pet: pet,
                     infoItems: viewModel.infoItems,
-                    openSettings: { openSettings(pet.id) }
+                    openSettings: { openSettings(pet.id) },
+                    onPhotoTap: { index in
+                        galleryPresentation = GalleryPresentation(initialPage: index)
+                    }
                 )
             }
             .ignoresSafeArea(edges: .top)

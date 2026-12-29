@@ -7,6 +7,11 @@ struct ProfileScreen: View {
         let imageURL: String?
     }
 
+    private struct GalleryPresentation: Identifiable {
+        let id = UUID()
+        let initialPage: Int
+    }
+
     // MARK: - ViewModels
 
     @State private var viewModel: ProfileViewModel
@@ -15,7 +20,7 @@ struct ProfileScreen: View {
     // MARK: - State
 
     @State private var qrPresentation: QRPresentation?
-    @State private var showPhotoGallery = false
+    @State private var galleryPresentation: GalleryPresentation?
 
     // MARK: - Dependencies
 
@@ -64,15 +69,17 @@ struct ProfileScreen: View {
                     }
                 )
             }
-            .fullScreenCover(isPresented: $showPhotoGallery) {
+            .fullScreenCover(item: $galleryPresentation) { presentation in
                 if let user = viewModel.user {
                     PrimaryGallary(
-                        fullName: user.username,
-                        photos: ProfileHeaderView.orderedPhotos(from: user.photos ?? []),
+                        fullName: userDisplayName(for: user),
+                        photos: ProfileGalleryPhotos.ordered(from: user.photos ?? []),
+                        initialPage: presentation.initialPage,
                         hidePhotoGallary: {
-                            showPhotoGallery = false
+                            galleryPresentation = nil
                         }
                     )
+                    .presentationBackground(.clear)
                 }
             }
             .task {
@@ -88,8 +95,18 @@ struct ProfileScreen: View {
         guard let user = viewModel.user else { return }
         qrPresentation = QRPresentation(
             id: user.uuid,
-            imageURL: ProfileHeaderView.orderedPhotos(from: user.photos ?? []).first?.imageURL
+            imageURL: ProfileGalleryPhotos.ordered(from: user.photos ?? []).first?.imageURL
         )
+    }
+
+    private func userDisplayName(for user: User) -> String {
+        let parts = [user.firstName, user.lastName]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if !parts.isEmpty {
+            return parts.joined(separator: " ")
+        }
+        return user.username.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // MARK: - Content
@@ -111,7 +128,9 @@ struct ProfileScreen: View {
                     target: viewModel.target,
                     isStale: viewModel.loadable.isStale,
                     profileNavigation: profileNavigation,
-                    onPhotoTap: { showPhotoGallery = true },
+                    onPhotoTap: { index in
+                        galleryPresentation = GalleryPresentation(initialPage: index)
+                    },
                     onQRTap: openQRSheet
                 )
             }

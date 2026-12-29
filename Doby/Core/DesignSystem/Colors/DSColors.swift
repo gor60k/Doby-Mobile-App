@@ -14,10 +14,10 @@ enum DSColors {
     /// Трек Segmented Control, вторичные кнопки, сгруппированные подложки (`#EFEFF2` / `#27272B`)
     static let bgGrouped = Color.dsDynamic(light: 0xEFEFF2, dark: 0x27272B)
 
-    /// Полупрозрачная карточка поверх фото/карты (`#FFFFFF@88%` / `#1C1C1F@84%`)
+    /// Полупрозрачная вуаль матового стекла поверх фото (`#FFFFFF@34%` / `#1C1C1F@28%`)
     static let bgFrosted = Color.dsDynamic(
-        light: 0xFFFFFF, lightAlpha: 0.88,
-        dark: 0x1C1C1F, darkAlpha: 0.84
+        light: 0xFFFFFF, lightAlpha: 0.34,
+        dark: 0x1C1C1F, darkAlpha: 0.28
     )
 
     /// Фон панели вкладок (`#FFFFFF@94%` / `#141416@92%`)
@@ -48,10 +48,10 @@ enum DSColors {
         dark: 0xFFFFFF, darkAlpha: 0.10
     )
 
-    /// Обводка Frosted-карточек поверх фото (`#FFFFFF@76%` / `#FFFFFF@14%`)
+    /// Обводка Frosted-карточек поверх фото (`#FFFFFF@80%` / `#FFFFFF@22%`)
     static let borderGlass = Color.dsDynamic(
-        light: 0xFFFFFF, lightAlpha: 0.76,
-        dark: 0xFFFFFF, darkAlpha: 0.14
+        light: 0xFFFFFF, lightAlpha: 0.80,
+        dark: 0xFFFFFF, darkAlpha: 0.22
     )
 
     /// Мягкое затемнение (scrim) (`#111114@14%` / `#000000@42%`)

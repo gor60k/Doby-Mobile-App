@@ -5,6 +5,19 @@ struct PetProfileContentView: View {
     let pet: Pet
     let infoItems: [PetProfileInfoItem]
     let openSettings: () -> Void
+    let onPhotoTap: (Int) -> Void
+
+    init(
+        pet: Pet,
+        infoItems: [PetProfileInfoItem],
+        openSettings: @escaping () -> Void,
+        onPhotoTap: @escaping (Int) -> Void = { _ in }
+    ) {
+        self.pet = pet
+        self.infoItems = infoItems
+        self.openSettings = openSettings
+        self.onPhotoTap = onPhotoTap
+    }
 
     @State private var currentPage = 0
     @State private var selection: PetDetailsTab = .about
@@ -13,7 +26,8 @@ struct PetProfileContentView: View {
         VStack(spacing: 0) {
             PetProfileGallaryView(
                 currentPage: $currentPage,
-                items: pet.photos
+                items: pet.photos,
+                onOpenGallery: onPhotoTap
             )
 
             PetProfileLabelView(
