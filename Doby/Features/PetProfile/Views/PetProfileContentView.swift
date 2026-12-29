@@ -6,37 +6,44 @@ struct PetProfileContentView: View {
     let infoItems: [PetProfileInfoItem]
     let openSettings: () -> Void
     let onPhotoTap: (Int) -> Void
+    let onRefresh: (@MainActor @Sendable () async -> Void)?
 
     init(
         pet: Pet,
         infoItems: [PetProfileInfoItem],
         openSettings: @escaping () -> Void,
-        onPhotoTap: @escaping (Int) -> Void = { _ in }
+        onPhotoTap: @escaping (Int) -> Void = { _ in },
+        onRefresh: (@MainActor @Sendable () async -> Void)? = nil
     ) {
         self.pet = pet
         self.infoItems = infoItems
         self.openSettings = openSettings
         self.onPhotoTap = onPhotoTap
+        self.onRefresh = onRefresh
     }
 
     @State private var currentPage = 0
     @State private var selection: PetDetailsTab = .about
 
     var body: some View {
-        VStack(spacing: 0) {
+        ProfileParallaxScrollView(
+            heroHeight: 380,
+            onRefresh: onRefresh
+        ) {
             PetProfileGallaryView(
                 currentPage: $currentPage,
                 items: pet.photos,
                 onOpenGallery: onPhotoTap
             )
-
+        } headerCard: { isCompact in
             PetProfileLabelView(
                 name: pet.name,
                 species: pet.breedName,
                 age: pet.age,
-                gender: pet.gender
+                gender: pet.gender,
+                isCompact: isCompact
             )
-
+        } content: {
             VStack(spacing: DSSpacing.lg) {
                 PrimaryCollapsibleSection(title: "О питомце", icon: "pawprint") {
                     VStack(spacing: DSSpacing.md) {
@@ -84,8 +91,6 @@ struct PetProfileContentView: View {
                 }
             }
             .padding(.horizontal, DSSpacing.screenHorizontal)
-            .padding(.top, -DSSpacing.md)
-            .padding(.bottom, DSSpacing.xxl)
         }
     }
 }
@@ -93,14 +98,13 @@ struct PetProfileContentView: View {
 #Preview("Собака") {
     let pet = PreviewFixtures.petVarya
 
-    ScrollView {
+    NavigationStack {
         PetProfileContentView(
             pet: pet,
             infoItems: [.weight(pet.weight), .height(pet.height)],
             openSettings: {}
         )
     }
-    .ignoresSafeArea(edges: .top)
     .dsSurfaceBackground()
     .PreviewAppEnvironment()
 }
@@ -108,14 +112,13 @@ struct PetProfileContentView: View {
 #Preview("Кошка (Тёмная)") {
     let pet = PreviewFixtures.petMila
 
-    ScrollView {
+    NavigationStack {
         PetProfileContentView(
             pet: pet,
             infoItems: [.weight(pet.weight), .height(pet.height)],
             openSettings: {}
         )
     }
-    .ignoresSafeArea(edges: .top)
     .dsSurfaceBackground()
     .PreviewAppEnvironment(theme: .dark)
 }

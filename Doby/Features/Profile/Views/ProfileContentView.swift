@@ -9,8 +9,31 @@ struct ProfileContentView: View {
     let profileNavigation: ProfileNavigation
     let onPhotoTap: (Int) -> Void
     let onQRTap: () -> Void
+    let onRefresh: (@MainActor @Sendable () async -> Void)?
 
     @State private var selection: ProfileDetailsTab = .about
+
+    init(
+        user: User,
+        pets: [Pet],
+        orders: [Order],
+        target: ProfileTarget,
+        isStale: Bool,
+        profileNavigation: ProfileNavigation,
+        onPhotoTap: @escaping (Int) -> Void,
+        onQRTap: @escaping () -> Void,
+        onRefresh: (@MainActor @Sendable () async -> Void)? = nil
+    ) {
+        self.user = user
+        self.pets = pets
+        self.orders = orders
+        self.target = target
+        self.isStale = isStale
+        self.profileNavigation = profileNavigation
+        self.onPhotoTap = onPhotoTap
+        self.onQRTap = onQRTap
+        self.onRefresh = onRefresh
+    }
 
     private var isOwner: Bool { target == .currentUser }
 
@@ -20,17 +43,27 @@ struct ProfileContentView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ProfileHeaderView(
+        ProfileParallaxScrollView(
+            heroHeight: 320,
+            onRefresh: onRefresh
+        ) {
+            ProfileHeroMediaView(
                 photos: user.photos ?? [],
+                firstName: user.firstName,
+                lastName: user.lastName,
+                height: 320,
+                onPhotoTap: onPhotoTap
+            )
+        } headerCard: { isCompact in
+            ProfileIdentityCardView(
                 username: user.username,
                 firstName: user.firstName,
                 lastName: user.lastName,
                 cityName: user.city?.name,
-                onPhotoTap: onPhotoTap,
+                isCompact: isCompact,
                 onQRTap: onQRTap
             )
-
+        } content: {
             VStack(spacing: DSSpacing.lg) {
                 if isStale {
                     staleWarningBanner
@@ -70,8 +103,6 @@ struct ProfileContentView: View {
                     .padding(.horizontal, DSSpacing.screenHorizontal)
                 }
             }
-            .padding(.top, -DSSpacing.md)
-            .padding(.bottom, DSSpacing.xxl)
         }
     }
 
@@ -118,7 +149,7 @@ struct ProfileContentView: View {
 }
 
 #Preview("Мой профиль (3 питомца)") {
-    ScrollView {
+    NavigationStack {
         ProfileContentView(
             user: PreviewFixtures.currentUser,
             pets: PreviewFixtures.pets,
@@ -130,14 +161,13 @@ struct ProfileContentView: View {
             onQRTap: {}
         )
     }
-    .ignoresSafeArea(edges: .top)
     .dsSurfaceBackground()
     .environment(\.userTarget, .currentUser)
     .PreviewAppEnvironment()
 }
 
 #Preview("Мой профиль (1 питомец)") {
-    ScrollView {
+    NavigationStack {
         ProfileContentView(
             user: PreviewFixtures.currentUser,
             pets: [PreviewFixtures.petVarya],
@@ -149,14 +179,13 @@ struct ProfileContentView: View {
             onQRTap: {}
         )
     }
-    .ignoresSafeArea(edges: .top)
     .dsSurfaceBackground()
     .environment(\.userTarget, .currentUser)
     .PreviewAppEnvironment()
 }
 
 #Preview("Мой профиль (без питомцев)") {
-    ScrollView {
+    NavigationStack {
         ProfileContentView(
             user: PreviewFixtures.currentUser,
             pets: [],
@@ -168,7 +197,6 @@ struct ProfileContentView: View {
             onQRTap: {}
         )
     }
-    .ignoresSafeArea(edges: .top)
     .dsSurfaceBackground()
     .environment(\.userTarget, .currentUser)
     .PreviewAppEnvironment()
@@ -177,7 +205,7 @@ struct ProfileContentView: View {
 #Preview("Чужой профиль") {
     let target = ProfileTarget.user(uuid: PreviewFixtures.otherUserUUID)
 
-    ScrollView {
+    NavigationStack {
         ProfileContentView(
             user: PreviewFixtures.otherUser,
             pets: [PreviewFixtures.otherUserPet],
@@ -189,14 +217,13 @@ struct ProfileContentView: View {
             onQRTap: {}
         )
     }
-    .ignoresSafeArea(edges: .top)
     .dsSurfaceBackground()
     .environment(\.userTarget, target)
     .PreviewAppEnvironment()
 }
 
 #Preview("Тёмная") {
-    ScrollView {
+    NavigationStack {
         ProfileContentView(
             user: PreviewFixtures.currentUser,
             pets: PreviewFixtures.pets,
@@ -208,7 +235,6 @@ struct ProfileContentView: View {
             onQRTap: {}
         )
     }
-    .ignoresSafeArea(edges: .top)
     .dsSurfaceBackground()
     .environment(\.userTarget, .currentUser)
     .PreviewAppEnvironment(theme: .dark)

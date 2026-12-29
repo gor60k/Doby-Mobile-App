@@ -53,19 +53,17 @@ struct PetProfileScreen: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .loaded(let pet):
-            ScrollView {
-                PetProfileContentView(
-                    pet: pet,
-                    infoItems: viewModel.infoItems,
-                    openSettings: { openSettings(pet.id) },
-                    onPhotoTap: { index in
-                        galleryPresentation = GalleryPresentation(initialPage: index)
-                    }
-                )
-            }
-            .ignoresSafeArea(edges: .top)
-            .scrollIndicators(.hidden)
-            .refreshable { await viewModel.refresh() }
+            PetProfileContentView(
+                pet: pet,
+                infoItems: viewModel.infoItems,
+                openSettings: { openSettings(pet.id) },
+                onPhotoTap: { index in
+                    galleryPresentation = GalleryPresentation(initialPage: index)
+                },
+                onRefresh: {
+                    await viewModel.refresh()
+                }
+            )
         case .error(let error):
             ContentUnavailableView {
                 Label("Не удалось загрузить профиль питомца", systemImage: "exclamationmark.triangle")

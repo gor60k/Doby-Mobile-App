@@ -120,25 +120,21 @@ struct ProfileScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .loaded(let profile):
-            ScrollView {
-                ProfileContentView(
-                    user: profile.user,
-                    pets: profile.pets,
-                    orders: ordersViewModel.orders,
-                    target: viewModel.target,
-                    isStale: viewModel.loadable.isStale,
-                    profileNavigation: profileNavigation,
-                    onPhotoTap: { index in
-                        galleryPresentation = GalleryPresentation(initialPage: index)
-                    },
-                    onQRTap: openQRSheet
-                )
-            }
-            .ignoresSafeArea(edges: .top)
-            .scrollIndicators(.hidden)
-            .refreshable {
-                await viewModel.refresh()
-            }
+            ProfileContentView(
+                user: profile.user,
+                pets: profile.pets,
+                orders: ordersViewModel.orders,
+                target: viewModel.target,
+                isStale: viewModel.loadable.isStale,
+                profileNavigation: profileNavigation,
+                onPhotoTap: { index in
+                    galleryPresentation = GalleryPresentation(initialPage: index)
+                },
+                onQRTap: openQRSheet,
+                onRefresh: {
+                    await viewModel.refresh()
+                }
+            )
 
         case .error(let error):
             ContentUnavailableView {

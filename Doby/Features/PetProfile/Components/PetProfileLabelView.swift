@@ -7,32 +7,48 @@ struct PetProfileLabelView: View {
     let species: String
     let age: Int
     let gender: PetGender
+    let isCompact: Bool
+
+    init(
+        name: String,
+        species: String,
+        age: Int,
+        gender: PetGender,
+        isCompact: Bool = false
+    ) {
+        self.name = name
+        self.species = species
+        self.age = age
+        self.gender = gender
+        self.isCompact = isCompact
+    }
 
     var body: some View {
-        DSFrostedHeroCard {
-            VStack(alignment: .leading, spacing: DSSpacing.xxs) {
+        let badgeSize: CGFloat = isCompact ? 36 : 40
+        let iconSize: CGFloat = isCompact ? 16 : 18
+
+        DSFrostedHeroCard(isCompact: isCompact) {
+            VStack(alignment: .leading, spacing: isCompact ? 2 : DSSpacing.xxs) {
                 Text(name)
-                    .dsTextStyle(.title2, color: DSColors.textPrimary)
+                    .dsTextStyle(isCompact ? .headline : .title2, color: DSColors.textPrimary)
                     .lineLimit(1)
 
                 Text("\(species) · \(age.yearsString)")
-                    .dsTextStyle(.subheadline, color: DSColors.textSecondary)
+                    .dsTextStyle(isCompact ? .caption1 : .subheadline, color: DSColors.textSecondary)
                     .monospacedDigit()
                     .lineLimit(1)
             }
         } trailing: {
             Text(gender == .male ? "♂" : "♀")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: iconSize, weight: .semibold))
                 .foregroundStyle(palette.onPrimary)
-                .frame(width: 40, height: 40)
+                .frame(width: badgeSize, height: badgeSize)
                 .background(
                     RoundedRectangle.ds(DSRadius.sm)
                         .fill(palette.primary)
                 )
                 .accessibilityLabel(gender.displayName)
         }
-        .padding(.horizontal, DSSpacing.screenHorizontal)
-        .offset(y: -28)
-        .zIndex(1)
+        .animation(DSMotion.standard, value: isCompact)
     }
 }
