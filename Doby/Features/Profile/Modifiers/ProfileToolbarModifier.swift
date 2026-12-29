@@ -4,9 +4,7 @@ struct ProfileToolbarModifier: ViewModifier {
     @Environment(\.dsPalette) private var palette
 
     let isCurrentUser: Bool
-    let isQREnabled: Bool
     let onEditTap: () -> Void
-    let onQRScanTap: () -> Void
 
     func body(content: Content) -> some View {
         content
@@ -16,19 +14,7 @@ struct ProfileToolbarModifier: ViewModifier {
                         Button("Настройки", systemImage: "gearshape", action: onEditTap)
                             .tint(palette.ink)
                     }
-
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Поделиться", systemImage: "qrcode", action: onQRScanTap)
-                            .tint(palette.ink)
-                            .disabled(!isQREnabled)
-                    }
                 } else {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Поделиться", systemImage: "qrcode", action: onQRScanTap)
-                            .tint(palette.ink)
-                            .disabled(!isQREnabled)
-                    }
-
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Написать", systemImage: "message", action: {})
                             .tint(palette.ink)
@@ -66,15 +52,11 @@ struct ProfileToolbarModifier: ViewModifier {
 extension View {
     func profileToolbar(
         isCurrentUser: Bool,
-        isQREnabled: Bool = true,
-        onEditTap: @escaping () -> Void,
-        onQRScanTap: @escaping () -> Void
+        onEditTap: @escaping () -> Void
     ) -> some View {
         modifier(ProfileToolbarModifier(
             isCurrentUser: isCurrentUser,
-            isQREnabled: isQREnabled,
-            onEditTap: onEditTap,
-            onQRScanTap: onQRScanTap
+            onEditTap: onEditTap
         ))
     }
 }

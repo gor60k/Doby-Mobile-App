@@ -27,10 +27,8 @@ struct ProfileAboutView: View {
                 )
             } else {
                 Text(bio)
-                    .dsTextStyle(.body, color: DSColors.textPrimary)
+                    .dsTextStyle(.body, color: DSColors.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(DSSpacing.md)
-                    .dsCardSurface(radius: DSRadius.lg, hasShadow: false)
             }
         }
     }

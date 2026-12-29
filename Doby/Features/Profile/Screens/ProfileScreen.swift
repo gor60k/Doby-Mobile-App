@@ -14,7 +14,6 @@ struct ProfileScreen: View {
 
     // MARK: - State
 
-    @State private var currentPage = 0
     @State private var qrPresentation: QRPresentation?
     @State private var showPhotoGallery = false
 
@@ -38,20 +37,15 @@ struct ProfileScreen: View {
 
     var body: some View {
         content
-            .dsCanvasBackground()
+            .dsSurfaceBackground()
             .environment(\.userTarget, viewModel.target)
-            .navigationTitle("Профиль")
-            .navigationBarTitleDisplayMode(.inline)
-            .scrollIndicators(.hidden)
             .toolbar(
                 viewModel.target.isCurrentUser ? .visible : .hidden,
                 for: .tabBar
             )
             .profileToolbar(
                 isCurrentUser: viewModel.target.isCurrentUser,
-                isQREnabled: viewModel.user != nil,
-                onEditTap: profileNavigation.openSettings,
-                onQRScanTap: openQRSheet
+                onEditTap: profileNavigation.openSettings
             )
             .fullScreenCover(item: $qrPresentation) { presentation in
                 ProfileQRScreen(
@@ -74,7 +68,7 @@ struct ProfileScreen: View {
                 if let user = viewModel.user {
                     PrimaryGallary(
                         fullName: user.username,
-                        photos: user.photos ?? [],
+                        photos: ProfileHeaderView.orderedPhotos(from: user.photos ?? []),
                         hidePhotoGallary: {
                             showPhotoGallery = false
                         }
@@ -88,16 +82,13 @@ struct ProfileScreen: View {
                     await viewModel.loadIfNeeded()
                 }
             }
-            .refreshable {
-                await viewModel.refresh()
-            }
     }
 
     private func openQRSheet() {
         guard let user = viewModel.user else { return }
         qrPresentation = QRPresentation(
             id: user.uuid,
-            imageURL: user.photos?.first(where: \.isMain)?.imageURL ?? user.photos?.first?.imageURL
+            imageURL: ProfileHeaderView.orderedPhotos(from: user.photos ?? []).first?.imageURL
         )
     }
 
@@ -105,36 +96,30 @@ struct ProfileScreen: View {
 
     @ViewBuilder
     private var content: some View {
-        ScrollView {
-            VStack(spacing: DSSpacing.sm) {
-                staleWarning
-                screenContent
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var screenContent: some View {
         switch viewModel.loadable.state {
 
-        case .idle:
-            EmptyView()
-
-        case .loading:
+        case .idle, .loading:
             ProgressView()
-                .frame(maxWidth: .infinity)
-                .padding(.top, DSSpacing.xxl)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .loaded(let profile):
-            ProfileContentView(
-                user: profile.user,
-                pets: profile.pets,
-                orders: ordersViewModel.orders,
-                target: viewModel.target,
-                profileNavigation: profileNavigation,
-                onPhotoTap: { showPhotoGallery = true },
-                currentPage: $currentPage
-            )
+            ScrollView {
+                ProfileContentView(
+                    user: profile.user,
+                    pets: profile.pets,
+                    orders: ordersViewModel.orders,
+                    target: viewModel.target,
+                    isStale: viewModel.loadable.isStale,
+                    profileNavigation: profileNavigation,
+                    onPhotoTap: { showPhotoGallery = true },
+                    onQRTap: openQRSheet
+                )
+            }
+            .ignoresSafeArea(edges: .top)
+            .scrollIndicators(.hidden)
+            .refreshable {
+                await viewModel.refresh()
+            }
 
         case .error(let error):
             ContentUnavailableView {
@@ -153,27 +138,7 @@ struct ProfileScreen: View {
                 )
                 .frame(maxWidth: 200)
             }
-            .padding(.top, DSSpacing.xxxl)
-        }
-    }
-
-    // MARK: - Stale Warning
-
-    @ViewBuilder
-    private var staleWarning: some View {
-        if viewModel.loadable.isStale {
-            Label(
-                "Не удалось обновить данные",
-                systemImage: "exclamationmark.triangle"
-            )
-            .dsTextStyle(.caption1, color: DSColors.textSecondary)
-            .padding(.horizontal, DSSpacing.sm)
-            .padding(.vertical, DSSpacing.xs)
-            .background(
-                RoundedRectangle.ds(DSRadius.xs)
-                    .fill(DSColors.bgGrouped)
-            )
-            .padding(.top, DSSpacing.xs)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

@@ -4,111 +4,134 @@ struct ProfilePetsView: View {
     @Environment(\.userTarget) private var target
     @Environment(\.dsPalette) private var palette
 
-    @Binding var currentPage: Int
-    @State private var scrolledPage: Int?
-
     let pets: [Pet]
 
     let openPetAdding: () -> Void
     let openPetProfile: (Int) -> Void
 
-    private var emptyViewTitle: String {
-        if target.isCurrentUser {
-            return "Вы пока не добавили ни одного питомца"
-        } else {
-            return "Пользователь пока не добавил ни одного питомца"
-        }
+    private var emptyTitle: String {
+        target.isCurrentUser ? "Питомцев пока нет" : "Питомцы не добавлены"
     }
 
     var body: some View {
-        if pets.isEmpty {
-            PrimaryEmptyView(
-                icon: "pawprint.fill",
-                title: emptyViewTitle,
-                description: "Добавьте своего первого питомца, чтобы начать",
-                buttonTitle: "Добавить питомца",
-                buttonIcon: "plus",
-                action: { openPetAdding() }
+        VStack(alignment: .leading, spacing: DSSpacing.sm) {
+            DSSectionHeader(
+                title: "Питомцы",
+                icon: "pawprint",
+                actionTitle: target.isCurrentUser && !pets.isEmpty ? "Добавить" : nil,
+                action: openPetAdding
             )
-        } else {
-            VStack(spacing: DSSpacing.sm) {
+            .padding(.horizontal, DSSpacing.screenHorizontal)
+
+            if pets.isEmpty {
+                emptyPetsCard
+                    .padding(.horizontal, DSSpacing.screenHorizontal)
+            } else if pets.count == 1, let pet = pets.first {
+                petCard(for: pet, style: .wide)
+                    .padding(.horizontal, DSSpacing.screenHorizontal)
+            } else {
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: DSSpacing.sm) {
-                        ForEach(Array(pets.enumerated()), id: \.element.id) { index, pet in
-                            ProfilePetCardView(
-                                id: pet.id,
-                                imageURL: pet.photos.first(where: \.isMain)?.imageURL ?? pet.photos.first?.imageURL,
-                                name: pet.name,
-                                breedName: pet.breedName,
-                                age: pet.age,
-                                gender: pet.gender,
-                                description: pet.additionalInfo,
-                                openPetProfile: { id in
-                                    openPetProfile(id)
-                                }
-                            )
-                            .containerRelativeFrame(.horizontal)
-                            .id(index)
+                        ForEach(pets) { pet in
+                            petCard(for: pet, style: .carousel)
                         }
                     }
                     .scrollTargetLayout()
                 }
                 .scrollIndicators(.hidden)
                 .scrollTargetBehavior(.viewAligned)
-                .scrollPosition(id: $scrolledPage)
+                .contentMargins(.horizontal, DSSpacing.screenHorizontal, for: .scrollContent)
                 .scrollClipDisabled()
-
-                if pets.count > 1 || target.isCurrentUser {
-                    HStack(alignment: .center) {
-                        if pets.count > 1 {
-                            PrimaryPagination(
-                                numberOfPages: pets.count,
-                                currentPage: min(currentPage, max(pets.count - 1, 0))
-                            )
-                        }
-
-                        Spacer(minLength: DSSpacing.xs)
-
-                        if target.isCurrentUser {
-                            Button {
-                                openPetAdding()
-                            } label: {
-                                Label("Добавить питомца", systemImage: "plus")
-                                    .dsTextStyle(.footnote, color: palette.ink)
-                                    .padding(.vertical, DSSpacing.xs)
-                                    .padding(.horizontal, DSSpacing.sm)
-                                    .background(
-                                        RoundedRectangle.ds(DSRadius.xs)
-                                            .fill(palette.soft)
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-            .onAppear {
-                scrolledPage = min(currentPage, max(pets.count - 1, 0))
-            }
-            .onChange(of: scrolledPage) { _, newValue in
-                if let newValue, newValue != currentPage {
-                    currentPage = newValue
-                }
-            }
-            .onChange(of: currentPage) { _, newValue in
-                if scrolledPage != newValue {
-                    scrolledPage = newValue
-                }
-            }
-            .onChange(of: pets.count) { _, newCount in
-                if newCount > 0 && currentPage >= newCount {
-                    currentPage = newCount - 1
-                    scrolledPage = newCount - 1
-                } else if newCount == 0 {
-                    currentPage = 0
-                    scrolledPage = 0
-                }
             }
         }
     }
+
+    private func petCard(for pet: Pet, style: ProfilePetCardView.Style) -> some View {
+        ProfilePetCardView(
+            id: pet.id,
+            imageURL: pet.photos.first(where: \.isMain)?.imageURL ?? pet.photos.first?.imageURL,
+            name: pet.name,
+            breedName: pet.breedName,
+            age: pet.age,
+            gender: pet.gender,
+            weight: pet.weight,
+            height: pet.height,
+            description: pet.additionalInfo,
+            style: style,
+            openPetProfile: openPetProfile
+        )
+    }
+
+    private var emptyPetsCard: some View {
+        VStack(alignment: .leading, spacing: DSSpacing.sm) {
+            HStack(spacing: DSSpacing.sm) {
+                Image(systemName: "pawprint.fill")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(palette.ink)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        RoundedRectangle.ds(DSRadius.sm)
+                            .fill(palette.soft)
+                    )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(emptyTitle)
+                        .dsTextStyle(.headline, color: DSColors.textPrimary)
+
+                    if target.isCurrentUser {
+                        Text("Добавьте питомца, чтобы создать его паспорт")
+                            .dsTextStyle(.footnote, color: DSColors.textSecondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if target.isCurrentUser {
+                PrimaryButton(
+                    title: "Добавить питомца",
+                    icon: "plus",
+                    action: openPetAdding,
+                    size: .medium
+                )
+            }
+        }
+        .padding(DSSpacing.md)
+        .dsCardSurface(radius: DSRadius.lg, hasShadow: false)
+    }
+}
+
+#Preview("Несколько питомцев") {
+    ProfilePetsView(
+        pets: PreviewFixtures.pets,
+        openPetAdding: {},
+        openPetProfile: { _ in }
+    )
+    .padding(.vertical)
+    .dsSurfaceBackground()
+    .environment(\.userTarget, .currentUser)
+    .PreviewAppEnvironment()
+}
+
+#Preview("Один питомец") {
+    ProfilePetsView(
+        pets: [PreviewFixtures.petVarya],
+        openPetAdding: {},
+        openPetProfile: { _ in }
+    )
+    .padding(.vertical)
+    .dsSurfaceBackground()
+    .environment(\.userTarget, .currentUser)
+    .PreviewAppEnvironment()
+}
+
+#Preview("Нет питомцев") {
+    ProfilePetsView(
+        pets: [],
+        openPetAdding: {},
+        openPetProfile: { _ in }
+    )
+    .padding(.vertical)
+    .dsSurfaceBackground()
+    .environment(\.userTarget, .currentUser)
+    .PreviewAppEnvironment()
 }
