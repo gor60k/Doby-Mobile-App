@@ -2,14 +2,14 @@ import Foundation
 import GRDB
 
 actor CityStorageActor {
-    private let dbPool: DatabasePool
+    private let dbWriter: any DatabaseWriter
 
-    init(dbPool: DatabasePool) {
-        self.dbPool = dbPool
+    init(dbWriter: any DatabaseWriter) {
+        self.dbWriter = dbWriter
     }
 
     func fetchAll() async throws -> [CityRecord] {
-        try await dbPool.read { db in
+        try await dbWriter.read { db in
             try CityRecord
                 .order(CityRecord.Columns.name.asc)
                 .fetchAll(db)
@@ -17,7 +17,7 @@ actor CityStorageActor {
     }
 
     func replaceAll(_ cities: [CityRecord]) async throws {
-        try await dbPool.write { db in
+        try await dbWriter.write { db in
             let ids = cities.map(\.id)
 
             try CityRecord

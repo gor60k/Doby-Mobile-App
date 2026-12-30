@@ -2,10 +2,10 @@ import Foundation
 import GRDB
 
 actor ChatStorageActor {
-    private let dbPool: DatabasePool
+    private let dbWriter: any DatabaseWriter
 
-    init(dbPool: DatabasePool) {
-        self.dbPool = dbPool
+    init(dbWriter: any DatabaseWriter) {
+        self.dbWriter = dbWriter
     }
 
     func sync(
@@ -13,11 +13,36 @@ actor ChatStorageActor {
         participants: [UserRecord],
         messages: [MessageRecord]
     ) async throws {
-        try await dbPool.write { db in
+        try await dbWriter.write { db in
             try chat.save(db)
 
             for participant in participants {
-                try participant.save(db)
+                if var existing = try UserRecord.fetchOne(db, key: participant.uuid) {
+                    if !participant.username.isEmpty {
+                        existing.username = participant.username
+                    }
+                    if let firstName = participant.firstName {
+                        existing.firstName = firstName
+                    }
+                    if let lastName = participant.lastName {
+                        existing.lastName = lastName
+                    }
+                    if let patronymic = participant.patronymic {
+                        existing.patronymic = patronymic
+                    }
+                    if let phone = participant.phone {
+                        existing.phone = phone
+                    }
+                    if let cityId = participant.cityId {
+                        existing.cityId = cityId
+                    }
+                    if let bio = participant.bio {
+                        existing.bio = bio
+                    }
+                    try existing.save(db)
+                } else {
+                    try participant.save(db)
+                }
             }
 
             let participantUUIDs = participants.map(\.uuid)
@@ -38,8 +63,16 @@ actor ChatStorageActor {
     }
 
     func saveMessage(_ message: MessageRecord) async throws {
-        try await dbPool.write { db in
+        try await dbWriter.write { db in
             try message.save(db)
+        }
+    }
+
+    func deleteAll() async throws {
+        try await dbWriter.write { db in
+            try MessageRecord.deleteAll(db)
+            try ChatParticipantRecord.deleteAll(db)
+            try ChatRecord.deleteAll(db)
         }
     }
 
@@ -50,7 +83,7 @@ actor ChatStorageActor {
                     .order(ChatRecord.Columns.dtCreated.desc)
                     .fetchAll(db)
             }
-            .values(in: dbPool)
+            .values(in: dbWriter)
     }
 
     nonisolated func observeParticipants(from chatID: Int64) -> AsyncValueObservation<[UserRecord]> {
@@ -67,7 +100,7 @@ actor ChatStorageActor {
                     .filter(participantUUIDs.contains(UserRecord.Columns.uuid))
                     .fetchAll(db)
             }
-            .values(in: dbPool)
+            .values(in: dbWriter)
     }
 
     nonisolated func observeMessages(from chatID: Int64) -> AsyncValueObservation<[MessageRecord]> {
@@ -78,6 +111,6 @@ actor ChatStorageActor {
                     .order(MessageRecord.Columns.dtCreated.asc)
                     .fetchAll(db)
             }
-            .values(in: dbPool)
+            .values(in: dbWriter)
     }
 }

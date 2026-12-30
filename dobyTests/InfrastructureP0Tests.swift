@@ -557,8 +557,8 @@ struct AuthInterceptorAndRepositoryTests {
         let (dbPool, dir) = try makeTestDatabase()
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let userStorage = UserStorage(actor: UserStorageActor(dbPool: dbPool))
-        let petStorage = PetStorage(actor: PetStorageActor(dbPool: dbPool))
+        let userStorage = UserStorage(actor: UserStorageActor(dbWriter: dbPool))
+        let petStorage = PetStorage(actor: PetStorageActor(dbWriter: dbPool))
         defer {
             userStorage.stop()
             petStorage.stop()
@@ -653,8 +653,8 @@ struct AuthInterceptorAndRepositoryTests {
         let (dbPool, dir) = try makeTestDatabase()
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let userStorage = UserStorage(actor: UserStorageActor(dbPool: dbPool))
-        let petStorage = PetStorage(actor: PetStorageActor(dbPool: dbPool))
+        let userStorage = UserStorage(actor: UserStorageActor(dbWriter: dbPool))
+        let petStorage = PetStorage(actor: PetStorageActor(dbWriter: dbPool))
         defer {
             userStorage.stop()
             petStorage.stop()

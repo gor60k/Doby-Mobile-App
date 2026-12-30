@@ -8,6 +8,7 @@ final class AuthRepository: AuthRepositoryProtocol {
     private let session: SessionService
     private let keychain: any KeychainServiceProtocol
     private let tokenManager: TokenManager
+    private let clearLocalSession: (@Sendable () async -> Void)?
     private let logService = LogService.shared
 
     init(
@@ -16,7 +17,8 @@ final class AuthRepository: AuthRepositoryProtocol {
         petStorage: PetStorage,
         session: SessionService,
         keychain: any KeychainServiceProtocol,
-        tokenManager: TokenManager
+        tokenManager: TokenManager,
+        clearLocalSession: (@Sendable () async -> Void)? = nil
     ) {
         self.api = api
         self.storage = storage
@@ -24,6 +26,7 @@ final class AuthRepository: AuthRepositoryProtocol {
         self.session = session
         self.keychain = keychain
         self.tokenManager = tokenManager
+        self.clearLocalSession = clearLocalSession
     }
 
     func register(input: RegisterInput) async throws {
@@ -122,6 +125,11 @@ final class AuthRepository: AuthRepositoryProtocol {
     }
 
     private func clearLocalStorages(userUUID: String?) async {
+        if let clearLocalSession {
+            await clearLocalSession()
+            return
+        }
+
         do {
             try await petStorage.clear(ownerUUID: userUUID)
         } catch {

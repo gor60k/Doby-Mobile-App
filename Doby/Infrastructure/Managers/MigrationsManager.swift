@@ -26,6 +26,9 @@ enum MigrationsManager {
         // MARK: - Исправление схемы чатов/сообщений и индексов
         registerSchemaFixesMigration(in: &migrator)
 
+        // MARK: - Дополнительные индексы и нормализация NULL
+        registerV6IndexesAndNullNormalization(in: &migrator)
+
         return migrator
     }
 
@@ -100,6 +103,40 @@ enum MigrationsManager {
                 on: MessageRecord.databaseTableName,
                 columns: ["chatId", "dtCreated"],
                 ifNotExists: true
+            )
+        }
+    }
+
+    private static func registerV6IndexesAndNullNormalization(in migrator: inout DatabaseMigrator) {
+        migrator.registerMigration("v6_indexes_and_null_normalization") { db in
+            try db.create(
+                index: "idx_users_city_id",
+                on: UserRecord.databaseTableName,
+                columns: ["city_id"],
+                ifNotExists: true
+            )
+
+            try db.create(
+                index: "idx_messages_sender_uuid",
+                on: MessageRecord.databaseTableName,
+                columns: ["senderUUID"],
+                ifNotExists: true
+            )
+
+            try db.execute(
+                sql: "UPDATE \(UserPhotoRecord.databaseTableName) SET is_main = 0 WHERE is_main IS NULL"
+            )
+            try db.execute(
+                sql: "UPDATE \(PetPhotoRecord.databaseTableName) SET is_main = 0 WHERE is_main IS NULL"
+            )
+            try db.execute(
+                sql: "UPDATE \(PetRecord.databaseTableName) SET additional_info = '' WHERE additional_info IS NULL"
+            )
+            try db.execute(
+                sql: "UPDATE \(CityRecord.databaseTableName) SET name = '' WHERE name IS NULL"
+            )
+            try db.execute(
+                sql: "UPDATE \(CityRecord.databaseTableName) SET translit = '' WHERE translit IS NULL"
             )
         }
     }
