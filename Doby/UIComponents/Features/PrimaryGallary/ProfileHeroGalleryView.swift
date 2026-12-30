@@ -1,6 +1,4 @@
 import SwiftUI
-import UIKit
-import Kingfisher
 
 enum ProfileGalleryPhotos {
     /// Фильтрует пустые URL и ставит главное фото (`isMain`) первым, сохраняя порядок остальных.
@@ -21,12 +19,15 @@ enum ProfileGalleryPhotos {
 /// открытие fullscreen по тапу в центр, компактная пагинация `1 / n` в нижнем левом углу.
 struct ProfileHeroGalleryView<Placeholder: View>: View {
     @Environment(\.dsPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Binding var currentPage: Int
     let photos: [Photo]
     let height: CGFloat
     let onOpenGallery: (Int) -> Void
     @ViewBuilder let placeholder: () -> Placeholder
+
+    @State private var pageChangeTapCount = 0
 
     private let baseURL = APIConstants.getImageBaseURL()
 
@@ -67,7 +68,29 @@ struct ProfileHeroGalleryView<Placeholder: View>: View {
                                     handleTap(at: location, width: proxy.size.width)
                                 }
                                 .accessibilityAddTraits(.isButton)
-                                .accessibilityLabel("Открыть галерею фото")
+                                .accessibilityLabel(
+                                    orderedPhotos.count > 1
+                                        ? "Фото \(index + 1) из \(orderedPhotos.count). Нажмите, чтобы открыть галерею"
+                                        : "Открыть галерею фото"
+                                )
+                                .accessibilityAdjustableAction { direction in
+                                    switch direction {
+                                    case .increment:
+                                        if currentPage < orderedPhotos.count - 1 {
+                                            DSMotion.withMotion(DSMotion.fast, reduceMotion: reduceMotion) {
+                                                currentPage += 1
+                                            }
+                                        }
+                                    case .decrement:
+                                        if currentPage > 0 {
+                                            DSMotion.withMotion(DSMotion.fast, reduceMotion: reduceMotion) {
+                                                currentPage -= 1
+                                            }
+                                        }
+                                    @unknown default:
+                                        break
+                                    }
+                                }
                         }
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
@@ -96,6 +119,7 @@ struct ProfileHeroGalleryView<Placeholder: View>: View {
                 currentPage = newCount - 1
             }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: pageChangeTapCount)
     }
 
     // MARK: - Slide
@@ -106,19 +130,16 @@ struct ProfileHeroGalleryView<Placeholder: View>: View {
             .overlay {
                 if isPreview {
                     placeholder()
-                } else if let url = fullImageURL(for: photo.imageURL) {
-                    KFImage(url)
-                        .placeholder {
-                            ZStack {
-                                palette.studio
-                                ProgressView()
-                                    .tint(palette.onPrimary)
-                            }
-                        }
-                        .resizable()
-                        .scaledToFill()
                 } else {
-                    placeholder()
+                    DSRemoteImage(url: fullImageURL(for: photo.imageURL)) {
+                        ZStack {
+                            palette.studio
+                            ProgressView()
+                                .tint(palette.onPrimary)
+                        }
+                    } fallback: {
+                        placeholder()
+                    }
                 }
             }
             .clipped()
@@ -140,25 +161,20 @@ struct ProfileHeroGalleryView<Placeholder: View>: View {
 
         if location.x < leftBoundary {
             if currentPage > 0 {
-                triggerLightHaptic()
-                withAnimation(DSMotion.fast) {
+                pageChangeTapCount += 1
+                DSMotion.withMotion(DSMotion.fast, reduceMotion: reduceMotion) {
                     currentPage -= 1
                 }
             }
         } else if location.x > rightBoundary {
             if currentPage < count - 1 {
-                triggerLightHaptic()
-                withAnimation(DSMotion.fast) {
+                pageChangeTapCount += 1
+                DSMotion.withMotion(DSMotion.fast, reduceMotion: reduceMotion) {
                     currentPage += 1
                 }
             }
         } else {
             onOpenGallery(min(currentPage, count - 1))
         }
-    }
-
-    private func triggerLightHaptic() {
-        let generator = UIImpactFeedbackGenerator(style: .light)
-        generator.impactOccurred()
     }
 }

@@ -9,12 +9,14 @@ final class PetProfileViewModel: ViewModel {
 
     // MARK: - Состояние
     let petId: Int
-    private(set) var state: LoadState<Pet> = .idle
-    private var loadGeneration: UInt64 = 0
+    let loadable = LoadableState<Pet>()
+
+    var state: LoadState<Pet> {
+        loadable.state
+    }
 
     var pet: Pet? {
-        if case .loaded(let pet) = state { return pet }
-        return nil
+        loadable.content
     }
 
     var infoItems: [PetProfileInfoItem] {
@@ -33,62 +35,24 @@ final class PetProfileViewModel: ViewModel {
 
     // MARK: - Публичные методы
     func loadIfNeeded() async {
-        guard case .idle = state else { return }
-        await load()
+        guard case .idle = loadable.state else { return }
+        await load(useCache: true)
     }
 
     func reload() async {
-        await load(showsLoading: true)
+        await load(useCache: true)
     }
 
     func refresh() async {
-        await load(showsLoading: false)
+        await load(useCache: false)
     }
 
     // MARK: - Загрузка
-    private func load(showsLoading: Bool = true) async {
-        loadGeneration &+= 1
-        let generation = loadGeneration
-        let previous = state
-
-        if showsLoading {
-            if let cached = await petRepository.cachedPet(with: petId) {
-                guard generation == loadGeneration else { return }
-                state = .loaded(cached)
-            } else {
-                guard generation == loadGeneration else { return }
-                state = .loading
-            }
-        }
-
-        do {
-            let freshPet = try await petRepository.fetchPet(with: petId)
-            try Task.checkCancellation()
-            guard generation == loadGeneration else { return }
-            state = .loaded(freshPet)
-        } catch {
-            guard generation == loadGeneration else { return }
-
-            if AppError.isCancellation(error) {
-                if case .loading = state {
-                    if case .loading = previous {
-                        state = .idle
-                    } else {
-                        state = previous
-                    }
-                }
-                return
-            }
-
-            if case .loaded = state {
-                return
-            }
-            if case .loaded = previous, !showsLoading {
-                state = previous
-            } else {
-                state = .error(AppError.userFacingError(from: error))
-            }
-        }
+    private func load(useCache: Bool) async {
+        await loadable.load(
+            cached: useCache ? { await self.petRepository.cachedPet(with: self.petId) } : nil,
+            fetch: { try await self.petRepository.fetchPet(with: self.petId) }
+        )
     }
 }
 
@@ -101,7 +65,7 @@ extension PetProfileViewModel {
             petRepository: MockPetRepository(pets: [resolvedPet]),
             petId: resolvedPet.id
         )
-        viewModel.state = .loaded(resolvedPet)
+        viewModel.loadable.update(resolvedPet)
         return viewModel
     }
 
@@ -114,7 +78,7 @@ extension PetProfileViewModel {
             ),
             petId: PreviewFixtures.petVarya.id
         )
-        viewModel.state = .error(AppError.noInternet)
+        viewModel.loadable.setError(AppError.noInternet)
         return viewModel
     }
 }

@@ -1,6 +1,4 @@
 import SwiftUI
-import PhotosUI
-import Kingfisher
 
 struct PrimaryPhotoPickerAvatar: View {
 
@@ -14,16 +12,12 @@ struct PrimaryPhotoPickerAvatar: View {
                 Image(uiImage: selectedPhotoImage)
                     .resizable()
                     .scaledToFill()
-            } else if let currentPhotoURL {
-                KFImage(currentPhotoURL)
-                    .placeholder {
-                        PrimaryAvatarPlaceholder(icon: placeholderIcon)
-                    }
-                    .cancelOnDisappear(true)
-                    .resizable()
-                    .scaledToFill()
             } else {
-                PrimaryAvatarPlaceholder(icon: placeholderIcon)
+                DSRemoteImage(url: currentPhotoURL) {
+                    PrimaryAvatarPlaceholder(icon: placeholderIcon)
+                } fallback: {
+                    PrimaryAvatarPlaceholder(icon: placeholderIcon)
+                }
             }
         }
         .frame(width: 100, height: 100)

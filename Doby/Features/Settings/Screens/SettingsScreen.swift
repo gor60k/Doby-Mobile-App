@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dsPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var viewModel: SettingsViewModel
     @State private var isLogoutConfirmationPresented = false
@@ -48,20 +49,41 @@ struct SettingsScreen: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
             switch viewModel.loadable.state {
             case .idle, .loading:
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                DSSettingsSkeletonView()
+                    .transition(.opacity)
 
             case .loaded:
-                SettingsContentView(
-                    form: $viewModel.form,
-                    cities: viewModel.cities,
-                    photoURL: viewModel.photoURL,
-                    photoPickerViewModel: viewModel.photoPickerViewModel,
-                    actions: actions
+                VStack(spacing: 0) {
+                    if viewModel.loadable.isStale {
+                        DSStaleBanner(
+                            error: viewModel.loadable.staleError,
+                            isRefreshing: viewModel.loadable.isRefreshing,
+                            onRetry: {
+                                Task {
+                                    await viewModel.refresh()
+                                }
+                            }
+                        )
+                        .padding(.horizontal, DSSpacing.screenHorizontal)
+                        .padding(.top, DSSpacing.xs)
+                    }
+
+                    SettingsContentView(
+                        form: $viewModel.form,
+                        cities: viewModel.cities,
+                        photoURL: viewModel.photoURL,
+                        photoPickerViewModel: viewModel.photoPickerViewModel,
+                        actions: actions
+                    )
+                }
+                .animation(
+                    DSMotion.resolved(DSMotion.standard, reduceMotion: reduceMotion),
+                    value: viewModel.loadable.isStale
                 )
+                .transition(.opacity)
 
             case .error(let error):
                 ContentUnavailableView {
@@ -81,8 +103,13 @@ struct SettingsScreen: View {
                     .frame(maxWidth: 200)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity)
             }
         }
+        .animation(
+            DSMotion.resolved(DSMotion.standard, reduceMotion: reduceMotion),
+            value: viewModel.loadable.phase
+        )
         .dsCanvasBackground()
         .tint(palette.ink)
         .scrollDismissesKeyboard(.interactively)

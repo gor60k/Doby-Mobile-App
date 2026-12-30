@@ -6,6 +6,9 @@ struct PetProfileScreen: View {
         let initialPage: Int
     }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @Namespace private var galleryZoomNamespace
     @State private var viewModel: PetProfileViewModel
     @State private var galleryPresentation: GalleryPresentation?
 
@@ -37,52 +40,66 @@ struct PetProfileScreen: View {
                         fullName: pet.name,
                         photos: ProfileGalleryPhotos.ordered(from: pet.photos),
                         initialPage: presentation.initialPage,
+                        usesZoomTransition: true,
                         hidePhotoGallary: {
                             galleryPresentation = nil
                         }
                     )
                     .presentationBackground(.clear)
+                    .navigationTransition(.zoom(sourceID: "heroGallery", in: galleryZoomNamespace))
                 }
             }
     }
 
     @ViewBuilder
     private var content: some View {
-        switch viewModel.state {
-        case .idle, .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .loaded(let pet):
-            PetProfileContentView(
-                pet: pet,
-                infoItems: viewModel.infoItems,
-                openSettings: { openSettings(pet.id) },
-                onPhotoTap: { index in
-                    galleryPresentation = GalleryPresentation(initialPage: index)
-                },
-                onRefresh: {
-                    await viewModel.refresh()
-                }
-            )
-        case .error(let error):
-            ContentUnavailableView {
-                Label("Не удалось загрузить профиль питомца", systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(error.localizedDescription)
-            } actions: {
-                PrimaryButton(
-                    title: "Повторить",
-                    action: {
-                        Task {
-                            await viewModel.reload()
-                        }
+        ZStack {
+            switch viewModel.loadable.state {
+            case .idle, .loading:
+                DSProfileSkeletonView()
+                    .transition(.opacity)
+            case .loaded(let pet):
+                PetProfileContentView(
+                    pet: pet,
+                    infoItems: viewModel.infoItems,
+                    isStale: viewModel.loadable.isStale,
+                    staleError: viewModel.loadable.staleError,
+                    isRefreshing: viewModel.loadable.isRefreshing,
+                    heroTransitionNamespace: galleryZoomNamespace,
+                    openSettings: { openSettings(pet.id) },
+                    onPhotoTap: { index in
+                        galleryPresentation = GalleryPresentation(initialPage: index)
                     },
-                    size: .medium
+                    onRefresh: {
+                        await viewModel.refresh()
+                    }
                 )
-                .frame(maxWidth: 200)
+                .transition(.opacity)
+            case .error(let error):
+                ContentUnavailableView {
+                    Label("Не удалось загрузить профиль питомца", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(error.localizedDescription)
+                } actions: {
+                    PrimaryButton(
+                        title: "Повторить",
+                        action: {
+                            Task {
+                                await viewModel.reload()
+                            }
+                        },
+                        size: .medium
+                    )
+                    .frame(maxWidth: 200)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .animation(
+            DSMotion.resolved(DSMotion.standard, reduceMotion: reduceMotion),
+            value: viewModel.loadable.phase
+        )
     }
 }
 

@@ -1,5 +1,4 @@
 import SwiftUI
-import Kingfisher
 
 struct PetCard: View {
     let id: Int
@@ -20,17 +19,13 @@ struct PetCard: View {
     var body: some View {
         Button(action: openPetProfile) {
             HStack(spacing: DSSpacing.sm) {
-                Group {
-                    if let fullImageURL {
-                        KFImage(fullImageURL)
-                            .placeholder {
-                                ProgressView()
-                            }
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                    } else {
-                        PrimaryAvatarPlaceholder(icon: .petAbout)
+                DSRemoteImage(url: fullImageURL) {
+                    ZStack {
+                        DSColors.bgGrouped
+                        ProgressView()
                     }
+                } fallback: {
+                    PrimaryAvatarPlaceholder(icon: .petAbout)
                 }
                 .frame(width: 68, height: 68)
                 .clipShape(Circle())

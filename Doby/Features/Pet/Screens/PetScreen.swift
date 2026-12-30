@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PetScreen: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var viewModel: PetViewModel
     @State private var isEditing = false
@@ -89,42 +90,66 @@ struct PetScreen: View {
 
     @ViewBuilder
     private var content: some View {
-        switch viewModel.loadable.state {
+        Group {
+            switch viewModel.loadable.state {
 
-        case .idle:
-            EmptyView()
+            case .idle, .loading:
+                DSPetListSkeletonView()
+                    .transition(.opacity)
 
-        case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity)
-                .containerRelativeFrame(.vertical)
+            case .loaded:
+                VStack(spacing: 0) {
+                    if viewModel.loadable.isStale {
+                        DSStaleBanner(
+                            error: viewModel.loadable.staleError,
+                            isRefreshing: viewModel.loadable.isRefreshing,
+                            onRetry: {
+                                Task {
+                                    await viewModel.refresh()
+                                }
+                            }
+                        )
+                        .padding(.horizontal, DSSpacing.screenHorizontal)
+                        .padding(.top, DSSpacing.sm)
+                    }
 
-        case .loaded:
-            PetContentView(
-                pets: viewModel.pets,
-                actions: actions,
-                isEditing: isEditing
-            )
-
-        case .error(let error):
-            ContentUnavailableView {
-                Label("Не удалось загрузить питомцев", systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(error.localizedDescription)
-            } actions: {
-                PrimaryButton(
-                    title: "Повторить",
-                    action: {
-                        Task {
-                            await viewModel.refresh()
-                        }
-                    },
-                    size: .medium
+                    PetContentView(
+                        pets: viewModel.pets,
+                        actions: actions,
+                        isEditing: isEditing
+                    )
+                }
+                .animation(
+                    DSMotion.resolved(DSMotion.standard, reduceMotion: reduceMotion),
+                    value: viewModel.loadable.isStale
                 )
-                .frame(maxWidth: 200)
+                .transition(.opacity)
+
+            case .error(let error):
+                ContentUnavailableView {
+                    Label("Не удалось загрузить питомцев", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(error.localizedDescription)
+                } actions: {
+                    PrimaryButton(
+                        title: "Повторить",
+                        action: {
+                            Task {
+                                await viewModel.refresh()
+                            }
+                        },
+                        size: .medium
+                    )
+                    .frame(maxWidth: 200)
+                }
+                .containerRelativeFrame(.vertical)
+                .transition(.opacity)
             }
-            .containerRelativeFrame(.vertical)
         }
+        .animation(
+            DSMotion.resolved(DSMotion.standard, reduceMotion: reduceMotion),
+            value: viewModel.loadable.phase
+        )
     }
 }
 

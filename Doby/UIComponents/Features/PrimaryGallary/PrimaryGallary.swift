@@ -1,9 +1,12 @@
 import SwiftUI
 
 struct PrimaryGallary: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let fullName: String
     let photos: [Photo]
     let initialPage: Int
+    let usesZoomTransition: Bool
     let hidePhotoGallary: () -> Void
 
     @State private var currentPage: Int
@@ -20,11 +23,13 @@ struct PrimaryGallary: View {
         fullName: String,
         photos: [Photo],
         initialPage: Int = 0,
+        usesZoomTransition: Bool = false,
         hidePhotoGallary: @escaping () -> Void
     ) {
         self.fullName = fullName
         self.photos = photos
         self.initialPage = initialPage
+        self.usesZoomTransition = usesZoomTransition
         self.hidePhotoGallary = hidePhotoGallary
         let clamped = photos.isEmpty ? 0 : min(max(initialPage, 0), photos.count - 1)
         _currentPage = State(initialValue: clamped)
@@ -42,6 +47,7 @@ struct PrimaryGallary: View {
     }
 
     private var dragScale: CGFloat {
+        guard !reduceMotion else { return 1.0 }
         let progress = min(abs(dismissOffset) / 600.0, 0.12)
         return 1.0 - progress
     }
@@ -64,12 +70,12 @@ struct PrimaryGallary: View {
                 .foregroundStyle(.white)
             } else {
                 TabView(selection: $currentPage) {
-                    ForEach(Array(photos.enumerated()), id: \.offset) { index, photo in
+                    ForEach(Array(photos.enumerated()), id: \.element.id) { index, photo in
                         ZoomablePhotoPageView(
                             url: photoURL(for: photo.imageURL),
                             isCurrentPage: index == currentPage,
                             onSingleTap: {
-                                withAnimation(DSMotion.fast) {
+                                DSMotion.withMotion(DSMotion.fast, reduceMotion: reduceMotion) {
                                     isChromeVisible.toggle()
                                 }
                             },
@@ -87,7 +93,7 @@ struct PrimaryGallary: View {
                 .ignoresSafeArea()
                 .offset(y: dismissOffset)
                 .scaleEffect(dragScale)
-                .simultaneousGesture(dismissGesture, isEnabled: !isZoomed)
+                .simultaneousGesture(dismissGesture, isEnabled: !isZoomed && !usesZoomTransition)
                 .onChange(of: currentPage) { _, _ in
                     isZoomed = false
                 }
@@ -116,6 +122,11 @@ struct PrimaryGallary: View {
                     .transition(.opacity)
             }
         }
+        .animation(
+            DSMotion.resolved(DSMotion.fast, reduceMotion: reduceMotion),
+            value: isDraggingToDismiss
+        )
+        .sensoryFeedback(.selection, trigger: currentPage)
         .statusBarHidden(!isChromeVisible)
     }
 
@@ -144,7 +155,7 @@ struct PrimaryGallary: View {
                         .frame(width: DSSpacing.minTouchTarget, height: DSSpacing.minTouchTarget)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPressScale)
                 .accessibilityLabel("Закрыть галерею")
 
                 VStack(spacing: 2) {
@@ -152,6 +163,7 @@ struct PrimaryGallary: View {
                         Text("\(min(currentPage + 1, photos.count)) из \(photos.count)")
                             .dsTextStyle(.headline, color: .white)
                             .monospacedDigit()
+                            .contentTransition(.numericText())
 
                         if !trimmedName.isEmpty {
                             Text(trimmedName)
@@ -190,7 +202,9 @@ struct PrimaryGallary: View {
 
                 if !isDraggingToDismiss {
                     guard dy > 10, dy > dx * 1.35 else { return }
-                    isDraggingToDismiss = true
+                    DSMotion.withMotion(DSMotion.fast, reduceMotion: reduceMotion) {
+                        isDraggingToDismiss = true
+                    }
                 }
 
                 dismissOffset = max(0, dy)
@@ -203,10 +217,15 @@ struct PrimaryGallary: View {
 
                 if shouldDismiss {
                     isDismissing = true
-                    withAnimation(DSMotion.fast) {
-                        dismissOffset = 420
+                    if reduceMotion || usesZoomTransition {
+                        hidePhotoGallary()
+                    } else {
+                        withAnimation(DSMotion.fast) {
+                            dismissOffset = 420
+                        } completion: {
+                            hidePhotoGallary()
+                        }
                     }
-                    hidePhotoGallary()
                 } else {
                     resetDismissDrag()
                 }
@@ -214,7 +233,7 @@ struct PrimaryGallary: View {
     }
 
     private func resetDismissDrag() {
-        withAnimation(DSMotion.standard) {
+        DSMotion.withMotion(DSMotion.standard, reduceMotion: reduceMotion) {
             dismissOffset = 0
             isDraggingToDismiss = false
         }
