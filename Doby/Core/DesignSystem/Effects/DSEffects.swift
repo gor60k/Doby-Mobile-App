@@ -68,7 +68,7 @@ private struct DSCardSurfaceModifier: ViewModifier {
             .background(RoundedRectangle.ds(radius).fill(DSColors.bgSurface))
             .overlay(
                 RoundedRectangle.ds(radius)
-                    .stroke(DSColors.borderHairline, lineWidth: 1)
+                    .strokeBorder(DSColors.borderHairline, lineWidth: 1)
             )
             .modifier(OptionalSubtleShadowModifier(enabled: hasShadow))
     }
