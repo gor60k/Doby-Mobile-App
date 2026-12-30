@@ -2,16 +2,16 @@ import Foundation
 import GRDB
 
 actor UserStorageActor {
-    private let dbPool: DatabasePool
+    private let dbWriter: any DatabaseWriter
 
-    init(dbPool: DatabasePool) {
-        self.dbPool = dbPool
+    init(dbWriter: any DatabaseWriter) {
+        self.dbWriter = dbWriter
     }
 
-    nonisolated func observe(uuid: String) -> AsyncValueObservation<UserSnapshot?> {
+    nonisolated func observe(uuid: String) -> AsyncValueObservation<UserProfileSnapshot?> {
         ValueObservation
-            .tracking { db in try Self.request(uuid: uuid).fetchOne(db) }
-            .values(in: dbPool)
+            .tracking { db in try Self.profileRequest(uuid: uuid).fetchOne(db) }
+            .values(in: dbWriter)
     }
 
     func save(
@@ -19,7 +19,7 @@ actor UserStorageActor {
         syncPhotos: Bool,
         syncPets: Bool
     ) async throws {
-        try await dbPool.write { db in
+        try await dbWriter.write { db in
             if let city = snapshot.city {
                 try city.save(db)
             }
@@ -34,7 +34,7 @@ actor UserStorageActor {
     }
 
     func updateProfile(_ user: UserRecord, city: CityRecord?) async throws {
-        try await dbPool.write { db in
+        try await dbWriter.write { db in
             if let city {
                 try city.save(db)
             }
@@ -43,24 +43,31 @@ actor UserStorageActor {
     }
 
     func updatePhotos(_ photos: [UserPhotoRecord], userUUID: String) async throws {
-        try await dbPool.write { db in
+        try await dbWriter.write { db in
             try Self.replacePhotos(photos, userUUID: userUUID, in: db)
         }
     }
 
     func fetch(uuid: String) async throws -> UserSnapshot? {
-        try await dbPool.read { db in
-            try Self.request(uuid: uuid).fetchOne(db)
+        try await dbWriter.read { db in
+            try Self.fullRequest(uuid: uuid).fetchOne(db)
         }
     }
 
     func delete(uuid: String) async throws {
-        try await dbPool.write { db in
+        try await dbWriter.write { db in
             _ = try UserRecord.deleteOne(db, key: uuid)
         }
     }
 
-    private nonisolated static func request(uuid: String) -> QueryInterfaceRequest<UserSnapshot> {
+    private nonisolated static func profileRequest(uuid: String) -> QueryInterfaceRequest<UserProfileSnapshot> {
+        UserRecord.filter(key: uuid)
+            .including(optional: UserRecord.city)
+            .including(all: UserRecord.photos)
+            .asRequest(of: UserProfileSnapshot.self)
+    }
+
+    private nonisolated static func fullRequest(uuid: String) -> QueryInterfaceRequest<UserSnapshot> {
         UserRecord.filter(key: uuid)
             .including(optional: UserRecord.city)
             .including(all: UserRecord.photos)

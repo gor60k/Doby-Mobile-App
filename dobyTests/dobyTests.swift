@@ -387,7 +387,7 @@ struct DatabaseAndStorageTests {
         let (dbPool, dir) = try makeTestDatabase()
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let actor = CityStorageActor(dbPool: dbPool)
+        let actor = CityStorageActor(dbWriter: dbPool)
         try await actor.replaceAll([
             CityRecord(id: 2, name: "Санкт-Петербург", translit: "spb"),
             CityRecord(id: 1, name: "Москва", translit: "moscow")
@@ -408,7 +408,7 @@ struct DatabaseAndStorageTests {
         let (dbPool, dir) = try makeTestDatabase()
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let userActor = UserStorageActor(dbPool: dbPool)
+        let userActor = UserStorageActor(dbWriter: dbPool)
         let uuid = "user-1"
 
         let fullUser = User(
@@ -477,7 +477,7 @@ struct DatabaseAndStorageTests {
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let ownerUUID = "owner-1"
-        let userActor = UserStorageActor(dbPool: dbPool)
+        let userActor = UserStorageActor(dbWriter: dbPool)
         try await userActor.updateProfile(
             UserRecord(
                 uuid: ownerUUID,
@@ -492,7 +492,7 @@ struct DatabaseAndStorageTests {
             city: nil
         )
 
-        let petActor = PetStorageActor(dbPool: dbPool)
+        let petActor = PetStorageActor(dbWriter: dbPool)
         let pet = PetRecord(
             id: 42,
             petType: .dog,
@@ -528,7 +528,7 @@ struct DatabaseAndStorageTests {
         let (dbPool, dir) = try makeTestDatabase()
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        let chatActor = ChatStorageActor(dbPool: dbPool)
+        let chatActor = ChatStorageActor(dbWriter: dbPool)
         let now = Date()
         let chat = ChatRecord(id: 1, booking: 99, dtCreated: now, isPinned: false)
         let user = UserRecord(

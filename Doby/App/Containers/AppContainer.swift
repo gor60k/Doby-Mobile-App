@@ -2,79 +2,94 @@ import Alamofire
 import Foundation
 import GRDB
 import Observation
+import os
 
 @MainActor
 @Observable
 final class AppContainer {
-    let dbPool: DatabasePool
+    let dbWriter: any DatabaseWriter
     let userStorageActor: UserStorageActor
     let petStorageActor: PetStorageActor
     let cityStorageActor: CityStorageActor
-    
+
     // MARK: - Хранилища
     let userStorage: UserStorage
     let petStorage: PetStorage
     let cityStorage: CityStorage
-    
+
     // MARK: - Сервисы инфраструктуры
     let keychainService = KeychainService()
     let sessionService: SessionService
     let tokenManager: TokenManager
-    
+
     // MARK: - API
     let apiClient: APIClient
     let authApiClient: APIClient
-    
+
     // MARK: - Репозитории
     let authRepository: AuthRepositoryProtocol
     let userRepository: UserRepositoryProtocol
     let petRepository: PetRepositoryProtocol
-    
-    init() throws {
-        self.sessionService = SessionService()
+
+    init() {
+        let sessionService = SessionService()
+        self.sessionService = sessionService
         authApiClient = AppContainer.makePlainClient()
-        
-        let dbURL = try Self.makeDatabaseURL()
-        
-        dbPool = try DatabasePool(path: dbURL.path)
-        
-        let migrator = MigrationsManager.makeMigrator()
-        try migrator.migrate(dbPool)
-        
-        userStorageActor = UserStorageActor(dbPool: dbPool)
+
+        let dbWriter = DatabaseManager.makeDatabase()
+        self.dbWriter = dbWriter
+
+        userStorageActor = UserStorageActor(dbWriter: dbWriter)
         let userStorage = UserStorage(actor: userStorageActor)
         self.userStorage = userStorage
-        
-        petStorageActor = PetStorageActor(dbPool: dbPool)
+
+        petStorageActor = PetStorageActor(dbWriter: dbWriter)
         let petStorage = PetStorage(actor: petStorageActor)
         self.petStorage = petStorage
 
-        cityStorageActor = CityStorageActor(dbPool: dbPool)
+        cityStorageActor = CityStorageActor(dbWriter: dbWriter)
         let cityStorage = CityStorage(actor: cityStorageActor)
         self.cityStorage = cityStorage
-        
-        tokenManager = TokenManager(
+
+        let clearLocalSession: @Sendable () async -> Void = {
+            await MainActor.run {
+                petStorage.stop()
+                userStorage.stop()
+            }
+            do {
+                try await DatabaseManager.clearUserData(in: dbWriter)
+            } catch {
+                LogService.shared.database.error(
+                    "Failed to clear local user data: \(error.localizedDescription, privacy: .public)"
+                )
+            }
+        }
+
+        let tokenManager = TokenManager(
             authAPI: AuthAPI(apiClient: authApiClient),
             keychainService: keychainService,
             sessionService: sessionService,
-            onSessionInvalidated: { userUUID in
-                try? await petStorage.clear(ownerUUID: userUUID)
-                await petStorage.stop()
-                try? await userStorage.clear(userUUID: userUUID)
-                await userStorage.stop()
+            onSessionInvalidated: { _ in
+                await clearLocalSession()
             }
         )
-        
+        self.tokenManager = tokenManager
+
         apiClient = AppContainer.makeAuthorizedClient(tokenManager: tokenManager)
-        
+
         authRepository = AuthRepository(
-            api: AuthAPI(apiClient: apiClient),
+            api: AuthAPI(
+                publicClient: authApiClient,
+                authorizedClient: apiClient
+            ),
             storage: userStorage,
             petStorage: petStorage,
             session: sessionService,
-            keychain: keychainService
+            keychain: keychainService,
+            tokenManager: tokenManager,
+            clearLocalSession: clearLocalSession
         )
-        
+
         userRepository = UserRepository(
             api: UserAPI(apiClient: apiClient),
             userStorage: userStorage,
@@ -82,7 +97,7 @@ final class AppContainer {
             cityStorage: cityStorage,
             session: sessionService
         )
-        
+
         petRepository = PetRepository(
             api: PetAPI(apiClient: apiClient),
             storage: petStorage,
@@ -93,12 +108,20 @@ final class AppContainer {
             userStorage.start(userUUID: userUUID)
             petStorage.start(ownerUUID: userUUID)
         }
+
+        let keychainService = self.keychainService
+        Task {
+            await sessionService.reconcileWithKeychain(keychainService) {
+                await tokenManager.resetSession()
+                await clearLocalSession()
+            }
+        }
     }
 
     // MARK: - Preview
 
     private init(
-        previewDBPool: DatabasePool,
+        previewDBWriter: any DatabaseWriter,
         sessionService: SessionService,
         authRepository: AuthRepositoryProtocol,
         userRepository: UserRepositoryProtocol,
@@ -106,18 +129,18 @@ final class AppContainer {
     ) {
         self.sessionService = sessionService
         self.authApiClient = AppContainer.makePlainClient()
-        self.dbPool = previewDBPool
+        self.dbWriter = previewDBWriter
 
-        self.userStorageActor = UserStorageActor(dbPool: previewDBPool)
+        self.userStorageActor = UserStorageActor(dbWriter: previewDBWriter)
         let userStorage = UserStorage(actor: userStorageActor)
         self.userStorage = userStorage
 
-        self.petStorageActor = PetStorageActor(dbPool: previewDBPool)
+        self.petStorageActor = PetStorageActor(dbWriter: previewDBWriter)
         let petStorage = PetStorage(actor: petStorageActor)
         self.petStorage = petStorage
 
-        self.cityStorageActor = CityStorageActor(dbPool: previewDBPool)
-        let cityStorage = CityStorage(actor: cityStorageActor)
+        self.cityStorageActor = CityStorageActor(dbWriter: previewDBWriter)
+        let cityStorage = CityStorage(actor: cityStorageActor, defaults: nil)
         self.cityStorage = cityStorage
 
         self.tokenManager = TokenManager(
@@ -142,7 +165,7 @@ final class AppContainer {
         currentUserUUID: String? = "preview-user-current"
     ) -> AppContainer {
         AppContainer(
-            previewDBPool: sharedPreviewDBPool,
+            previewDBWriter: sharedPreviewDBWriter,
             sessionService: SessionService(
                 isRegistered: isRegistered,
                 isAuthenticated: isAuthenticated,
@@ -155,57 +178,41 @@ final class AppContainer {
         )
     }
 
-    private static let sharedPreviewDBPool: DatabasePool = {
+    private static let sharedPreviewDBWriter: any DatabaseWriter = {
         do {
-            let dir = FileManager.default.temporaryDirectory
-                .appendingPathComponent("doby-previews", isDirectory: true)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let dbURL = dir.appendingPathComponent("preview-\(ProcessInfo.processInfo.processIdentifier).sqlite")
-            let pool = try DatabasePool(path: dbURL.path)
-            try MigrationsManager.makeMigrator().migrate(pool)
-            return pool
+            return try DatabaseManager.makeInMemoryDatabase()
         } catch {
-            preconditionFailure("Failed to create preview DatabasePool: \(error)")
+            preconditionFailure("Failed to create preview DatabaseQueue: \(error)")
         }
     }()
 }
 
 private extension AppContainer {
+    static func makeSessionConfiguration() -> URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.af.default
+        configuration.timeoutIntervalForRequest = 30
+        configuration.timeoutIntervalForResource = 120
+        return configuration
+    }
+
     static func makePlainClient() -> APIClient {
-        let session = Session(eventMonitors: [NetworkLogService()])
-        
+        let session = Session(
+            configuration: makeSessionConfiguration(),
+            eventMonitors: [NetworkLogService()]
+        )
+
         return APIClient(session: session)
     }
-    
+
     static func makeAuthorizedClient(tokenManager: TokenManager) -> APIClient {
         let interceptor = AuthInterceptor(tokenManager: tokenManager)
-        
+
         let session = Session(
+            configuration: makeSessionConfiguration(),
             interceptor: interceptor,
             eventMonitors: [NetworkLogService()]
         )
-        
+
         return APIClient(session: session)
-    }
-    
-    static func makeDatabaseURL() throws -> URL {
-        let appSupport = try FileManager.default
-            .url(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask,
-                appropriateFor: nil,
-                create: true
-            )
-        
-        let directory = appSupport
-            .appendingPathComponent("Database", isDirectory: true)
-        
-        try FileManager.default
-            .createDirectory(
-                at: directory,
-                withIntermediateDirectories: true
-            )
-        
-        return directory.appendingPathComponent("app.sqlite")
     }
 }

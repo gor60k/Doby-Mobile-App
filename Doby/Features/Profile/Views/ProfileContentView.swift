@@ -44,14 +44,14 @@ struct ProfileContentView: View {
 
     var body: some View {
         ProfileParallaxScrollView(
-            heroHeight: 320,
+            heroHeight: 380,
             onRefresh: onRefresh
         ) {
             ProfileHeroMediaView(
                 photos: user.photos ?? [],
                 firstName: user.firstName,
                 lastName: user.lastName,
-                height: 320,
+                height: 380,
                 onPhotoTap: onPhotoTap
             )
         } headerCard: { isCompact in

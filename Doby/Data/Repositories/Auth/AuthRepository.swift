@@ -6,7 +6,9 @@ final class AuthRepository: AuthRepositoryProtocol {
     private let storage: UserStorage
     private let petStorage: PetStorage
     private let session: SessionService
-    private let keychain: KeychainService
+    private let keychain: any KeychainServiceProtocol
+    private let tokenManager: TokenManager
+    private let clearLocalSession: (@Sendable () async -> Void)?
     private let logService = LogService.shared
 
     init(
@@ -14,13 +16,17 @@ final class AuthRepository: AuthRepositoryProtocol {
         storage: UserStorage,
         petStorage: PetStorage,
         session: SessionService,
-        keychain: KeychainService
+        keychain: any KeychainServiceProtocol,
+        tokenManager: TokenManager,
+        clearLocalSession: (@Sendable () async -> Void)? = nil
     ) {
         self.api = api
         self.storage = storage
         self.petStorage = petStorage
         self.session = session
         self.keychain = keychain
+        self.tokenManager = tokenManager
+        self.clearLocalSession = clearLocalSession
     }
 
     func register(input: RegisterInput) async throws {
@@ -28,7 +34,8 @@ final class AuthRepository: AuthRepositoryProtocol {
         let response = try await api.register(request)
         let user = UserMapper.mapToDomain(from: response.user)
 
-        await saveTokens(
+        await tokenManager.resetSession()
+        try await saveTokens(
             accessToken: response.access_token,
             refreshToken: response.refresh_token
         )
@@ -49,7 +56,8 @@ final class AuthRepository: AuthRepositoryProtocol {
         let response = try await api.login(request)
         let user = UserMapper.mapToDomain(from: response.user)
 
-        await saveTokens(
+        await tokenManager.resetSession()
+        try await saveTokens(
             accessToken: response.access_token,
             refreshToken: response.refresh_token
         )
@@ -74,6 +82,7 @@ final class AuthRepository: AuthRepositoryProtocol {
             logService.auth.error("Server logout failed, clearing local session anyway: \(error.localizedDescription)")
         }
 
+        await tokenManager.resetSession()
         await deleteTokens()
         await clearLocalStorages(userUUID: currentUserUUID)
         session.clear()
@@ -83,19 +92,31 @@ final class AuthRepository: AuthRepositoryProtocol {
         let request = RefreshRequestMapper.map(input: input)
         let response = try await api.refresh(request)
 
-        await saveTokens(accessToken: response.access, refreshToken: response.refresh)
+        try await saveTokens(accessToken: response.access, refreshToken: response.refresh)
     }
 
-    private func saveTokens(accessToken: String, refreshToken: String) async {
-        await keychain.deleteToken(for: .accessToken)
-        await keychain.deleteToken(for: .refreshToken)
-        await keychain.save(token: accessToken, for: .accessToken)
-        await keychain.save(token: refreshToken, for: .refreshToken)
+    private func saveTokens(accessToken: String, refreshToken: String) async throws {
+        do {
+            try await keychain.save(token: accessToken, for: .accessToken)
+            try await keychain.save(token: refreshToken, for: .refreshToken)
+        } catch {
+            await deleteTokens()
+            throw error
+        }
     }
 
     private func deleteTokens() async {
-        await keychain.deleteToken(for: .accessToken)
-        await keychain.deleteToken(for: .refreshToken)
+        do {
+            try await keychain.deleteToken(for: .accessToken)
+        } catch {
+            logService.auth.error("Failed to delete access token: \(String(describing: error), privacy: .public)")
+        }
+
+        do {
+            try await keychain.deleteToken(for: .refreshToken)
+        } catch {
+            logService.auth.error("Failed to delete refresh token: \(String(describing: error), privacy: .public)")
+        }
     }
 
     private func startStorages(for uuid: String) {
@@ -104,6 +125,11 @@ final class AuthRepository: AuthRepositoryProtocol {
     }
 
     private func clearLocalStorages(userUUID: String?) async {
+        if let clearLocalSession {
+            await clearLocalSession()
+            return
+        }
+
         do {
             try await petStorage.clear(ownerUUID: userUUID)
         } catch {

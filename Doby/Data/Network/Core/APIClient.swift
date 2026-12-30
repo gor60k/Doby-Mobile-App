@@ -4,9 +4,11 @@ import os
 
 nonisolated final class APIClient: APIClientProtocol {
     private static let emptyResponseCodes = Set(200..<300)
+    private static let iso8601FractionalStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static let iso8601StandardStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
 
     private let session: Session
-    private let logger = Logger(subsystem: "com.doby.app", category: "network")
+    private let logger = LogService.shared.network
 
     init(session: Session) {
         self.session = session
@@ -81,15 +83,11 @@ nonisolated final class APIClient: APIClientProtocol {
             let container = try decoder.singleValueContainer()
             let dateString = try container.decode(String.self)
 
-            let fractionalFormatter = ISO8601DateFormatter()
-            fractionalFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = fractionalFormatter.date(from: dateString) {
+            if let date = try? Self.iso8601FractionalStyle.parse(dateString) {
                 return date
             }
 
-            let standardFormatter = ISO8601DateFormatter()
-            standardFormatter.formatOptions = [.withInternetDateTime]
-            if let date = standardFormatter.date(from: dateString) {
+            if let date = try? Self.iso8601StandardStyle.parse(dateString) {
                 return date
             }
 
