@@ -1,18 +1,20 @@
 import SwiftUI
 
 struct PrimaryFormSectionHeader: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
+    @Environment(\.dsPalette) private var palette
+
     let title: String
-    let isRequired: Bool
-    
+    var isRequired: Bool = false
+
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: DSSpacing.xxs) {
             Text(title)
-            
+                .dsTextStyle(.footnote, color: DSColors.textSecondary)
+
             if isRequired {
                 Text("*")
-                    .foregroundColor(primaryColorService.primaryColor.color)
+                    .dsTextStyle(.footnote, color: palette.ink)
+                    .accessibilityHidden(true)
             }
         }
     }

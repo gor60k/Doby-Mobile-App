@@ -1,13 +1,10 @@
 enum PetType: String, CaseIterable, Codable {
     case dog, cat
-}
-
-//TODO: убрать это расширение
-extension PetType {
-    func toDTO() -> PetTypeDTO {
+    
+    var displayName: String {
         switch self {
-        case .dog: return .dog
-        case .cat: return .cat
+        case .dog: return "Собака"
+        case .cat: return "Кошка"
         }
     }
 }

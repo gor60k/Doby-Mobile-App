@@ -1,59 +1,38 @@
 import SwiftUI
-import Kingfisher
 
 struct PetProfileGallaryView: View {
     @Binding var currentPage: Int
-    let items: [PetPhoto]
-    
-    private let baseURL = APIConstants.getImageBaseURL()
-    
-    private func getFullImageURL(imageURL: String) -> URL? {
-        return URL(string: baseURL.absoluteString)?.appendingPathComponent(imageURL)
+    let items: [Photo]
+    let onOpenGallery: (Int) -> Void
+
+    init(
+        currentPage: Binding<Int>,
+        items: [Photo],
+        onOpenGallery: @escaping (Int) -> Void = { _ in }
+    ) {
+        _currentPage = currentPage
+        self.items = items
+        self.onOpenGallery = onOpenGallery
     }
-    
+
     var body: some View {
-        ZStack {
-            PrimarySlider(
-                currentPage: $currentPage,
-                items: items,
-            ) { slide in
-                KFImage(getFullImageURL(imageURL: slide.imageURL))
-                    .placeholder {
-                        ProgressView()
-                    }
-                    .resizable()
-                    .scaledToFill()
-                    .clipped()
-                    .frame(height: 350)
-            }
-            
-            PrimaryGalleryPagination(
-                currentPage: currentPage,
-                itemsCount: items.count
-            )
+        ProfileHeroGalleryView(
+            currentPage: $currentPage,
+            photos: items,
+            height: 380,
+            onOpenGallery: onOpenGallery
+        ) {
+            Image("PetAvatarPlaceholder")
+                .resizable()
+                .scaledToFill()
         }
-        .frame(alignment: .bottom)
-        .frame(height: 350)
     }
 }
 
-struct PrimaryGalleryPagination: View {
-    let currentPage: Int
-    let itemsCount: Int
-    
-    var body: some View {
-        HStack {
-            Text("\(currentPage + 1) / \(itemsCount)")
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(.black.opacity(0.5))
-                .clipShape(Capsule())
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        .padding(.horizontal)
-        .padding(.bottom, 24)
-    }
+#Preview {
+    PetProfileGallaryView(
+        currentPage: .constant(0),
+        items: []
+    )
+    .PreviewAppEnvironment()
 }

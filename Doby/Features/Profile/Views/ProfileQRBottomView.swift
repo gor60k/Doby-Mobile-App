@@ -1,64 +1,46 @@
 import SwiftUI
 
 struct ProfileQRBottomView: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
-    @Binding var showQRSheet: Bool
+    @Environment(\.dsPalette) private var palette
+
     @Binding var showScanner: Bool
-    
+    let shareURL: URL?
+
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
-                Button {
-                    showQRSheet.toggle()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 32, height: 32)
-                        .background(.ultraThinMaterial)
-                        .clipShape(Circle())
+        VStack(spacing: DSSpacing.sm) {
+            if let shareURL {
+                ShareLink(item: shareURL) {
+                    Label("Поделиться", systemImage: "square.and.arrow.up")
+                        .dsTextStyle(.headline, color: palette.onPrimary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: DSSpacing.primaryButtonHeight)
+                        .background(
+                            RoundedRectangle.ds(DSRadius.md)
+                                .fill(palette.primary)
+                        )
                 }
+                .buttonStyle(.plain)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            
-            PrimaryButton(
-                title: "Поделиться",
-                action: {},
-                size: .medium
-            )
-            
-            Button("Сканировать QR-код", systemImage: "qrcode") {
+
+            Button {
                 showScanner = true
+            } label: {
+                Label("Сканировать QR-код", systemImage: "qrcode.viewfinder")
+                    .dsTextStyle(.headline, color: DSColors.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: DSSpacing.primaryButtonHeight)
+                    .background(
+                        RoundedRectangle.ds(DSRadius.md)
+                            .fill(DSColors.bgSurface)
+                    )
+                    .overlay(
+                        RoundedRectangle.ds(DSRadius.md)
+                            .stroke(DSColors.borderHairline, lineWidth: 1)
+                    )
             }
             .buttonStyle(.plain)
-            .foregroundColor(primaryColorService.primaryColor.color)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 16)
-        .padding(.horizontal)
-        .padding(.bottom, 32)
-        .background(.white)
-//        .background(.ultraThinMaterial)
-//        .overlay {
-//            UnevenRoundedRectangle(
-//                topLeadingRadius: 24,
-//                bottomLeadingRadius: 55,
-//                bottomTrailingRadius: 55,
-//                topTrailingRadius: 24,
-//                style: .continuous
-//            )
-//            .stroke(.white.opacity(0.25), lineWidth: 1)
-//        }
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: 24,
-                bottomLeadingRadius: 55,
-                bottomTrailingRadius: 55,
-                topTrailingRadius: 24,
-                style: .continuous
-            )
-        )
-        .ignoresSafeArea(.container, edges: .bottom)
+        .padding(.horizontal, DSSpacing.xl)
+        .padding(.bottom, DSSpacing.lg)
     }
 }

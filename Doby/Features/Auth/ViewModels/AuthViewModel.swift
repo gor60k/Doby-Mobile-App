@@ -1,128 +1,121 @@
 import Foundation
-import os
 import Observation
 
+@MainActor
 @Observable
-final class AuthViewModel {
+final class AuthViewModel: ViewModel {
+
+    // MARK: - Dependencies
+
     private let repository: AuthRepositoryProtocol
-    
-    var email: String = ""
-    var password: String = ""
-    var confirmPassword: String = ""
-    
-    var isRegisterPasswordValid: Bool {
-        !password.isEmpty &&
-        password.count >= 8 &&
-        password == confirmPassword
+
+    // MARK: - Form
+
+    var email = ""
+    var password = ""
+    var confirmPassword = ""
+
+    // MARK: - Validation
+
+    var validation: AuthValidation {
+        .init(
+            email: email,
+            password: password,
+            confirmPassword: confirmPassword
+        )
     }
-    
-    var isLoginPasswordValid: Bool {
-        !password.isEmpty &&
-        password.count >= 8
-    }
-    
-    var isEmailValid: Bool {
-        email.contains("@") &&
-        email.contains(".")
-    }
-    
-    var isRegisterFormValid: Bool {
-        isEmailValid &&
-        isRegisterPasswordValid
-    }
-    
-    var isLoginFormValid: Bool {
-        isEmailValid &&
-        isLoginPasswordValid
-    }
-    
-    var isLoading: Bool = false
-    var errorMessage: String?
-    
+
+    // MARK: - Init
+
     init(repository: AuthRepositoryProtocol) {
         self.repository = repository
     }
-    
-    @MainActor
-    func register() async {
-        guard isEmailValid else {
-            errorMessage = "Некорректный email"
-            return
+
+    // MARK: - Authentication
+
+    @discardableResult
+    func register() async -> Bool {
+        let validation = validation
+
+        guard validation.isEmailValid else {
+            setValidationError("Введите корректный email")
+            return false
         }
-        
-        guard isRegisterPasswordValid else {
-            errorMessage = "Пароли не совпадают или слишком короткие"
-            return
-        }
-        
-        isLoading = true
-        errorMessage = nil
-        
-        do {
-            let input = RegisterInput(
-                username: email,
-                password: password
+
+        guard validation.isRegisterPasswordValid else {
+            setValidationError(
+                "Пароли не совпадают или слишком короткие"
             )
-            
-            _ = try await repository.register(input: input)
-        } catch {
-            errorMessage = error.localizedDescription
+            return false
         }
-        
-        isLoading = false
+
+        let input = RegisterInput(
+            username: validation.normalizedEmail,
+            password: password
+        )
+
+        return await perform {
+            try await self.repository.register(input: input)
+        }
     }
-    
-    @MainActor
-    func login() async {
-        guard isEmailValid else {
-            errorMessage = "Некорректный email"
-            return
+
+    @discardableResult
+    func login() async -> Bool {
+        let validation = validation
+
+        guard validation.isEmailValid else {
+            setValidationError("Введите корректный email")
+            return false
         }
-        
-        guard isLoginPasswordValid else {
-            errorMessage = "Введите пароль"
-            return
-        }
-        
-        isLoading = true
-        errorMessage = nil
-        
-        do {
-            let input = LoginInput(
-                username: email,
-                password: password
+
+        guard validation.isLoginPasswordValid else {
+            setValidationError(
+                "Введите пароль длиной не менее 8 символов"
             )
-            
-            _ = try await repository.login(input: input)
-        } catch {
-            errorMessage = error.localizedDescription
+            return false
         }
-        
-        isLoading = false
+
+        let input = LoginInput(
+            username: validation.normalizedEmail,
+            password: password
+        )
+
+        return await perform {
+            try await self.repository.login(input: input)
+        }
     }
-    
-    @MainActor
-    func logout() async {
-        
-        isLoading = true
-        errorMessage = nil
-        
-        do {
-            _ = try await repository.logout()
-        } catch {
-            errorMessage = error.localizedDescription
+
+    @discardableResult
+    func logout() async -> Bool {
+        await perform {
+            try await self.repository.logout()
         }
-       
-        isLoading = false
+    }
+
+    // MARK: - Validation Helpers
+
+    private func setValidationError(_ message: String) {
+        setActionError(
+            AppError.validation(message: message)
+        )
     }
 }
 
+// MARK: - Mock
+
 extension AuthViewModel {
+
     static var mock: AuthViewModel {
-        let reposirory = MockAuthRepository()
-        
-        return AuthViewModel(
-            repository: reposirory,
+        AuthViewModel(
+            repository: MockAuthRepository()
         )
+    }
+
+    static var previewFilled: AuthViewModel {
+        let viewModel = AuthViewModel(repository: MockAuthRepository())
+        viewModel.email = PreviewFixtures.currentUser.username
+        viewModel.password = "DobyPass123"
+        viewModel.confirmPassword = "DobyPass123"
+        return viewModel
     }
 }

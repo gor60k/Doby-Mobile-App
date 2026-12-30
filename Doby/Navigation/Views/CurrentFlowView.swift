@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct CurrentFlowView: View {
-    @Environment(\.appContainer) private var appContainer
+    @Environment(AppContainer.self) private var appContainer
     
     private var sessionService: SessionService { appContainer.sessionService }
 
@@ -18,6 +18,7 @@ struct CurrentFlowView: View {
                     .transition(.opacity)
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: sessionService.isRegistered)
         .animation(.easeInOut(duration: 0.25), value: sessionService.isAuthenticated)
     }
 }

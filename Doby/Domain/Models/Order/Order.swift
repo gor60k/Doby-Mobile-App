@@ -1,6 +1,6 @@
-import SwiftUI
+import Foundation
 
-struct Order: Hashable, Identifiable {
+nonisolated struct Order: Hashable, Identifiable, Sendable {
     let id: Int
     let type: OrderType
     let executorName: String
@@ -11,15 +11,15 @@ struct Order: Hashable, Identifiable {
     let status: OrderStatus
 }
 
-enum OrderType: Hashable {
+nonisolated enum OrderType: Hashable, Sendable {
     case boarding
     case walking
     case daycare
 }
 
-enum OrderStatus: String, Hashable {
-    case scheduled = "запланирован"
-    case inProgress = "в процессе"
-    case completed = "завершен"
-    case canceled = "отменен"
+nonisolated enum OrderStatus: String, Hashable, Sendable {
+    case scheduled = "Запланирован"
+    case inProgress = "В процессе"
+    case completed = "Завершён"
+    case canceled = "Отменён"
 }

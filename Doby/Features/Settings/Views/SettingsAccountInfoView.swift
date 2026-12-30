@@ -4,12 +4,11 @@ struct SettingsAccountInfoView: View {
     @Binding var email: String
     
     var body: some View {
-        Section("Данные аккаунта") {
-            TextField("Почта", text: $email)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .textContentType(.emailAddress)
+        Section(
+            header: PrimaryFormSectionHeader(title: "Данные аккаунта")
+        ) {
+            LabeledContent("Почта", value: email.isEmpty ? "Не указана" : email)
+                .foregroundStyle(DSColors.textSecondary)
         }
     }
 }

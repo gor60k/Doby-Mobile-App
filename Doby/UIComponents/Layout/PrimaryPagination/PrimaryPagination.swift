@@ -1,20 +1,26 @@
 import SwiftUI
 
 struct PrimaryPagination: View {
-    @Environment(PrimaryColorService.self) var primaryColorService
-    
+    @Environment(\.dsPalette) private var palette
+
     let numberOfPages: Int
     let currentPage: Int
-    
+
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach(0..<numberOfPages, id: \.self) { index in
+        HStack(spacing: DSSpacing.xs) {
+            ForEach(0..<max(numberOfPages, 0), id: \.self) { index in
                 Capsule()
-                    .fill(currentPage == index ? primaryColorService.primaryColor.color : Color(.secondarySystemBackground))
-                    .frame(width: currentPage == index ? 24 : 8, height: 8)
-                    .animation(.easeInOut(duration: 0.3), value: currentPage)
+                    .fill(currentPage == index ? palette.primary : DSColors.indicatorInactive)
+                    .frame(width: currentPage == index ? 20 : 8, height: 8)
+                    .animation(DSMotion.standard, value: currentPage)
             }
         }
     }
 }
- 
+
+#Preview {
+    PrimaryPagination(numberOfPages: 4, currentPage: 1)
+        .padding()
+        .dsCanvasBackground()
+        .PreviewAppEnvironment()
+}

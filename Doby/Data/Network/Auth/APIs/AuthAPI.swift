@@ -8,18 +8,11 @@ final class AuthAPI: AuthAPIProtocol {
     }
 
     func register(_ request: RegisterRequest) async throws -> RegisterResponse {
-        let response: RegisterResponse = try await apiClient.request(RegisterEndpoint(request: request))
-        return response
+        try await apiClient.request(RegisterEndpoint(request: request))
     }
-    
+
     func login(_ request: LoginRequest) async throws -> LoginResponse {
-        let response: LoginResponse = try await apiClient.request(LoginEndpoint(request: request))
-        return response
-    }
-    
-    func token(_ request: TokenRequest) async throws -> TokenResponse {
-        let response: TokenResponse = try await apiClient.request(TokenEndpoint(request: request))
-        return response
+        try await apiClient.request(LoginEndpoint(request: request))
     }
 
     func logout() async throws {
@@ -29,9 +22,8 @@ final class AuthAPI: AuthAPIProtocol {
     func delete() async throws {
         _ = try await apiClient.request(DeleteMeEndpoint())
     }
-    
+
     func refresh(_ request: RefreshRequest) async throws -> RefreshResponse {
-        let response: RefreshResponse = try await apiClient.request(RefreshEndpoint(request: request))
-        return response
+        try await apiClient.request(RefreshEndpoint(request: request))
     }
 }

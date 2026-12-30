@@ -1,19 +1,26 @@
 import os
 
 final class MockAuthRepository: AuthRepositoryProtocol {
-    
-    init() {}
-    
-    func register(input: RegisterInput) async throws {}
-    
-    func login(input: LoginInput) async throws {}
-    
-    func logout() async throws {}
-    
-    func refresh(input: RefreshInput) async throws {}
-    
-    private func saveTokens(accessToken: String, refreshToken: String) {}
+    private let error: Error?
 
-    private func deleteTokens() {}
+    init(error: Error? = nil) {
+        self.error = error
+    }
+
+    func register(input: RegisterInput) async throws {
+        if let error { throw error }
+    }
+
+    func login(input: LoginInput) async throws {
+        if let error { throw error }
+    }
+
+    func logout() async throws {
+        if let error { throw error }
+    }
+
+    func refresh(input: RefreshInput) async throws {
+        if let error { throw error }
+    }
 }
 

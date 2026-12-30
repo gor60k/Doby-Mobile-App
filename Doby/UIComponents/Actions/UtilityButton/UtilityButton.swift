@@ -1,49 +1,112 @@
 import SwiftUI
 
+enum UtilityButtonVariant {
+    /// Белая поверхность + тонкая обводка и мягкая тень (`bgSurface`)
+    case surface
+    /// Системный стеклянный оверлей (строго для кнопок поверх фото и карт)
+    case frosted
+    /// Акцентная кнопка (`palette.primary` + `palette.onPrimary`)
+    case accent
+}
+
 struct UtilityButton: View {
+    @Environment(\.dsPalette) private var palette
+
     let action: () -> Void
-    let title: String?
-    let icon: String?
+    let title: String
+    let icon: String
     let tint: Color?
-    
+    let variant: UtilityButtonVariant
+
     init(
         action: @escaping () -> Void,
         title: String = "",
         icon: String = "",
-        tint: Color? = nil
+        tint: Color? = nil,
+        variant: UtilityButtonVariant = .surface
     ) {
         self.action = action
         self.title = title
         self.icon = icon
         self.tint = tint
+        self.variant = variant
     }
-    
+
+    private var isIconOnly: Bool {
+        title.isEmpty && !icon.isEmpty
+    }
+
+    private var foregroundColor: Color {
+        switch variant {
+        case .surface, .frosted:
+            return DSColors.textPrimary
+        case .accent:
+            return palette.onPrimary
+        }
+    }
+
     var body: some View {
-        Button(action: action) {
-            HStack {
-                if title != "" {
-                    Text(title ?? "")
-                        .font(.system(.body, design: .rounded))
-                        .foregroundColor(.primary)
+        let button = Button(action: action) {
+            HStack(spacing: DSSpacing.xs) {
+                if !icon.isEmpty {
+                    Image(systemName: icon)
+                        .font(.system(size: 16, weight: .semibold))
                 }
-                
-                if icon != "" {
-                    Image(systemName: icon ?? "")
-                        .foregroundColor(.primary)
+
+                if !title.isEmpty {
+                    Text(title)
+                        .dsTextStyle(.callout)
                 }
             }
-            .frame(alignment: .center)
+            .foregroundStyle(foregroundColor)
+            .padding(.horizontal, isIconOnly ? 0 : DSSpacing.md)
+            .frame(
+                minWidth: DSSpacing.minTouchTarget,
+                minHeight: DSSpacing.minTouchTarget
+            )
+            .contentShape(Capsule())
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .glassEffect(
-            .regular
-                .tint(tint ?? Color.clear)
-                .interactive()
-        )
+
+        switch variant {
+        case .surface:
+            button
+                .buttonStyle(.plain)
+                .background(
+                    Capsule()
+                        .fill(tint ?? DSColors.bgSurface)
+                )
+                .overlay(
+                    Capsule()
+                        .stroke(DSColors.borderHairline, lineWidth: 1)
+                )
+                .dsShadow(.subtle)
+
+        case .frosted:
+            button
+                .glassEffect(
+                    .regular
+                        .tint(tint ?? Color.clear)
+                        .interactive()
+                )
+
+        case .accent:
+            button
+                .buttonStyle(.plain)
+                .background(
+                    Capsule()
+                        .fill(tint ?? palette.primary)
+                )
+        }
     }
 }
 
 #Preview {
-    UtilityButton(action: {}, icon: "plus")
+    HStack(spacing: DSSpacing.md) {
+        UtilityButton(action: {}, icon: "plus", variant: .surface)
+        UtilityButton(action: {}, icon: "chevron.left", variant: .frosted)
+        UtilityButton(action: {}, icon: "heart.fill", variant: .accent)
+    }
+    .padding()
+    .dsCanvasBackground()
+    .PreviewAppEnvironment()
 }

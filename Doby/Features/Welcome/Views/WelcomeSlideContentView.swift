@@ -2,19 +2,46 @@ import SwiftUI
 
 struct WelcomeSlideContentView: View {
     let slide: WelcomeSlide
-    
+
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: DSSpacing.sm) {
             Text(slide.title)
-                .style(AppTextStyle.Presets.largeTitleBold)
-                .frame(maxWidth: .infinity)
+                .dsTextStyle(.display, color: DSColors.textPrimary)
                 .multilineTextAlignment(.center)
-            
+                .fixedSize(horizontal: false, vertical: true)
+
             Text(slide.subtitle)
-                .style(AppTextStyle.Presets.bodyMedium)
-                .frame(maxWidth: .infinity)
+                .dsTextStyle(.subheadline, color: DSColors.textSecondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .top)
+        .padding(.horizontal, DSSpacing.xxs)
     }
+}
+
+#Preview("Светлая", traits: .sizeThatFitsLayout) {
+    WelcomeSlideContentView(
+        slide: WelcomeSlide(
+            id: 0,
+            title: "Забота о питомце без тревоги",
+            subtitle: "Проверенные догситтеры рядом — передержка, выгул и няня с фотоотчётами."
+        )
+    )
+    .padding(DSSpacing.xl)
+    .background(DSColors.bgSurface)
+    .PreviewAppEnvironment(theme: .light)
+}
+
+#Preview("Тёмная", traits: .sizeThatFitsLayout) {
+    WelcomeSlideContentView(
+        slide: WelcomeSlide(
+            id: 0,
+            title: "Забота о питомце без тревоги",
+            subtitle: "Проверенные догситтеры рядом — передержка, выгул и няня с фотоотчётами."
+        )
+    )
+    .padding(DSSpacing.xl)
+    .background(DSColors.bgSurface)
+    .PreviewAppEnvironment(theme: .dark)
 }

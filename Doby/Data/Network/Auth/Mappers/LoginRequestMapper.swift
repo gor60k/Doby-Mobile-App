@@ -1,6 +1,6 @@
-struct LoginRequestMapper {
+nonisolated struct LoginRequestMapper {
     static func map(input: LoginInput) -> LoginRequest {
-        return LoginRequest(
+        LoginRequest(
             username: input.username,
             password: input.password
         )

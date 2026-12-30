@@ -10,7 +10,7 @@ final class ProfileRouter: AppRouter<ProfileRoute> {}
 final class PetRouter: AppRouter<PetRoute> {}
 
 @Observable
-final class SettingsRouter: AppRouter<SettingsRoute> {}
+final class ChatRouter: AppRouter<ChatRoute> {}
 
 @Observable
-final class ChatRouter: AppRouter<ChatRoute> {}
+final class OrdersRouter: AppRouter<OrdersRoute> {}

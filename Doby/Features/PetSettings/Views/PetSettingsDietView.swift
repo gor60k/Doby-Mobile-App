@@ -6,7 +6,9 @@ struct PetSettingsDietView: View {
     @Binding var dietAdditionalInfo: String
     
     var body: some View {
-        Section("Питание") {
+        Section(
+            header: PrimaryFormSectionHeader(title: "Питание")
+        ) {
             TextField("Тип питания", text: $dietType)
                 .textInputAutocapitalization(.sentences)
 

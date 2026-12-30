@@ -4,11 +4,12 @@ import Observation
 @MainActor
 @Observable
 final class SessionService {
-    private let authStorageKey = "isAuthenticated"
+    private let defaults: UserDefaults?
+    private let authStorageKey = "isAuthenticated" 
     private let regStorageKey = "isRegistered"
+    private let currentUserUUIDKey = "isCurrentUserUUID"
     
-//    private(set) var isRegistered: Bool
-//    private(set) var isAuthenticated: Bool
+    private(set) var currentUserUUID: String?
     
     var isRegistered: Bool {
         didSet { persist() }
@@ -19,22 +20,48 @@ final class SessionService {
     }
     
     init() {
-        self.isRegistered = UserDefaults.standard.bool(forKey: regStorageKey)
-        self.isAuthenticated = UserDefaults.standard.bool(forKey: authStorageKey)
+        let defaults = UserDefaults.standard
+        self.defaults = defaults
+        self.isRegistered = defaults.bool(forKey: regStorageKey)
+        self.isAuthenticated = defaults.bool(forKey: authStorageKey)
+        self.currentUserUUID = defaults.string(forKey: currentUserUUIDKey)
+    }
+
+    init(
+        isRegistered: Bool = true,
+        isAuthenticated: Bool = true,
+        currentUserUUID: String? = nil,
+        defaults: UserDefaults? = nil
+    ) {
+        self.defaults = defaults
+        self.isRegistered = isRegistered
+        self.isAuthenticated = isAuthenticated
+        self.currentUserUUID = currentUserUUID
+    }
+    
+    func start(userUUID: String) {
+        currentUserUUID = userUUID
+        defaults?.set(userUUID, forKey: currentUserUUIDKey)
+        isRegistered = true
+        isAuthenticated = true
+    }
+    
+    func clear() {
+        currentUserUUID = nil
+        defaults?.removeObject(forKey: currentUserUUIDKey)
+        isAuthenticated = false
     }
     
     func setAuthenticated(_ value: Bool) {
         isAuthenticated = value
-        persist()
     }
     
     func setRegistered(_ value: Bool) {
         isRegistered = value
-        persist()
     }
     
     private func persist() {
-        UserDefaults.standard.set(isRegistered, forKey: regStorageKey)
-        UserDefaults.standard.set(isAuthenticated, forKey: authStorageKey)
+        defaults?.set(isRegistered, forKey: regStorageKey)
+        defaults?.set(isAuthenticated, forKey: authStorageKey)
     }
 }

@@ -1,16 +1,15 @@
 import SwiftUI
-import PhotosUI
 
-//TODO: добавить изменение недостоющих полей в форме и изменение фотографий питомца
 struct PetSettingsScreen: View {
+    @Environment(\.dsPalette) private var palette
+
     @State private var viewModel: PetSettingsViewModel
-    @State private var selectedPhotoItem: PhotosPickerItem?
-    
+
     let petId: Int
     let ownerUUID: String
-    
+
     let openPetProfile: () -> Void
-    
+
     init(
         viewModel: PetSettingsViewModel,
         petId: Int,
@@ -18,73 +17,108 @@ struct PetSettingsScreen: View {
         openPetProfile: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
-        
+
         self.petId = petId
         self.ownerUUID = ownerUUID
         self.openPetProfile = openPetProfile
     }
-    
+
+    private func savePet() {
+        Task {
+            let didSave = await viewModel.updatePet()
+            if didSave {
+                openPetProfile()
+            }
+        }
+    }
+
     var body: some View {
+        content
+            .scrollContentBackground(.hidden)
+            .dsCanvasBackground()
+            .tint(palette.ink)
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(viewModel.pet?.name ?? "")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarVisibility(.hidden, for: .tabBar)
+            .safeAreaBar(edge: .bottom) {
+                PrimaryButton(
+                    title: viewModel.isLoading ? "Сохраняем…" : "Сохранить",
+                    isEnabled: !viewModel.isLoading && viewModel.pet != nil,
+                    action: savePet
+                )
+                .padding(.horizontal, DSSpacing.screenHorizontal)
+                .padding(.vertical, DSSpacing.xs)
+            }
+            .task {
+                await viewModel.loadPet()
+            }
+            .errorAlert(for: viewModel)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         Form {
-            PetSettingsPhotosPickerView(
-                selectedPhotoItem: $selectedPhotoItem,
-                selectedPhotoImage: $viewModel.selectedPhotoImage,
-                currentPhotoURL: viewModel.currentPhotoURL
+            PrimaryPhotoPicker(
+                viewModel: viewModel.photoPickerViewModel,
+                currentPhotoURL: viewModel.currentPhotoURL,
+                onImageReady: { data in
+                    await viewModel.uploadPhoto(data)
+                },
+                placeholderIcon: "pawprint.fill",
+                title: "Фото питомца",
+                subtitle: "Отображается в паспорте и заказах"
             )
-            
-//            Section("Основые данные питомца") {
-//                Stepper("Возраст: \(age) лет", value: $age, in: 0...30)
-//            }
-            
+
             PetSettingsDetailsView(
-                height: $viewModel.height,
-                weight: $viewModel.weight,
-                description: $viewModel.description
+                height: $viewModel.form.height,
+                weight: $viewModel.form.weight,
+                description: $viewModel.form.description
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             PetSettingsDietView(
-                dietType: $viewModel.dietType,
-                dietPattern: $viewModel.dietPattern,
-                dietAdditionalInfo: $viewModel.dietAdditionalInfo
+                dietType: $viewModel.form.dietType,
+                dietPattern: $viewModel.form.dietPatterns,
+                dietAdditionalInfo: $viewModel.form.dietAdditionalInfo
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             PetSettingsTagsView(
                 viewModel: $viewModel.warningTagsViewModel,
-                title: "Особые предупреждения"
+                title: "Важные предупреждения"
             )
-            
+            .listRowBackground(DSColors.bgSurface)
+
             PetSettingsTagsView(
                 viewModel: $viewModel.featureTagsViewModel,
                 title: "Особенности"
             )
-        }
-        .navigationTitle(viewModel.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Готово") {
-                    Task {
-                        await viewModel.updatePet()
-                        openPetProfile()
-                    }
-                }
-            }
-        }
-        .onChange(of: selectedPhotoItem) { _, newItem in
-            guard let newItem else { return }
-            
-            Task {
-                await viewModel.handlePhotoSelection(newItem)
-            }
+            .listRowBackground(DSColors.bgSurface)
         }
     }
 }
 
-#Preview {
-    PetSettingsScreen(
-        viewModel: .mock,
-        petId: 1,
-        ownerUUID: "",
-        openPetProfile: {}
-    )
+#Preview("Редактирование") {
+    NavigationStack {
+        PetSettingsScreen(
+            viewModel: .preview(),
+            petId: PreviewFixtures.petVarya.id,
+            ownerUUID: PreviewFixtures.currentUserUUID,
+            openPetProfile: {}
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        PetSettingsScreen(
+            viewModel: .preview(),
+            petId: PreviewFixtures.petVarya.id,
+            ownerUUID: PreviewFixtures.currentUserUUID,
+            openPetProfile: {}
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

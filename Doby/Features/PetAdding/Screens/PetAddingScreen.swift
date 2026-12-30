@@ -1,73 +1,55 @@
 import SwiftUI
-import PhotosUI
 
 struct PetAddingScreen: View {
-    @Environment(PetRouter.self) private var router
-    
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dsPalette) private var palette
+
     @State private var viewModel: PetAddingViewModel
-    
+
     init(viewModel: PetAddingViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
-    
+
     private func addPet() {
         Task {
-            await viewModel.addPet()
-            
-            if viewModel.errorMessage == nil {
-                router.pop()
+            let isCreated = await viewModel.addPet()
+
+            if isCreated {
+                dismiss()
             }
         }
     }
 
     var body: some View {
-        Form {
-            PetAddingInfoView(
-                petType: $viewModel.petType,
-                petGender: $viewModel.petGender,
-                name: $viewModel.name,
-                breedName: $viewModel.breedName,
-                age: $viewModel.age
-            )
-            
-            PetAddingDetailsView(
-                height: $viewModel.height,
-                weight: $viewModel.weight,
-                description: $viewModel.description
-            )
-            
-            PetAddingNutritionView(
-                feedingType: $viewModel.dietType,
-                feedingSchedule: $viewModel.dietPattern,
-                feedingNotes: $viewModel.dietAdditionalInfo
-            )
-            
-            PetAddingPhotoView(
-                selectedPhotoItems: $viewModel.selectedPhotoItems
-            )
-            
-            PetAddingTagsView(
-                viewModel: $viewModel.warningTagsViewModel,
-                title: "Особые предупреждения"
-            )
-            
-            PetAddingTagsView(
-                viewModel: $viewModel.featureTagsViewModel,
-                title: "Особенности"
-            )
-        
-            PetAddingSubmitView(
-                addPet: {
-                    addPet()
-                },
-                isLoading: viewModel.isLoading
-            )
-        }
+        PetAddingContentView(
+            form: $viewModel.form,
+            selectedPhotoItems: $viewModel.selectedPhotoItems,
+            warningTagsViewModel: $viewModel.warningTagsViewModel,
+            featureTagsViewModel: $viewModel.featureTagsViewModel,
+            addPet: addPet,
+            isLoading: viewModel.isLoading
+        )
+        .scrollContentBackground(.hidden)
+        .dsCanvasBackground()
+        .tint(palette.ink)
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Новый питомец")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
+        .errorAlert(for: viewModel)
     }
 }
 
-#Preview {
-    PetAddingScreen(viewModel: .mock)
-        .PreviewAppEnvironment()
-        .environment(PetRouter())
+#Preview("Пустая форма") {
+    NavigationStack {
+        PetAddingScreen(viewModel: .mock)
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Заполненная") {
+    NavigationStack {
+        PetAddingScreen(viewModel: .previewFilled)
+    }
+    .PreviewAppEnvironment()
 }

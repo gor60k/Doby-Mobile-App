@@ -9,7 +9,9 @@ struct SettingsPersonalInfoView: View {
     let cities: [City]
     
     var body: some View {
-        Section("Личные данные") {
+        Section(
+            header: PrimaryFormSectionHeader(title: "Личные данные")
+        ) {
             TextField("Имя", text: $name)
                 .textInputAutocapitalization(.words)
             
@@ -21,9 +23,11 @@ struct SettingsPersonalInfoView: View {
                 .textContentType(.telephoneNumber)
 
             Picker("Город", selection: $selectedCityId) {
+                Text("Не выбран")
+                    .tag(Int?.none)
                 ForEach(cities) { city in
                     Text(city.name)
-                        .tag(city.id)
+                        .tag(Optional(city.id))
                 }
             }
         }

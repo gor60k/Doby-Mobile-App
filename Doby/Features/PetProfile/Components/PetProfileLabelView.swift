@@ -1,49 +1,54 @@
 import SwiftUI
 
 struct PetProfileLabelView: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
+    @Environment(\.dsPalette) private var palette
+
     let name: String
     let species: String
     let age: Int
-    let gender: Gender
-    
+    let gender: PetGender
+    let isCompact: Bool
+
+    init(
+        name: String,
+        species: String,
+        age: Int,
+        gender: PetGender,
+        isCompact: Bool = false
+    ) {
+        self.name = name
+        self.species = species
+        self.age = age
+        self.gender = gender
+        self.isCompact = isCompact
+    }
+
     var body: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading) {
+        let badgeSize: CGFloat = isCompact ? 36 : 40
+        let iconSize: CGFloat = isCompact ? 16 : 18
+
+        DSFrostedHeroCard(isCompact: isCompact) {
+            VStack(alignment: .leading, spacing: isCompact ? 2 : DSSpacing.xxs) {
                 Text(name)
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                
-                HStack {
-                    Text(species)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    
-                    Text("\(age.yearsString)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                    .dsTextStyle(isCompact ? .headline : .title2, color: DSColors.textPrimary)
+                    .lineLimit(1)
+
+                Text("\(species) · \(age.yearsString)")
+                    .dsTextStyle(isCompact ? .caption1 : .subheadline, color: DSColors.textSecondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
             }
-            
-            Spacer()
-            
+        } trailing: {
             Text(gender == .male ? "♂" : "♀")
-                .font(.system(size: 30))
-                .foregroundColor(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12).fill(primaryColorService.primaryColor.color))
+                .font(.system(size: iconSize, weight: .semibold))
+                .foregroundStyle(palette.onPrimary)
+                .frame(width: badgeSize, height: badgeSize)
+                .background(
+                    RoundedRectangle.ds(DSRadius.sm)
+                        .fill(palette.primary)
+                )
+                .accessibilityLabel(gender.displayName)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .glassEffect(
-            .regular
-                .tint(primaryColorService.primaryColor.color.opacity(0.1)),
-            in: RoundedRectangle(cornerRadius: 16)
-        )
-        .padding(.horizontal, 16)
-        .offset(y: -16)
-        .zIndex(1)
+        .animation(DSMotion.standard, value: isCompact)
     }
 }

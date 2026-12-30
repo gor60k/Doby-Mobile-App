@@ -1,89 +1,173 @@
 import SwiftUI
 
 struct PetScreen: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
-    @State var viewModel: PetViewModel
+
+    @State private var viewModel: PetViewModel
     @State private var isEditing = false
-    
-    let ownerUUID: String
-    
-    // MARK: - Функции для переходов к дочерним экранам
+    @State private var petPendingDelete: Pet?
+
+    // MARK: - Navigation
+
     let openPetAdding: () -> Void
     let openPetProfile: (Int) -> Void
-    
+
+    // MARK: - Init
+
     init(
         viewModel: PetViewModel,
-        ownerUUID: String,
         openPetAdding: @escaping () -> Void,
         openPetProfile: @escaping (Int) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
-        self.ownerUUID = ownerUUID
         self.openPetAdding = openPetAdding
         self.openPetProfile = openPetProfile
     }
-    
+
+    // MARK: - Actions
+
+    private func requestDeletePet(id: Int) {
+        petPendingDelete = viewModel.pets.first(where: { $0.id == id })
+    }
+
+    private func confirmDeletePet(_ pet: Pet) {
+        petPendingDelete = nil
+        Task {
+            await viewModel.deletePet(id: pet.id)
+        }
+    }
+
+    private var actions: PetContentActions {
+        .init(
+            openPetAdding: openPetAdding,
+            deletePet: requestDeletePet(id:),
+            openPetProfile: openPetProfile
+        )
+    }
+
+    // MARK: - Content
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 8) {
-                if viewModel.pets.isEmpty {
-                    VStack(alignment: .center) {
-                        PrimaryEmptyView(
-                            icon: "pawprint.circle.fill",
-                            title: "У вас пока нет питомцев",
-                            description: "Добавьте своего первого питомца, чтобы начать",
-                            buttonTitle: "Добавить питомца",
-                            buttonIcon: "plus",
-                            action: { openPetAdding() }
-                        )
-                    }
-                } else {
-                    ForEach(viewModel.pets) { pet in
-                        HStack {
-                            if isEditing {
-                                Button(role: .destructive) {
-                                    Task {
-                                        await viewModel.deletePet(id: pet.id)
-                                    }
-                                } label: {
-                                    Image(systemName: "trash")
-                                }
-                                .transition(.move(edge: .leading).combined(with: .opacity))
-                            }
-                            
-                            PetCard(
-                                id: pet.id,
-                                imageURL: pet.photos.first?.imageURL,
-                                name: pet.name,
-                                breedName: pet.breedName,
-                                age: pet.age,
-                                openPetProfile: { openPetProfile(pet.id) }
-                            )
-                        }
-                        .animation(.easeInOut, value: isEditing)
-                    }
-                }
-            }
-            .padding()
+            content
         }
+        .dsCanvasBackground()
         .navigationTitle("Питомцы")
         .navigationBarTitleDisplayMode(.inline)
         .petToolbar(isEditing: $isEditing) {
             openPetAdding()
         }
+        .task {
+            if viewModel.loadable.isLoaded {
+                await viewModel.refresh()
+            } else {
+                await viewModel.loadIfNeeded()
+            }
+        }
         .refreshable {
-            await viewModel.fetchPets()
+            await viewModel.refresh()
+        }
+        .confirmationDialog(
+            "Удалить питомца?",
+            isPresented: Binding(
+                get: { petPendingDelete != nil },
+                set: { if !$0 { petPendingDelete = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: petPendingDelete
+        ) { pet in
+            Button("Удалить «\(pet.name)»", role: .destructive) {
+                confirmDeletePet(pet)
+            }
+            Button("Отмена", role: .cancel) {
+                petPendingDelete = nil
+            }
+        } message: { _ in
+            Text("Это действие нельзя отменить")
+        }
+        .errorAlert(for: viewModel)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.loadable.state {
+
+        case .idle:
+            EmptyView()
+
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.vertical)
+
+        case .loaded:
+            PetContentView(
+                pets: viewModel.pets,
+                actions: actions,
+                isEditing: isEditing
+            )
+
+        case .error(let error):
+            ContentUnavailableView {
+                Label("Не удалось загрузить питомцев", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error.localizedDescription)
+            } actions: {
+                PrimaryButton(
+                    title: "Повторить",
+                    action: {
+                        Task {
+                            await viewModel.refresh()
+                        }
+                    },
+                    size: .medium
+                )
+                .frame(maxWidth: 200)
+            }
+            .containerRelativeFrame(.vertical)
         }
     }
 }
 
-#Preview {
-    PetScreen(
-        viewModel: .mock,
-        ownerUUID: "",
-        openPetAdding: {},
-        openPetProfile: { id in }
-    )
+#Preview("Питомцы") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .preview(),
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
     .PreviewAppEnvironment()
+}
+
+#Preview("Пустой список") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .previewEmpty,
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Ошибка") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .previewError,
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .preview(),
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

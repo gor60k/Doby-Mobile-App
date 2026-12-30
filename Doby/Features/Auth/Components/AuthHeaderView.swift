@@ -3,17 +3,16 @@ import SwiftUI
 struct AuthHeaderView: View {
     let title: String
     let subtitle: String
-    
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DSSpacing.xs) {
             Text(title)
-                .font(.system(.title, design: .rounded, weight: .bold))
-            
+                .dsTextStyle(.display, color: DSColors.textPrimary)
+
             Text(subtitle)
-                .font(.system(.subheadline, design: .rounded))
-                .foregroundStyle(.secondary)
+                .dsTextStyle(.subheadline, color: DSColors.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 24)
+        .padding(.top, DSSpacing.xl)
     }
 }

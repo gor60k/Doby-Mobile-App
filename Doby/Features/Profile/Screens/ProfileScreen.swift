@@ -1,142 +1,203 @@
 import SwiftUI
 
 struct ProfileScreen: View {
-    @Environment(PetStorage.self) private var petStorage
-    @Environment(PrimaryColorService.self) var primaryColorService
-    @Environment(DisplayModeService.self) var displayModeService
-    
+
+    private struct QRPresentation: Identifiable {
+        let id: String
+        let imageURL: String?
+    }
+
+    private struct GalleryPresentation: Identifiable {
+        let id = UUID()
+        let initialPage: Int
+    }
+
+    // MARK: - ViewModels
+
     @State private var viewModel: ProfileViewModel
-    @State private var profilePetsViewModel: ProfilePetsViewModel
-    @State private var profileOrdersViewModel: ProfileOrdersViewModel
-    
-    @State private var currentPage: Int = 1
-    @State private var selection: ProfileDetailsTab = .about
-    
-    @State private var showQRSheet = false
-    
-    let options = ProfileDetailsTab.allCases
-    
-    let openSettings: () -> Void
-    let openPetAdding: () -> Void
-    let openPetProfile: (Int) -> Void
-    
+    @State private var ordersViewModel: ProfileOrdersViewModel
+
+    // MARK: - State
+
+    @State private var qrPresentation: QRPresentation?
+    @State private var galleryPresentation: GalleryPresentation?
+
+    // MARK: - Dependencies
+
+    let profileNavigation: ProfileNavigation
+
+    // MARK: - Init
+
     init(
         viewModel: ProfileViewModel,
-        profilePetsViewModel: ProfilePetsViewModel,
-        profileOrdersViewModel: ProfileOrdersViewModel,
-        
-        openSettings: @escaping () -> Void,
-        openPetAdding: @escaping () -> Void,
-        opentPetProfile: @escaping (Int) -> Void,
+        ordersViewModel: ProfileOrdersViewModel,
+        profileNavigation: ProfileNavigation
     ) {
         _viewModel = State(initialValue: viewModel)
-        _profilePetsViewModel = State(initialValue: profilePetsViewModel)
-        _profileOrdersViewModel = State(initialValue: profileOrdersViewModel)
-        
-        self.openSettings = openSettings
-        self.openPetAdding = openPetAdding
-        self.openPetProfile = opentPetProfile
+        _ordersViewModel = State(initialValue: ordersViewModel)
+        self.profileNavigation = profileNavigation
     }
-    
+
+    // MARK: - Body
+
     var body: some View {
-        ScrollView {
-            // MARK: - Шапка профиля
-            ProfileHeaderView(
-                uuid: viewModel.user?.uuid,
-                username: viewModel.user?.username,
-                firstName: viewModel.user?.firstName,
-                lastName: viewModel.user?.lastName,
-                cityName: viewModel.user?.city?.name
+        content
+            .dsSurfaceBackground()
+            .environment(\.userTarget, viewModel.target)
+            .toolbar(
+                viewModel.target.isCurrentUser ? .visible : .hidden,
+                for: .tabBar
             )
-                .padding(.horizontal)
-                .padding(.bottom, 10)
-            
-            // MARK: - Секция с питомцами юзера
-            PrimaryCollapsibleSection(title: "Питомцы") {
-                ProfilePetsView(
-                    currentPage: profilePetsViewModel.currentPage,
-                    pets: petStorage.pets,
-                    openPetAdding: { openPetAdding() },
-                    openPetProfile: { id in
-                        openPetProfile(id)
-                    }
-                )
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 10)
-            
-            // MARK: - Секция с деталями юзера (обо мне и отзывы)
-            PrimaryCollapsibleSection(title: "Подробнее") {
-                ProfileDetailsView(
-                    selection: $selection,
-                    aboutValue: .about,
-                    feedbackValue: .feedback,
-                    options: options,
-                    title: { $0.rawValue },
-                    bio: viewModel.user?.bio ?? "",
-                    buttonAction: { openSettings() }
-                )
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 10)
-            
-            // MARK: - Секция с историей заказов
-            if displayModeService.isOwner {
-                PrimaryCollapsibleSection(title: "История заказов") {
-                    VStack(spacing: 12) {
-                        ForEach(profileOrdersViewModel.orders, id: \.self) { order in
-                            PrimaryOrderCard(order: order)
+            .profileToolbar(
+                isCurrentUser: viewModel.target.isCurrentUser,
+                onEditTap: profileNavigation.openSettings
+            )
+            .fullScreenCover(item: $qrPresentation) { presentation in
+                ProfileQRScreen(
+                    showQRSheet: Binding(
+                        get: { qrPresentation != nil },
+                        set: { isPresented in
+                            if !isPresented {
+                                qrPresentation = nil
+                            }
                         }
+                    ),
+                    userUUID: presentation.id,
+                    userImageURL: presentation.imageURL,
+                    onScanCompleted: {
+                        qrPresentation = nil
                     }
+                )
+            }
+            .fullScreenCover(item: $galleryPresentation) { presentation in
+                if let user = viewModel.user {
+                    PrimaryGallary(
+                        fullName: userDisplayName(for: user),
+                        photos: ProfileGalleryPhotos.ordered(from: user.photos ?? []),
+                        initialPage: presentation.initialPage,
+                        hidePhotoGallary: {
+                            galleryPresentation = nil
+                        }
+                    )
+                    .presentationBackground(.clear)
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 10)
             }
-        }
-        .padding(.top, 60)
-        .ignoresSafeArea(edges: .top)
-        .scrollIndicators(.hidden)
-        .profileToolbar(
-            onEditTap: { openSettings() },
-            onQRScanTap: {
-                showQRSheet = true
+            .task {
+                if viewModel.loadable.isLoaded {
+                    await viewModel.refresh()
+                } else {
+                    await viewModel.loadIfNeeded()
+                }
             }
+    }
+
+    private func openQRSheet() {
+        guard let user = viewModel.user else { return }
+        qrPresentation = QRPresentation(
+            id: user.uuid,
+            imageURL: ProfileGalleryPhotos.ordered(from: user.photos ?? []).first?.imageURL
         )
-        .fullScreenCover(isPresented: $showQRSheet) {
-            ProfileQRScreen(
-                showQRSheet: $showQRSheet,
-                userUUID: viewModel.user?.uuid ?? "",
-                userImageURL: ""
-            )
+    }
+
+    private func userDisplayName(for user: User) -> String {
+        let parts = [user.firstName, user.lastName]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if !parts.isEmpty {
+            return parts.joined(separator: " ")
         }
-        .task {
-            if displayModeService.isVisitor {
-                Task {
-                    await viewModel.fetchUser()
+        return user.username.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // MARK: - Content
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.loadable.state {
+
+        case .idle, .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+        case .loaded(let profile):
+            ProfileContentView(
+                user: profile.user,
+                pets: profile.pets,
+                orders: ordersViewModel.orders,
+                target: viewModel.target,
+                isStale: viewModel.loadable.isStale,
+                profileNavigation: profileNavigation,
+                onPhotoTap: { index in
+                    galleryPresentation = GalleryPresentation(initialPage: index)
+                },
+                onQRTap: openQRSheet,
+                onRefresh: {
+                    await viewModel.refresh()
                 }
+            )
+
+        case .error(let error):
+            ContentUnavailableView {
+                Label("Не удалось загрузить профиль", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error.localizedDescription)
+            } actions: {
+                PrimaryButton(
+                    title: "Повторить",
+                    action: {
+                        Task {
+                            await viewModel.refresh()
+                        }
+                    },
+                    size: .medium
+                )
+                .frame(maxWidth: 200)
             }
-        }
-        .refreshable {
-            await viewModel.fetchUser()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
 
-#Preview {
-    let displayModeService = DisplayModeService(mode: .owner)
-    
+#Preview("Мой профиль") {
     NavigationStack {
         ProfileScreen(
-            viewModel: .mock,
-            profilePetsViewModel: .mock,
-            profileOrdersViewModel: .mock,
-            openSettings: {},
-            openPetAdding: {},
-            opentPetProfile: { _ in }
+            viewModel: .preview(),
+            ordersViewModel: .mock,
+            profileNavigation: .preview
         )
-        .PreviewAppEnvironment(
-            displayModeService: displayModeService
-        )
-        .environment(ProfileRouter())
     }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Чужой профиль") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .previewOtherUser,
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Ошибка") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .previewError,
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .preview(),
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

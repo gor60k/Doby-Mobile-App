@@ -1,35 +1,25 @@
 import SwiftUI
 
 struct ProfileToolbarModifier: ViewModifier {
-    @Environment(DisplayModeService.self) private var displayModeService
-    
+    @Environment(\.dsPalette) private var palette
+
+    let isCurrentUser: Bool
     let onEditTap: () -> Void
-    let onQRScanTap: () -> Void
-    
+
     func body(content: Content) -> some View {
         content
             .toolbar {
-                if displayModeService.isOwner {
+                if isCurrentUser {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Изм.", action: onEditTap)
-                        .tint(.primary)
+                        Button("Настройки", systemImage: "gearshape", action: onEditTap)
+                            .tint(palette.ink)
                     }
-                    
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Поделиться", systemImage: "qrcode", action: onQRScanTap)
-                        .tint(.primary)
-                    }
-                } else if displayModeService.isVisitor {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Поделиться", systemImage: "qrcode", action: onQRScanTap)
-                        .tint(.primary)
-                    }
-                    
+                } else {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Написать", systemImage: "message", action: {})
-                            .tint(.primary)
+                            .tint(palette.ink)
                     }
-                    
+
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button("Пожаловаться", systemImage: "flag") {
@@ -51,6 +41,7 @@ struct ProfileToolbarModifier: ViewModifier {
                             }
                         } label: {
                             Image(systemName: "ellipsis")
+                                .foregroundStyle(palette.ink)
                         }
                     }
                 }
@@ -60,12 +51,12 @@ struct ProfileToolbarModifier: ViewModifier {
 
 extension View {
     func profileToolbar(
-        onEditTap: @escaping () -> Void,
-        onQRScanTap: @escaping () -> Void
+        isCurrentUser: Bool,
+        onEditTap: @escaping () -> Void
     ) -> some View {
         modifier(ProfileToolbarModifier(
-            onEditTap: onEditTap,
-            onQRScanTap: onQRScanTap
+            isCurrentUser: isCurrentUser,
+            onEditTap: onEditTap
         ))
     }
 }

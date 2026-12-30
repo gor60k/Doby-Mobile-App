@@ -3,31 +3,16 @@ import SwiftUI
 struct PetAddingSubmitView: View {
     let addPet: () -> Void
     let isLoading: Bool
-    
+
     var body: some View {
         Section {
-            Button {
-                addPet()
-            } label: {
-                HStack {
-                    if isLoading {
-                        ProgressView()
-                    } else {
-                        Text("Добавить питомца")
-                            .fontWeight(.semibold)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
+            PrimaryButton(
+                title: isLoading ? "Добавляем…" : "Добавить питомца",
+                isEnabled: !isLoading,
+                action: addPet
+            )
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
         }
-    }
-}
-
-#Preview {
-    Form {
-        PetAddingSubmitView(
-            addPet: {},
-            isLoading: false
-        )
     }
 }

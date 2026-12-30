@@ -1,11 +1,9 @@
 import Foundation
 
-struct UpdateUserRequest: Codable {
+nonisolated struct UpdateUserRequest: Codable, Sendable {
     let first_name: String?
     let last_name: String?
-    let patronymic: String?
     let phone: String?
-    let avatar: String?
     let city: Int?
     let bio: String?
 }

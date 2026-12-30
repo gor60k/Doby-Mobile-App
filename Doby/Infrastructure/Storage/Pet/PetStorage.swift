@@ -1,112 +1,118 @@
 import Foundation
+import GRDB
 import Observation
+import os
 
 @MainActor
 @Observable
 final class PetStorage {
-    private let actor = PetStorageActor()
-    
-    var pets: [Pet] = []
-    
-    init(loadFromDisk: Bool = true) {
-        guard loadFromDisk else { return }
-        
-        Task {
-            await load()
-        }
-    }
-    
-    func load() async {
-        let loaded = await actor.load()
-        self.pets = loaded
-    }
-    
-    func set(_ pets: [Pet]) {
-        self.pets = pets
-        persist()
-    }
-    
-    func update(_ pet: Pet) {
-        if let index = pets.firstIndex(where: { $0.id == pet.id }) {
-            pets[index] = pet
-        } else {
-            pets.append(pet)
-        }
-        persist()
-    }
-    
-    func patch(
-        with petId: Int,
-        mutate: (inout Pet) -> Void
-    ) {
-        guard let index = pets.firstIndex(where: { $0.id == petId }) else { return }
-        
-        mutate(&pets[index])
-        persist()
-    }
-    
-    func remove(id: Int) {
-        pets = pets.filter { $0.id != id }
-        persist()
-    }
-    
-    func clear() {
-        pets.removeAll()
-        persist()
-    }
-    
-    private func persist() {
-        let snapshot = pets
-        Task {
-            await actor.save(snapshot)
-        }
-    }
-}
+    private let actor: PetStorageActor
+    private let logService = LogService.shared
+    private var ownerUUID: String?
+    @ObservationIgnored private var observationTask: Task<Void, Never>?
 
-extension PetStorage {
-    static var mock: PetStorage {
-        let storage = PetStorage(loadFromDisk: false)
-        
-        storage.pets = [
-            Pet(
-                id: 1,
-                petType: .dog,
-                ownerUUID: "",
-                name: "Варя",
-                age: 4,
-                gender: .female,
-                height: 20,
-                weight: 6,
-                breedName: "Вест Хайлен Уайт Терьер",
-                dietType: "Натуральное питание + сухой корм супер-премиум класса",
-                dietPatterns: "Ест 2 раза в день, любит индейку и овощи, пьёт много воды, иногда выпрашивает лакомства",
-                warningTags: [
-                    "Аллергия",
-                    "Чувствительное пищеварение",
-                    "Боится громких звуков",
-                    "Нельзя курицу",
-                    "Склонность к перееданию"
-                ],
-                specificTags: [
-                    "Любит сыр",
-                    "Обожает прогулки",
-                    "Спит только с игрушкой",
-                    "Дружелюбна к детям",
-                    "Знает команды"
-                ],
-                additionalInfo: "Описание питомца",
-                dietAdditionalInfo: "Аллергия на курицу. Нельзя сладкое и трубчатые кости. В период линьки принимает витамины для шерсти.",
-                photos: [
-                    PetPhoto(
-                        id: 1,
-                        imageURL: "PetAvatarPlaceholder",
-                        orderNumber: 1,
-                        isMain: true
-                    )
-                ]
-            )
-        ]
-        
-        return storage
+    /// nil, пока первая выборка из БД не пришла
+    private(set) var pets: [Pet]?
+
+    init(actor: PetStorageActor) {
+        self.actor = actor
+    }
+
+    // MARK: - Подписка
+
+    /// Вызывать после входа или при смене пользователя
+    func start(ownerUUID: String) {
+        guard self.ownerUUID != ownerUUID else { return }
+        stop()
+        self.ownerUUID = ownerUUID
+
+        let source = actor.observeAll(ownerUUID: ownerUUID)
+        observationTask = Task { [weak self] in
+            do {
+                for try await items in source {
+                    guard let self, self.ownerUUID == ownerUUID, !Task.isCancelled else { return }
+                    self.pets = PetRecordMapper.mapToDomain(from: items)
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                self?.logService.database.error("Pets observation failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Вызывать при логауте
+    func stop() {
+        observationTask?.cancel()
+        observationTask = nil
+        ownerUUID = nil
+        pets = nil
+    }
+
+    // MARK: - Кэш (память + SQLite fallback)
+
+    func cachedPets(ownerUUID: String) async -> [Pet]? {
+        if self.ownerUUID == ownerUUID, let pets {
+            return pets
+        }
+
+        do {
+            let snapshots = try await actor.fetchAll(ownerUUID: ownerUUID)
+            guard !snapshots.isEmpty else { return nil }
+            return PetRecordMapper.mapToDomain(from: snapshots)
+        } catch {
+            logService.database.error("Failed to read cached pets: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    func cachedPet(id: Int) async -> Pet? {
+        if let pet = pets?.first(where: { $0.id == id }) {
+            return pet
+        }
+
+        do {
+            return try await pet(id: id)
+        } catch {
+            logService.database.error("Failed to read cached pet \(id): \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    // MARK: - CRUD
+
+    func set(_ pets: [Pet], ownerUUID: String? = nil) async throws {
+        guard let targetOwnerUUID = ownerUUID ?? self.ownerUUID else { return }
+        let items = PetRecordMapper.mapToRecord(from: pets)
+        try await actor.replaceAll(items, ownerUUID: targetOwnerUUID)
+    }
+
+    func update(_ pet: Pet) async throws {
+        let snapshot = PetRecordMapper.mapToRecord(from: pet)
+        try await actor.save(snapshot.pet, with: snapshot.photos)
+    }
+
+    func patch(with petId: Int, mutate: (inout Pet) -> Void) async throws {
+        var existingPet = pets?.first(where: { $0.id == petId })
+        if existingPet == nil {
+            existingPet = try await pet(id: petId)
+        }
+        guard var pet = existingPet else { return }
+        mutate(&pet)
+        try await update(pet)
+    }
+
+    func remove(id: Int) async throws {
+        try await actor.delete(by: id)
+    }
+
+    func clear(ownerUUID: String? = nil) async throws {
+        guard let targetOwnerUUID = ownerUUID ?? self.ownerUUID else { return }
+        try await actor.deleteAll(ownerUUID: targetOwnerUUID)
+    }
+
+    func pet(id: Int) async throws -> Pet? {
+        guard let record = try await actor.fetch(with: id) else { return nil }
+        return PetRecordMapper.mapToDomain(from: record)
     }
 }

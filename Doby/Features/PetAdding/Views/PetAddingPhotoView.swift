@@ -1,6 +1,5 @@
 import SwiftUI
 import PhotosUI
-import _PhotosUI_SwiftUI
 
 struct PetAddingPhotoView: View {
     @Binding var selectedPhotoItems: [PhotosPickerItem]
@@ -19,8 +18,8 @@ struct PetAddingPhotoView: View {
 
             if !selectedPhotoItems.isEmpty {
                 Text("Выбрано фото: \(selectedPhotoItems.count)")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .dsTextStyle(.footnote, color: DSColors.textSecondary)
+                    .monospacedDigit()
             }
         }
     }

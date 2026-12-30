@@ -1,33 +1,48 @@
 import SwiftUI
 
 struct RootTabView: View {
-    @Environment(PrimaryColorService.self) var primaryColorService
-    
-    @State private var selectedTab: RootTab = .profile
+    @Environment(\.dsPalette) private var palette
+
+    @State private var selectedTab: RootTab = .pet
+    @State private var pendingProfileUUID: String?
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            PetStack()
-                .tabItem { Label(RootTab.pet.title, systemImage: RootTab.pet.icon) }
-                .tag(RootTab.pet)
+            Tab(RootTab.pet.title, systemImage: RootTab.pet.icon, value: RootTab.pet) {
+                PetStack()
+            }
 
-            OrdersStack()
-                .tabItem { Label(RootTab.orders.title, systemImage: RootTab.orders.icon) }
-                .tag(RootTab.orders)
+            Tab(RootTab.orders.title, systemImage: RootTab.orders.icon, value: RootTab.orders) {
+                OrdersStack()
+            }
 
-            ChatStack()
-                .tabItem { Label(RootTab.chat.title, systemImage: RootTab.chat.icon) }
-                .tag(RootTab.chat)
+            Tab(RootTab.chat.title, systemImage: RootTab.chat.icon, value: RootTab.chat) {
+                ChatStack()
+            }
 
-            ProfileStack()
-                .tabItem { Label(RootTab.profile.title, systemImage: RootTab.profile.icon) }
-                .tag(RootTab.profile)
+            Tab(RootTab.profile.title, systemImage: RootTab.profile.icon, value: RootTab.profile) {
+                ProfileStack(pendingProfileUUID: $pendingProfileUUID)
+            }
         }
-        .tint(primaryColorService.primaryColor.color)
+        .tint(palette.ink)
+        .onOpenURL { url in
+            guard let deepLink = DeepLinkManager.parse(url: url) else { return }
+
+            switch deepLink {
+            case .profile(let uuid):
+                selectedTab = .profile
+                pendingProfileUUID = uuid
+            }
+        }
     }
 }
 
-#Preview {
+#Preview("Приложение") {
     RootTabView()
         .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная · Небесный") {
+    RootTabView()
+        .PreviewAppEnvironment(theme: .dark, primaryColor: .blue)
 }

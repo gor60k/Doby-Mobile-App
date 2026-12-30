@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AuthStack: View {
-    @Environment(\.appContainer) private var appContainer
+    @Environment(AppContainer.self) private var appContainer
     
     @State private var authRouter = AuthRouter()
     
@@ -11,7 +11,7 @@ struct AuthStack: View {
                 .navigationDestination(for: AuthRoute.self) { route in
                     switch route {
                     case .signUp:
-                        SignUpScreen(viewMode: appContainer.makeAuthViewModel())
+                        SignUpScreen(viewModel: appContainer.makeAuthViewModel())
                     }
                 }
         }

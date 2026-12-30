@@ -1,105 +1,143 @@
 import SwiftUI
-import Kingfisher
-import QRCode
-import VisionKit
-internal import Vision
 
 struct ProfileQRScreen: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
+    @Environment(\.openURL) private var openURL
+
     @Binding var showQRSheet: Bool
-    
+
     @State private var viewModel: ProfileQRViewModel?
     @State private var showScanner = false
-    @State private var scannedCode: String?
-    
+    @State private var invalidQRMessage: String?
+
     let userUUID: String
     let userImageURL: String?
-    
+
+    let onScanCompleted: () -> Void
+
     private var qrCodeImage: UIImage? {
-        return viewModel?.qrImage
+        viewModel?.qrImage
     }
-    
-    private var backgroundImageString: String {
-        let color = primaryColorService.primaryColor
-        switch color {
-        case .yellow: return "QRScreenBackgroundYellow"
-        case .blue: return "QRScreenBackgroundBlue"
-        case .green: return "QRScreenBackgroundGreen"
-        }
-        
-    }
-    
+
     init(
         showQRSheet: Binding<Bool>,
         userUUID: String,
         userImageURL: String?,
+        onScanCompleted: @escaping () -> Void
     ) {
         self._showQRSheet = showQRSheet
         self.userUUID = userUUID
         self.userImageURL = userImageURL
+        self.onScanCompleted = onScanCompleted
     }
-    
+
     var body: some View {
-        VStack {
-            VStack(spacing: 28) {
-                ProfileQRAvatarView(avatarURL: viewModel?.avatarURL)
-
-                ProfileQRImageView(qrCodeImage: qrCodeImage)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 24)
-
-            Spacer()
-            
-            ProfileQRBottomView(
-                showQRSheet: $showQRSheet,
-                showScanner: $showScanner
-            )
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(8)
-        .padding(.bottom, 0)
-        .background {
-            Image(backgroundImageString)
-                .resizable()
-                .scaledToFill()
+        ZStack {
+            DSColors.bgCanvas
                 .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                topBar
+
+                Spacer(minLength: DSSpacing.md)
+
+                // Единая фокусная карточка с аватаром на верхней кромке
+                ZStack(alignment: .top) {
+                    ProfileQRImageView(qrCodeImage: qrCodeImage)
+                        .padding(.top, 40)
+
+                    ProfileQRAvatarView(avatarURL: viewModel?.avatarURL)
+                }
+                .padding(.horizontal, DSSpacing.xl)
+
+                Spacer(minLength: DSSpacing.lg)
+
+                ProfileQRBottomView(
+                    showScanner: $showScanner,
+                    shareURL: viewModel?.shareURL
+                )
+            }
         }
-        .ignoresSafeArea(.container, edges: .bottom)
         .fullScreenCover(isPresented: $showScanner) {
             PrimaryQRScannerView(
-                onScan: { code in
-                    scannedCode = code
-                    showScanner = false
-
-                    if let url = URL(string: code) {
-                        UIApplication.shared.open(url)
-                    }
-                },
+                onScan: handleScannedCode(_:),
                 onClose: {
                     showScanner = false
                 }
             )
-            .ignoresSafeArea(.all)
+        }
+        .alert(
+            "Неверный QR-код",
+            isPresented: Binding(
+                get: { invalidQRMessage != nil },
+                set: { if !$0 { invalidQRMessage = nil } }
+            ),
+            presenting: invalidQRMessage
+        ) { _ in
+            Button("ОК", role: .cancel) {}
+        } message: { message in
+            Text(message)
         }
         .task {
             if viewModel == nil {
                 viewModel = ProfileQRViewModel(
                     userUUID: userUUID,
-                    userImageURL: userImageURL,
-                    primaryColor: primaryColorService.primaryColor.color
+                    userImageURL: userImageURL
                 )
             }
         }
     }
+
+    private var topBar: some View {
+        HStack {
+            Spacer()
+
+            UtilityButton(
+                action: { showQRSheet = false },
+                icon: "xmark",
+                variant: .surface
+            )
+            .accessibilityLabel("Закрыть")
+        }
+        .padding(.horizontal, DSSpacing.xl)
+        .padding(.top, DSSpacing.xs)
+    }
+
+    private func handleScannedCode(_ code: String) {
+        showScanner = false
+
+        guard let url = URL(string: code.trimmingCharacters(in: .whitespacesAndNewlines)),
+              DeepLinkManager.parse(url: url) != nil else {
+            invalidQRMessage = "Отсканированный QR-код не относится к профилю Doby"
+            return
+        }
+
+        onScanCompleted()
+        Task { @MainActor in
+            openURL(url)
+        }
+    }
 }
 
-#Preview {
+#Preview("QR-код") {
+    @Previewable @State var showQRSheet = true
+
     ProfileQRScreen(
-        showQRSheet: .constant(true),
-        userUUID: "1",
-        userImageURL: ""
+        showQRSheet: $showQRSheet,
+        userUUID: PreviewFixtures.currentUserUUID,
+        userImageURL: nil,
+        onScanCompleted: {}
     )
     .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    @Previewable @State var showQRSheet = true
+
+    ProfileQRScreen(
+        showQRSheet: $showQRSheet,
+        userUUID: PreviewFixtures.currentUserUUID,
+        userImageURL: nil,
+        onScanCompleted: {}
+    )
+    .PreviewAppEnvironment(theme: .dark)
 }

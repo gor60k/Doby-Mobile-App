@@ -1,114 +1,143 @@
 import SwiftUI
-import PhotosUI
 
 struct SettingsScreen: View {
-    @Environment(ProfileRouter.self) private var router
-    @Environment(UserStorage.self) private var userStorage
-    @Environment(\.appContainer) private var appContainer
     @Environment(\.dismiss) private var dismiss
-    
-    private var sessionService: SessionService { appContainer.sessionService }
-    
+    @Environment(\.dsPalette) private var palette
+
     @State private var viewModel: SettingsViewModel
-    
-    @State private var selectedAvatarItem: PhotosPickerItem?
-    
-    // MARK: - Функции для перехода на дочерние экраны
-    let openSettingsAppearance: () -> Void
-    let openSettingsPrivacy: () -> Void
-    let openSettingsNotifications: () -> Void
-    
-    private func logout() {
+    @State private var isLogoutConfirmationPresented = false
+
+    let settingsNavigation: SettingsNavigation
+
+    private func requestLogout() {
+        isLogoutConfirmationPresented = true
+    }
+
+    private func confirmLogout() {
         Task {
             await viewModel.logout()
-            sessionService.setAuthenticated(false)
         }
     }
-    
+
     private func saveChanges() {
         Task {
-            await viewModel.updateUser()
-            router.pop()
-        }
-    }
-    
-    init(
-        viewModel: SettingsViewModel,
-        
-        openSettingsAppearance: @escaping () -> Void,
-        openSettingsPrivacy: @escaping () -> Void,
-        openSettingsNotifications: @escaping () -> Void
-    ) {
-        _viewModel = State(initialValue: viewModel)
-        
-        self.openSettingsAppearance = openSettingsAppearance
-        self.openSettingsPrivacy = openSettingsPrivacy
-        self.openSettingsNotifications = openSettingsNotifications
-    }
-    
-    var body: some View {
-        Form {
-            SettingsPhotosPickerView(
-                selectedAvatarItem: $selectedAvatarItem,
-                selectedAvatarImage: $viewModel.selectedAvatarImage
-            )
-            
-            SettingsPersonalInfoView(
-                name: $viewModel.firstName,
-                surname: $viewModel.lastName,
-                phone: $viewModel.phone,
-                selectedCityId: $viewModel.selectedCityId,
-                cities: viewModel.cities,
-            )
-            
-            SettingsBIOView(bio: $viewModel.bio)
-            
-            SettingsAccountInfoView(
-                email: $viewModel.email
-            )
-            
-//            SettingsPetServicesView(action: {
-//                router.push(.petSettings())
-//            })
-            
-            SettingsAppView(
-                appearanceAction: { openSettingsAppearance() },
-                privacyAction: { openSettingsPrivacy() },
-                notificationsAction: { openSettingsNotifications() }
-            )
-            
-            Section("Аккаунт") {
-                Button("Выйти") {
-                    logout()
-                }
-                .foregroundColor(.red)
-                .frame(maxWidth: .infinity, alignment: .center)
+            let didSave = await viewModel.updateUser()
+
+            if didSave {
+                dismiss()
             }
         }
+    }
+
+    private var actions: SettingsContentActions {
+        .init(
+            uploadPhoto: viewModel.uploadPhoto(_:),
+            openAppearance: settingsNavigation.openSettingsAppearance,
+            openPrivacy: settingsNavigation.openSettingsPrivacy,
+            openNotifications: settingsNavigation.openSettingsNotifications,
+            logout: requestLogout
+        )
+    }
+
+    init(
+        viewModel: SettingsViewModel,
+        settingsNavigation: SettingsNavigation
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.settingsNavigation = settingsNavigation
+    }
+
+    var body: some View {
+        Group {
+            switch viewModel.loadable.state {
+            case .idle, .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            case .loaded:
+                SettingsContentView(
+                    form: $viewModel.form,
+                    cities: viewModel.cities,
+                    photoURL: viewModel.photoURL,
+                    photoPickerViewModel: viewModel.photoPickerViewModel,
+                    actions: actions
+                )
+
+            case .error(let error):
+                ContentUnavailableView {
+                    Label("Не удалось загрузить настройки", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(error.localizedDescription)
+                } actions: {
+                    PrimaryButton(
+                        title: "Повторить",
+                        action: {
+                            Task {
+                                await viewModel.refresh()
+                            }
+                        },
+                        size: .medium
+                    )
+                    .frame(maxWidth: 200)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .dsCanvasBackground()
+        .tint(palette.ink)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Настройки")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .settingsToolbar(onSave: { saveChanges() })
-        .task(id: selectedAvatarItem) {
-            guard let selectedAvatarItem else { return }
-            await viewModel.handleAvatarSelection(selectedAvatarItem)
-        }
+        .settingsToolbar(
+            isSaveDisabled: !viewModel.loadable.isLoaded || viewModel.isLoading,
+            onSave: saveChanges
+        )
         .task {
-            await viewModel.fetchCities()
+            await viewModel.loadIfNeeded()
         }
+        .confirmationDialog(
+            "Выйти из аккаунта?",
+            isPresented: $isLogoutConfirmationPresented,
+            titleVisibility: .visible
+        ) {
+            Button("Выйти", role: .destructive) {
+                confirmLogout()
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Для повторного входа потребуется ввести логин и пароль.")
+        }
+        .errorAlert(for: viewModel)
     }
 }
 
-#Preview {
-    SettingsScreen(
-        viewModel: .mock,
-        openSettingsAppearance: {},
-        openSettingsPrivacy: {},
-        openSettingsNotifications: {}
-    )
+#Preview("Настройки") {
+    NavigationStack {
+        SettingsScreen(
+            viewModel: .preview(),
+            settingsNavigation: .preview
+        )
+    }
     .PreviewAppEnvironment()
-    .environment(ProfileRouter())
-    .environment(UserStorage())
 }
 
+#Preview("Ошибка") {
+    NavigationStack {
+        SettingsScreen(
+            viewModel: .previewError,
+            settingsNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        SettingsScreen(
+            viewModel: .preview(),
+            settingsNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
+}

@@ -22,12 +22,13 @@ struct PrimaryTabsPager<Content: View>: View {
                     .frame(width: geometry.size.width)
             }
             .offset(x: -CGFloat(selectedIndex) * geometry.size.width)
-            .animation(.easeInOut, value: selectedIndex)
+            .animation(DSMotion.standard, value: selectedIndex)
             .gesture(
                 DragGesture()
                     .onEnded { value in
                         let threshold = geometry.size.width / 3
-                        if value.translation.width < -threshold && selectedIndex < 2 {
+                        let maxIndex = max(pageCount - 1, 0)
+                        if value.translation.width < -threshold && selectedIndex < maxIndex {
                             selectedIndex += 1
                         } else if value.translation.width > threshold && selectedIndex > 0 {
                             selectedIndex -= 1

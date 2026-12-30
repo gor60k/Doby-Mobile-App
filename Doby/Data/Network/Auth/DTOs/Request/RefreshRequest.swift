@@ -1,5 +1,5 @@
 import Foundation
 
-struct RefreshRequest: Codable {
+nonisolated struct RefreshRequest: Codable, Sendable {
     let refresh: String
 }

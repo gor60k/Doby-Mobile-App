@@ -1,15 +1,11 @@
 extension AppContainer {
     // MARK: - Profile
-    func makeProfileViewModel() -> ProfileViewModel {
+    func makeProfileViewModel(with target: ProfileTarget) -> ProfileViewModel {
         ProfileViewModel(
             userRepository: userRepository,
             petRepository: petRepository,
-            storage: userStorage
+            target: target
         )
-    }
-    
-    func makeProfilePetsViewModel() -> ProfilePetsViewModel {
-        ProfilePetsViewModel(petRepository: petRepository)
     }
     
     func makeProfileOrdersViewModel() -> ProfileOrdersViewModel {

@@ -3,18 +3,16 @@ import Observation
 
 @MainActor
 @Observable
-final class ChatViewModel {
+final class ChatViewModel: ViewModel {
     private let storage: ChatStorage
-    private let socket :WebSocketService
+    private let socket: WebSocketService
     
-//    var messages: [Message] { storage.messages }
-    
-    let chatId: Int64
+    let chatId: Int
     
     init(
         storage: ChatStorage,
         socket: WebSocketService,
-        chatId: Int64
+        chatId: Int
     ) {
         self.storage = storage
         self.socket = socket
@@ -22,14 +20,12 @@ final class ChatViewModel {
     }
     
     func start() {
-        storage.start(chatID: chatId)
-        
+        storage.start(chatID: Int64(chatId))
         socket.connect()
-        
-//        socket.onMessage = { [weak self] message in
-//            Task {
-//                await self?.handleIncoming(message)
-//            }
-//        }
+    }
+
+    func stop() {
+        socket.disconnect()
+        storage.stop()
     }
 }

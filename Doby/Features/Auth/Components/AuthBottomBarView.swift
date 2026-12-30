@@ -1,25 +1,28 @@
 import SwiftUI
 
 struct AuthBottomBarView: View {
-    @Environment(PrimaryColorService.self) var primaryColorService
-    
+    @Environment(\.dsPalette) private var palette
+
     let openSignUp: () -> Void
-    
+
     var body: some View {
-        HStack {
+        HStack(spacing: DSSpacing.xxs) {
             Text("Нет аккаунта?")
-                .font(.system(.caption, design: .rounded))
-                .foregroundColor(.secondary)
-            Button(action: {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    openSignUp()
-                }
-            }) {
+                .dsTextStyle(.footnote, color: DSColors.textSecondary)
+
+            Button {
+                openSignUp()
+            } label: {
                 Text("Зарегистрироваться")
-                    .font(.system(.caption, design: .rounded))
-                    .foregroundColor(primaryColorService.primaryColor.color)
-                    .underline()
+                    .dsTextStyle(.footnote, color: palette.ink)
+//                    .frame(minHeight: DSSpacing.minTouchTarget)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
         }
     }
+}
+
+#Preview {
+    AuthBottomBarView(openSignUp: {})
 }

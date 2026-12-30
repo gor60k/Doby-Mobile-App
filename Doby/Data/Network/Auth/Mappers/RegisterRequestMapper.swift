@@ -1,6 +1,6 @@
-struct RegisterRequestMapper {
+nonisolated struct RegisterRequestMapper {
     static func map(input: RegisterInput) -> RegisterRequest {
-        return RegisterRequest(
+        RegisterRequest(
             username: input.username,
             password: input.password
         )
