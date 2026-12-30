@@ -1,16 +1,22 @@
 import Foundation
+import os
 
 actor TokenManager {
     private var refreshTask: Task<String, Error>?
+    private var sessionEpoch: UInt64 = 0
 
     private let authAPI: AuthAPIProtocol
-    private let keychainService: KeychainService
+    private let keychainService: any KeychainServiceProtocol
     private let sessionService: SessionService
     private let onSessionInvalidated: (@Sendable (String?) async -> Void)?
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.doby.app",
+        category: "auth"
+    )
 
     init(
         authAPI: AuthAPIProtocol,
-        keychainService: KeychainService,
+        keychainService: any KeychainServiceProtocol,
         sessionService: SessionService,
         onSessionInvalidated: (@Sendable (String?) async -> Void)? = nil
     ) {
@@ -20,11 +26,18 @@ actor TokenManager {
         self.onSessionInvalidated = onSessionInvalidated
     }
 
-    func getValidToken() async -> String? {
+    /// Сбрасывает текущий refresh и увеличивает эпоху сессии (вызывать при logout / новом входе).
+    func resetSession() {
+        sessionEpoch &+= 1
+        refreshTask?.cancel()
+        refreshTask = nil
+    }
+
+    func getValidToken() async throws -> String? {
         if let task = refreshTask {
-            return try? await task.value
+            return try await task.value
         }
-        return await keychainService.getToken(for: .accessToken)
+        return try await keychainService.getToken(for: .accessToken)
     }
 
     func refreshTokenIfNeeded(failedToken: String?) async throws -> String {
@@ -33,7 +46,7 @@ actor TokenManager {
         }
 
         if let failedToken,
-           let currentToken = await keychainService.getToken(for: .accessToken),
+           let currentToken = try await keychainService.getToken(for: .accessToken),
            currentToken != failedToken {
             return currentToken
         }
@@ -46,9 +59,11 @@ actor TokenManager {
             return try await task.value
         }
 
+        let capturedEpoch = sessionEpoch
+
         let task = Task<String, Error> {
-            guard let refreshToken = await keychainService.getToken(for: .refreshToken) else {
-                await invalidateSession()
+            guard let refreshToken = try await keychainService.getToken(for: .refreshToken) else {
+                await invalidateSessionIfCurrent(epoch: capturedEpoch)
                 throw AppError.unauthorized(message: nil)
             }
 
@@ -56,35 +71,75 @@ actor TokenManager {
                 let request = RefreshRequest(refresh: refreshToken)
                 let response = try await authAPI.refresh(request)
 
-                await keychainService.save(token: response.access, for: .accessToken)
-                await keychainService.save(token: response.refresh, for: .refreshToken)
+                try await commitRefreshedTokens(
+                    access: response.access,
+                    refresh: response.refresh,
+                    epoch: capturedEpoch
+                )
 
                 return response.access
             } catch {
                 if shouldInvalidateSession(error) {
-                    await invalidateSession()
+                    await invalidateSessionIfCurrent(epoch: capturedEpoch)
                 }
                 throw error
             }
         }
 
         refreshTask = task
-        defer { refreshTask = nil }
+        defer {
+            if refreshTask == task {
+                refreshTask = nil
+            }
+        }
         return try await task.value
     }
 
-    private func invalidateSession() async {
+    private func commitRefreshedTokens(
+        access: String,
+        refresh: String,
+        epoch: UInt64
+    ) async throws {
+        guard epoch == sessionEpoch, !Task.isCancelled else {
+            throw AppError.cancelled
+        }
+
+        try await keychainService.save(token: access, for: .accessToken)
+
+        guard epoch == sessionEpoch, !Task.isCancelled else {
+            throw AppError.cancelled
+        }
+
+        try await keychainService.save(token: refresh, for: .refreshToken)
+    }
+
+    private func invalidateSessionIfCurrent(epoch: UInt64) async {
+        guard epoch == sessionEpoch else { return }
+
+        sessionEpoch &+= 1
+        refreshTask = nil
+
         let currentUserUUID = await sessionService.currentUserUUID
-        await keychainService.deleteToken(for: .accessToken)
-        await keychainService.deleteToken(for: .refreshToken)
+        do {
+            try await keychainService.deleteToken(for: .accessToken)
+        } catch {
+            logger.error("Failed to delete access token on session invalidation: \(String(describing: error), privacy: .public)")
+        }
+        do {
+            try await keychainService.deleteToken(for: .refreshToken)
+        } catch {
+            logger.error("Failed to delete refresh token on session invalidation: \(String(describing: error), privacy: .public)")
+        }
         await onSessionInvalidated?(currentUserUUID)
         await sessionService.clear()
     }
 
     private func shouldInvalidateSession(_ error: Error) -> Bool {
-        if case .unauthorized = AppError.from(error) {
+        switch AppError.from(error) {
+        case .unauthorized, .forbidden:
             return true
+        default:
+            return false
         }
-        return false
     }
 }

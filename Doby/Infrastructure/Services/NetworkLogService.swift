@@ -3,28 +3,27 @@ import Foundation
 import os
 
 nonisolated final class NetworkLogService: EventMonitor {
+    static let maxLoggedBodyBytes = 4_096
+
     private static let redactedHeaders: Set<String> = [
         "authorization",
+        "proxy-authorization",
         "cookie",
         "set-cookie",
         "x-api-key"
     ]
 
-    private static let sensitivePaths: [String] = [
-        "/auth/login",
-        "/auth/register",
-        "/auth/token",
-        "/auth/refresh"
-    ]
-
-    private let logger = Logger(subsystem: "com.doby.app", category: "network")
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.doby.app",
+        category: "network"
+    )
 
     func requestDidFinish(_ request: Request) {
         #if DEBUG
         guard let httpRequest = request.request else { return }
 
         let method = httpRequest.httpMethod ?? "UNKNOWN"
-        let urlString = httpRequest.url?.absoluteString ?? ""
+        let urlString = Self.sanitizedURLString(from: httpRequest.url)
         let path = httpRequest.url?.path ?? ""
 
         logger.debug("→ \(method, privacy: .public) \(urlString, privacy: .public)")
@@ -51,7 +50,7 @@ nonisolated final class NetworkLogService: EventMonitor {
         let status = response.response?.statusCode
 
         #if DEBUG
-        let urlString = response.request?.url?.absoluteString ?? ""
+        let urlString = Self.sanitizedURLString(from: response.request?.url)
         let statusText = status.map(String.init) ?? "none"
         logger.debug("← \(method, privacy: .public) \(urlString, privacy: .public) [status: \(statusText, privacy: .public)]")
 
@@ -72,7 +71,17 @@ nonisolated final class NetworkLogService: EventMonitor {
         #endif
     }
 
-    private static func sanitizeHeaders(_ headers: [String: String]) -> String {
+    static func sanitizedURLString(from url: URL?) -> String {
+        guard let url else { return "" }
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return url.path
+        }
+        components.query = nil
+        components.fragment = nil
+        return components.string ?? url.path
+    }
+
+    static func sanitizeHeaders(_ headers: [String: String]) -> String {
         headers
             .map { key, value in
                 if redactedHeaders.contains(key.lowercased()) {
@@ -84,20 +93,43 @@ nonisolated final class NetworkLogService: EventMonitor {
             .joined(separator: ", ")
     }
 
-    private static func isSensitivePath(_ path: String) -> Bool {
-        let lowered = path.lowercased()
-        return sensitivePaths.contains { lowered.hasPrefix($0) }
+    static func isSensitivePath(_ path: String) -> Bool {
+        APIPathPolicy.isSensitivePath(path)
     }
 
-    private static func formatBody(_ data: Data) -> String {
+    static func formatBody(_ data: Data, maxBytes: Int = maxLoggedBodyBytes) -> String {
+        if data.count > maxBytes {
+            if let truncatedText = utf8Prefix(of: data, maxBytes: maxBytes) {
+                return "\(truncatedText)… <truncated, total \(data.count) bytes>"
+            }
+            return "<binary \(data.count) bytes>"
+        }
+
         if let jsonObject = try? JSONSerialization.jsonObject(with: data),
            let prettyData = try? JSONSerialization.data(withJSONObject: jsonObject, options: .prettyPrinted),
            let prettyJSON = String(data: prettyData, encoding: .utf8) {
+            if prettyData.count > maxBytes,
+               let truncatedJSON = utf8Prefix(of: prettyData, maxBytes: maxBytes) {
+                return "\(truncatedJSON)… <truncated, total \(data.count) bytes>"
+            }
             return prettyJSON
         }
         if let text = String(data: data, encoding: .utf8) {
             return text
         }
         return "<binary \(data.count) bytes>"
+    }
+
+    private static func utf8Prefix(of data: Data, maxBytes: Int) -> String? {
+        guard maxBytes > 0 else { return "" }
+        let upperBound = min(data.count, maxBytes)
+        let minBound = max(1, upperBound - 3)
+
+        for length in stride(from: upperBound, through: minBound, by: -1) {
+            if let text = String(data: data.prefix(length), encoding: .utf8) {
+                return text
+            }
+        }
+        return nil
     }
 }

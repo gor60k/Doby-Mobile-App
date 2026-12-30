@@ -72,7 +72,8 @@ final class AppContainer {
             storage: userStorage,
             petStorage: petStorage,
             session: sessionService,
-            keychain: keychainService
+            keychain: keychainService,
+            tokenManager: tokenManager
         )
         
         userRepository = UserRepository(
