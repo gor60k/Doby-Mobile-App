@@ -1,5 +1,4 @@
 import SwiftUI
-import Kingfisher
 
 struct ProfilePetCardView: View {
     enum Style {
@@ -173,15 +172,10 @@ struct ProfilePetCardView: View {
         Color.clear
             .background(palette.studio)
             .overlay {
-                if let fullImageURL {
-                    KFImage(fullImageURL)
-                        .placeholder {
-                            ProgressView()
-                                .tint(palette.onPrimary)
-                        }
-                        .resizable()
-                        .scaledToFill()
-                } else {
+                DSRemoteImage(url: fullImageURL) {
+                    ProgressView()
+                        .tint(palette.onPrimary)
+                } fallback: {
                     Image("PetAvatarPlaceholder")
                         .resizable()
                         .scaledToFill()

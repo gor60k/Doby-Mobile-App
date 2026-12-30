@@ -9,7 +9,13 @@ final class LoadableState<Value> {
 
     private(set) var state: LoadState<Value> = .idle
     private(set) var isStale = false
+    private(set) var isRefreshing = false
+    private(set) var staleError: Error?
     private var loadGeneration: UInt64 = 0
+
+    var phase: LoadPhase {
+        state.phase
+    }
 
     var content: Value? {
         state.value
@@ -41,6 +47,15 @@ final class LoadableState<Value> {
             }
         }
 
+        if isLoaded {
+            isRefreshing = true
+        }
+        defer {
+            if generation == loadGeneration {
+                isRefreshing = false
+            }
+        }
+
         // 2. Получаем актуальные данные
         do {
             let value = try await fetch()
@@ -50,6 +65,7 @@ final class LoadableState<Value> {
 
             state = .loaded(value)
             isStale = false
+            staleError = nil
         } catch {
             guard generation == loadGeneration else { return }
 
@@ -64,10 +80,13 @@ final class LoadableState<Value> {
                 return
             }
 
+            let userError = AppError.userFacingError(from: error)
             if isLoaded {
                 isStale = true
+                staleError = userError
             } else {
-                state = .error(AppError.userFacingError(from: error))
+                state = .error(userError)
+                staleError = nil
             }
         }
     }
@@ -77,16 +96,20 @@ final class LoadableState<Value> {
     func update(_ value: Value) {
         state = .loaded(value)
         isStale = false
+        staleError = nil
     }
 
     func setError(_ error: Error) {
         state = .error(AppError.userFacingError(from: error))
         isStale = false
+        staleError = nil
     }
 
     func reset() {
         loadGeneration &+= 1
         state = .idle
         isStale = false
+        isRefreshing = false
+        staleError = nil
     }
 }

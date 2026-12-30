@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// Универсальный контейнер профиля с параллакс-эффектом (фото остаётся на месте,
-/// контент наезжает поверх него) и закрепляемым компактным стеклянным хедером поверх всего контента.
+/// растягивается при pull-down, контент наезжает поверх него) и закрепляемым компактным стеклянным хедером.
 struct ProfileParallaxScrollView<Hero: View, HeaderCard: View, Content: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let heroHeight: CGFloat
     let cardOverlap: CGFloat
     let onRefresh: (@MainActor @Sendable () async -> Void)?
@@ -11,8 +13,8 @@ struct ProfileParallaxScrollView<Hero: View, HeaderCard: View, Content: View>: V
     @ViewBuilder let content: () -> Content
 
     @State private var scrollOffset: CGFloat = 0
-    @State private var topSafeArea: CGFloat = 0
     @State private var expandedCardHeight: CGFloat = 84
+    @State private var isCompact = false
 
     init(
         heroHeight: CGFloat,
@@ -31,49 +33,58 @@ struct ProfileParallaxScrollView<Hero: View, HeaderCard: View, Content: View>: V
     }
 
     var body: some View {
-        let pinnedLocalY = DSSpacing.xxs
-        let initialLocalY = (heroHeight - cardOverlap) - topSafeArea
-        let pinThreshold = max(0, initialLocalY - pinnedLocalY)
-        let isCompact = scrollOffset >= max(0, pinThreshold - DSSpacing.md)
-        let currentCardY = max(pinnedLocalY, initialLocalY - scrollOffset)
-        let contentTopPadding = max(0, expandedCardHeight - cardOverlap) + DSSpacing.sm
+        GeometryReader { outerProxy in
+            let topSafeArea = outerProxy.safeAreaInsets.top
+            let pinnedLocalY = DSSpacing.xxs
+            let initialLocalY = (heroHeight - cardOverlap) - topSafeArea
+            let pinThreshold = max(0, initialLocalY - pinnedLocalY)
+            let currentCardY = max(pinnedLocalY, initialLocalY - scrollOffset)
+            let contentTopPadding = max(0, expandedCardHeight - cardOverlap) + DSSpacing.sm
 
-        ZStack(alignment: .top) {
-            scrollView(contentTopPadding: contentTopPadding)
+            ZStack(alignment: .top) {
+                scrollView(
+                    contentTopPadding: contentTopPadding,
+                    pinThreshold: pinThreshold
+                )
                 .ignoresSafeArea(edges: .top)
 
-            headerCard(isCompact)
-                .padding(.horizontal, DSSpacing.screenHorizontal)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.height
-                } action: { newHeight in
-                    if !isCompact, newHeight > 0 {
-                        expandedCardHeight = newHeight
+                headerCard(isCompact)
+                    .padding(.horizontal, DSSpacing.screenHorizontal)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { newHeight in
+                        if !isCompact, newHeight > 0, abs(expandedCardHeight - newHeight) > 0.5 {
+                            expandedCardHeight = newHeight
+                        }
                     }
-                }
-                .offset(y: currentCardY)
-                .zIndex(10)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.safeAreaInsets.top
-        } action: { newInset in
-            topSafeArea = newInset
+                    .offset(y: currentCardY)
+                    .zIndex(10)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 
     // MARK: - ScrollView
 
     @ViewBuilder
-    private func scrollView(contentTopPadding: CGFloat) -> some View {
+    private func scrollView(
+        contentTopPadding: CGFloat,
+        pinThreshold: CGFloat
+    ) -> some View {
+        let overscroll = reduceMotion ? 0 : max(0, -scrollOffset)
+        let stretchScale = 1 + (overscroll / max(heroHeight, 1))
+        let fadeStart = heroHeight * 0.72
+        let fadeRange = max(1, heroHeight * 0.35)
+        let heroOpacity = max(0, min(1, 1 - (scrollOffset - fadeStart) / fadeRange))
+
         let baseScroll = ScrollView {
             VStack(spacing: 0) {
                 hero()
                     .frame(maxWidth: .infinity)
                     .frame(height: heroHeight)
-                    .offset(y: max(0, scrollOffset))
-                    .clipped()
-                    .opacity(scrollOffset > heroHeight + DSSpacing.xl ? 0 : 1)
+                    .scaleEffect(stretchScale, anchor: .bottom)
+                    .offset(y: reduceMotion ? 0 : max(0, scrollOffset))
+                    .opacity(heroOpacity)
                     .zIndex(0)
 
                 content()
@@ -89,6 +100,7 @@ struct ProfileParallaxScrollView<Hero: View, HeaderCard: View, Content: View>: V
             geometry.contentOffset.y
         } action: { _, newOffset in
             scrollOffset = newOffset
+            updateCompactState(for: newOffset, pinThreshold: pinThreshold)
         }
 
         if let onRefresh {
@@ -97,6 +109,17 @@ struct ProfileParallaxScrollView<Hero: View, HeaderCard: View, Content: View>: V
             }
         } else {
             baseScroll
+        }
+    }
+
+    private func updateCompactState(for offset: CGFloat, pinThreshold: CGFloat) {
+        let enterThreshold = max(0, pinThreshold - DSSpacing.md)
+        let exitThreshold = max(0, enterThreshold - DSSpacing.sm)
+
+        if !isCompact, offset >= enterThreshold {
+            isCompact = true
+        } else if isCompact, offset <= exitThreshold {
+            isCompact = false
         }
     }
 }

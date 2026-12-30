@@ -3,8 +3,8 @@ import UIKit
 import Kingfisher
 
 /// Нативная страница фото на базе `UIScrollView` (как в Telegram / Apple Photos):
-/// единый портретный кадр 4:5 по ширине экрана (`scaleAspectFill`), плавный pinch-to-zoom (1x–4x),
-/// double-tap зум в точку касания, инерция и бесшовная передача горизонтальных свайпов внешнему пейджеру.
+/// сохраняет реальные пропорции фото (`scaleAspectFit`), плавный pinch-to-zoom (1x–4x),
+/// double-tap зум в точку касания, инерция, состояние ошибки с повтором и передача горизонтальных свайпов пейджеру.
 struct ZoomablePhotoPageView: UIViewRepresentable {
     let url: URL?
     let isCurrentPage: Bool
@@ -35,6 +35,7 @@ struct ZoomablePhotoPageView: UIViewRepresentable {
             action: #selector(Coordinator.handleDoubleTap(_:))
         )
         doubleTap.numberOfTapsRequired = 2
+        doubleTap.delegate = context.coordinator
         scrollView.addGestureRecognizer(doubleTap)
 
         let singleTap = UITapGestureRecognizer(
@@ -42,6 +43,7 @@ struct ZoomablePhotoPageView: UIViewRepresentable {
             action: #selector(Coordinator.handleSingleTap)
         )
         singleTap.numberOfTapsRequired = 1
+        singleTap.delegate = context.coordinator
         singleTap.require(toFail: doubleTap)
         scrollView.addGestureRecognizer(singleTap)
 
@@ -70,7 +72,7 @@ struct ZoomablePhotoPageView: UIViewRepresentable {
     // MARK: - Coordinator
 
     @MainActor
-    final class Coordinator: NSObject, UIScrollViewDelegate {
+    final class Coordinator: NSObject, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         var onSingleTap: () -> Void
         var onZoomStateChanged: (Bool) -> Void
         weak var scrollView: ZoomablePhotoScrollView?
@@ -82,6 +84,13 @@ struct ZoomablePhotoPageView: UIViewRepresentable {
         ) {
             self.onSingleTap = onSingleTap
             self.onZoomStateChanged = onZoomStateChanged
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldReceive touch: UITouch
+        ) -> Bool {
+            !(touch.view is UIControl)
         }
 
         func resetZoomReport() {
@@ -147,7 +156,7 @@ struct ZoomablePhotoPageView: UIViewRepresentable {
 final class ZoomablePhotoScrollView: UIScrollView {
     let imageView: UIImageView = {
         let view = UIImageView()
-        view.contentMode = .scaleAspectFill
+        view.contentMode = .scaleAspectFit
         view.clipsToBounds = true
         return view
     }()
@@ -159,6 +168,45 @@ final class ZoomablePhotoScrollView: UIScrollView {
         return indicator
     }()
 
+    private let errorStackView: UIStackView = {
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 12
+        stack.isHidden = true
+        return stack
+    }()
+
+    private let errorIconView: UIImageView = {
+        let image = UIImage(systemName: "photo.badge.exclamationmark")
+        let view = UIImageView(image: image)
+        view.tintColor = UIColor.white.withAlphaComponent(0.75)
+        view.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 32, weight: .medium)
+        return view
+    }()
+
+    private let errorLabel: UILabel = {
+        let label = UILabel()
+        label.text = "Не удалось загрузить фото"
+        label.textColor = UIColor.white.withAlphaComponent(0.85)
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.textAlignment = .center
+        return label
+    }()
+
+    private lazy var retryButton: UIButton = {
+        var config = UIButton.Configuration.filled()
+        config.title = "Повторить"
+        config.baseBackgroundColor = UIColor.white.withAlphaComponent(0.18)
+        config.baseForegroundColor = .white
+        config.cornerStyle = .capsule
+        config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 18)
+
+        let button = UIButton(configuration: config)
+        button.addTarget(self, action: #selector(handleRetryTap), for: .touchUpInside)
+        return button
+    }()
+
     private(set) var isAdjustingZoomProgrammatically = false
     private var currentURL: URL?
     private var lastLayoutSize: CGSize = .zero
@@ -167,6 +215,11 @@ final class ZoomablePhotoScrollView: UIScrollView {
         super.init(frame: frame)
         addSubview(imageView)
         addSubview(activityIndicator)
+
+        errorStackView.addArrangedSubview(errorIconView)
+        errorStackView.addArrangedSubview(errorLabel)
+        errorStackView.addArrangedSubview(retryButton)
+        addSubview(errorStackView)
     }
 
     @available(*, unavailable)
@@ -179,6 +232,12 @@ final class ZoomablePhotoScrollView: UIScrollView {
 
         activityIndicator.center = CGPoint(x: bounds.midX, y: bounds.midY)
 
+        if !errorStackView.isHidden {
+            let fittingSize = errorStackView.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+            errorStackView.bounds = CGRect(origin: .zero, size: fittingSize)
+            errorStackView.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        }
+
         if bounds.size != lastLayoutSize, bounds.width > 0, bounds.height > 0 {
             lastLayoutSize = bounds.size
             updateImageFrame()
@@ -189,11 +248,13 @@ final class ZoomablePhotoScrollView: UIScrollView {
         currentURL = nil
         imageView.kf.cancelDownloadTask()
         activityIndicator.stopAnimating()
+        errorStackView.isHidden = true
     }
 
-    func loadImage(url: URL?) {
-        guard url != currentURL else { return }
+    func loadImage(url: URL?, forceReload: Bool = false) {
+        guard forceReload || url != currentURL else { return }
         currentURL = url
+        errorStackView.isHidden = true
 
         guard let url else {
             imageView.kf.cancelDownloadTask()
@@ -205,13 +266,28 @@ final class ZoomablePhotoScrollView: UIScrollView {
         activityIndicator.startAnimating()
         imageView.kf.setImage(
             with: url,
-            options: [.transition(.fade(0.18))]
-        ) { [weak self] _ in
+            options: [.transition(.fade(DSMotion.imageFadeDuration))]
+        ) { [weak self] result in
             guard let self, self.currentURL == url else { return }
-            self.activityIndicator.stopAnimating()
-            self.resetZoomProgrammatically()
-            self.updateImageFrame()
+            switch result {
+            case .success:
+                self.activityIndicator.stopAnimating()
+                self.errorStackView.isHidden = true
+                self.resetZoomProgrammatically()
+                self.updateImageFrame()
+            case .failure(let error):
+                guard !error.isTaskCancelled, !error.isNotCurrentTask else { return }
+                self.activityIndicator.stopAnimating()
+                self.imageView.image = nil
+                self.errorStackView.isHidden = false
+                self.setNeedsLayout()
+            }
         }
+    }
+
+    @objc private func handleRetryTap() {
+        guard let url = currentURL else { return }
+        loadImage(url: url, forceReload: true)
     }
 
     func resetZoomProgrammatically() {
@@ -228,17 +304,26 @@ final class ZoomablePhotoScrollView: UIScrollView {
     func updateImageFrame() {
         guard bounds.width > 0, bounds.height > 0 else { return }
 
-        let maxWidth = bounds.width
-        let maxHeight = bounds.height * 0.78
-        let desiredHeight = floor(maxWidth * 1.25)
-
         let targetSize: CGSize
-        if desiredHeight <= maxHeight {
-            targetSize = CGSize(width: floor(maxWidth), height: desiredHeight)
+        if let imageSize = imageView.image?.size, imageSize.width > 0, imageSize.height > 0 {
+            let widthRatio = bounds.width / imageSize.width
+            let heightRatio = bounds.height / imageSize.height
+            let scale = min(widthRatio, heightRatio)
+            targetSize = CGSize(
+                width: floor(imageSize.width * scale),
+                height: floor(imageSize.height * scale)
+            )
         } else {
-            let height = floor(maxHeight)
-            let width = floor(height * 0.8)
-            targetSize = CGSize(width: width, height: height)
+            let maxWidth = bounds.width
+            let maxHeight = bounds.height * 0.78
+            let desiredHeight = floor(maxWidth * 1.25)
+            if desiredHeight <= maxHeight {
+                targetSize = CGSize(width: floor(maxWidth), height: desiredHeight)
+            } else {
+                let height = floor(maxHeight)
+                let width = floor(height * 0.8)
+                targetSize = CGSize(width: width, height: height)
+            }
         }
 
         isAdjustingZoomProgrammatically = true

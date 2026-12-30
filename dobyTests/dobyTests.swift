@@ -152,11 +152,32 @@ struct UIFoundationTests {
             fetch: { throw URLError(.notConnectedToInternet) }
         )
         #expect(loadable.content == "cached")
+        #expect(loadable.phase == .loaded)
         #expect(loadable.isStale)
+        #expect(!loadable.isRefreshing)
+        #expect((loadable.staleError as? AppError) == .noInternet)
 
         loadable.update("fresh")
         #expect(loadable.content == "fresh")
         #expect(!loadable.isStale)
+        #expect(loadable.staleError == nil)
+    }
+
+    @MainActor
+    @Test func petProfileViewModelSetsStaleErrorWhenRefreshFailsOverCache() async {
+        let pet = PreviewFixtures.petVarya
+        let repository = MockPetRepository(
+            pets: [pet],
+            useCache: true,
+            fetchError: AppError.noInternet
+        )
+        let vm = PetProfileViewModel(petRepository: repository, petId: pet.id)
+
+        await vm.loadIfNeeded()
+        #expect(vm.pet?.id == pet.id)
+        #expect(vm.loadable.isStale)
+        #expect((vm.loadable.staleError as? AppError) == .noInternet)
+        #expect(!vm.loadable.isRefreshing)
     }
 
     @MainActor

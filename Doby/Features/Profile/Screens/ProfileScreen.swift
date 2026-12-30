@@ -12,6 +12,10 @@ struct ProfileScreen: View {
         let initialPage: Int
     }
 
+    // MARK: - Environment
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     // MARK: - ViewModels
 
     @State private var viewModel: ProfileViewModel
@@ -19,6 +23,7 @@ struct ProfileScreen: View {
 
     // MARK: - State
 
+    @Namespace private var galleryZoomNamespace
     @State private var qrPresentation: QRPresentation?
     @State private var galleryPresentation: GalleryPresentation?
 
@@ -75,11 +80,13 @@ struct ProfileScreen: View {
                         fullName: userDisplayName(for: user),
                         photos: ProfileGalleryPhotos.ordered(from: user.photos ?? []),
                         initialPage: presentation.initialPage,
+                        usesZoomTransition: true,
                         hidePhotoGallary: {
                             galleryPresentation = nil
                         }
                     )
                     .presentationBackground(.clear)
+                    .navigationTransition(.zoom(sourceID: "heroGallery", in: galleryZoomNamespace))
                 }
             }
             .task {
@@ -113,48 +120,59 @@ struct ProfileScreen: View {
 
     @ViewBuilder
     private var content: some View {
-        switch viewModel.loadable.state {
+        ZStack {
+            switch viewModel.loadable.state {
 
-        case .idle, .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .idle, .loading:
+                DSProfileSkeletonView()
+                    .transition(.opacity)
 
-        case .loaded(let profile):
-            ProfileContentView(
-                user: profile.user,
-                pets: profile.pets,
-                orders: ordersViewModel.orders,
-                target: viewModel.target,
-                isStale: viewModel.loadable.isStale,
-                profileNavigation: profileNavigation,
-                onPhotoTap: { index in
-                    galleryPresentation = GalleryPresentation(initialPage: index)
-                },
-                onQRTap: openQRSheet,
-                onRefresh: {
-                    await viewModel.refresh()
-                }
-            )
-
-        case .error(let error):
-            ContentUnavailableView {
-                Label("Не удалось загрузить профиль", systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(error.localizedDescription)
-            } actions: {
-                PrimaryButton(
-                    title: "Повторить",
-                    action: {
-                        Task {
-                            await viewModel.refresh()
-                        }
+            case .loaded(let profile):
+                ProfileContentView(
+                    user: profile.user,
+                    pets: profile.pets,
+                    orders: ordersViewModel.orders,
+                    target: viewModel.target,
+                    isStale: viewModel.loadable.isStale,
+                    staleError: viewModel.loadable.staleError,
+                    isRefreshing: viewModel.loadable.isRefreshing,
+                    heroTransitionNamespace: galleryZoomNamespace,
+                    profileNavigation: profileNavigation,
+                    onPhotoTap: { index in
+                        galleryPresentation = GalleryPresentation(initialPage: index)
                     },
-                    size: .medium
+                    onQRTap: openQRSheet,
+                    onRefresh: {
+                        await viewModel.refresh()
+                    }
                 )
-                .frame(maxWidth: 200)
+                .transition(.opacity)
+
+            case .error(let error):
+                ContentUnavailableView {
+                    Label("Не удалось загрузить профиль", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(error.localizedDescription)
+                } actions: {
+                    PrimaryButton(
+                        title: "Повторить",
+                        action: {
+                            Task {
+                                await viewModel.refresh()
+                            }
+                        },
+                        size: .medium
+                    )
+                    .frame(maxWidth: 200)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .animation(
+            DSMotion.resolved(DSMotion.standard, reduceMotion: reduceMotion),
+            value: viewModel.loadable.phase
+        )
     }
 }
 

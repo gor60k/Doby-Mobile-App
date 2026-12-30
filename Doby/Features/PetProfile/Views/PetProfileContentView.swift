@@ -1,9 +1,14 @@
 import SwiftUI
 
 struct PetProfileContentView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let pet: Pet
     let infoItems: [PetProfileInfoItem]
+    let isStale: Bool
+    let staleError: Error?
+    let isRefreshing: Bool
+    let heroTransitionNamespace: Namespace.ID?
     let openSettings: () -> Void
     let onPhotoTap: (Int) -> Void
     let onRefresh: (@MainActor @Sendable () async -> Void)?
@@ -11,12 +16,20 @@ struct PetProfileContentView: View {
     init(
         pet: Pet,
         infoItems: [PetProfileInfoItem],
+        isStale: Bool = false,
+        staleError: Error? = nil,
+        isRefreshing: Bool = false,
+        heroTransitionNamespace: Namespace.ID? = nil,
         openSettings: @escaping () -> Void,
         onPhotoTap: @escaping (Int) -> Void = { _ in },
         onRefresh: (@MainActor @Sendable () async -> Void)? = nil
     ) {
         self.pet = pet
         self.infoItems = infoItems
+        self.isStale = isStale
+        self.staleError = staleError
+        self.isRefreshing = isRefreshing
+        self.heroTransitionNamespace = heroTransitionNamespace
         self.openSettings = openSettings
         self.onPhotoTap = onPhotoTap
         self.onRefresh = onRefresh
@@ -35,6 +48,7 @@ struct PetProfileContentView: View {
                 items: pet.photos,
                 onOpenGallery: onPhotoTap
             )
+            .optionalMatchedTransitionSource(id: "heroGallery", in: heroTransitionNamespace)
         } headerCard: { isCompact in
             PetProfileLabelView(
                 name: pet.name,
@@ -45,6 +59,20 @@ struct PetProfileContentView: View {
             )
         } content: {
             VStack(spacing: DSSpacing.lg) {
+                if isStale {
+                    DSStaleBanner(
+                        error: staleError,
+                        isRefreshing: isRefreshing,
+                        onRetry: onRefresh.map { refresh in
+                            {
+                                Task {
+                                    await refresh()
+                                }
+                            }
+                        }
+                    )
+                }
+
                 PrimaryCollapsibleSection(title: "О питомце", icon: .petAbout) {
                     VStack(spacing: DSSpacing.md) {
                         HStack(spacing: DSSpacing.xs) {
@@ -91,6 +119,10 @@ struct PetProfileContentView: View {
                 }
             }
             .padding(.horizontal, DSSpacing.screenHorizontal)
+            .animation(
+                DSMotion.resolved(DSMotion.standard, reduceMotion: reduceMotion),
+                value: isStale
+            )
         }
     }
 }

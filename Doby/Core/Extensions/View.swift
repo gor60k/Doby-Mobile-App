@@ -67,52 +67,72 @@ extension View {
 }
 
 struct LoadingPlaceholder: ViewModifier {
-    let isLoading: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
-    @State private var shimmerOffset: CGFloat = -1
+    let isLoading: Bool
+    let cornerRadius: CGFloat
+
+    @State private var shimmerProgress: CGFloat = 0
+
+    private var highlightColor: Color {
+        colorScheme == .light ? Color.white.opacity(0.72) : Color.white.opacity(0.18)
+    }
 
     func body(content: Content) -> some View {
         content
             .overlay {
                 if isLoading {
-                    RoundedRectangle.ds(DSRadius.xs)
+                    RoundedRectangle.ds(cornerRadius)
                         .fill(DSColors.bgGrouped)
                         .overlay {
-                            GeometryReader { proxy in
-                                LinearGradient(
-                                    colors: [
-                                        .clear,
-                                        .white.opacity(0.22),
-                                        .clear
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                                .frame(width: proxy.size.width * 0.35)
-                                .offset(x: proxy.size.width * shimmerOffset)
+                            if !reduceMotion {
+                                GeometryReader { proxy in
+                                    let bandWidth = max(proxy.size.width * 0.45, 80)
+                                    LinearGradient(
+                                        colors: [
+                                            .clear,
+                                            highlightColor,
+                                            .clear
+                                        ],
+                                        startPoint: UnitPoint(x: 0, y: 0.35),
+                                        endPoint: UnitPoint(x: 1, y: 0.65)
+                                    )
+                                    .frame(width: bandWidth)
+                                    .offset(x: shimmerProgress * (proxy.size.width + bandWidth) - bandWidth)
+                                }
+                                .clipShape(RoundedRectangle.ds(cornerRadius))
                             }
-                            .clipped()
                         }
+                        .transition(.opacity)
                         .onAppear {
-                            shimmerOffset = -1
+                            guard !reduceMotion else { return }
+                            shimmerProgress = 0
                             withAnimation(
-                                .linear(duration: 1.4)
+                                .linear(duration: DSMotion.shimmerDuration)
                                     .repeatForever(autoreverses: false)
                             ) {
-                                shimmerOffset = 2
+                                shimmerProgress = 1
                             }
                         }
                         .onDisappear {
-                            shimmerOffset = -1
+                            shimmerProgress = 0
                         }
                 }
             }
+            .animation(
+                DSMotion.resolved(DSMotion.fast, reduceMotion: reduceMotion),
+                value: isLoading
+            )
     }
 }
 
 extension View {
-    func loadingPlaceholder(isLoading: Bool) -> some View {
-        modifier(LoadingPlaceholder(isLoading: isLoading))
+    func loadingPlaceholder(
+        isLoading: Bool,
+        cornerRadius: CGFloat = DSRadius.xs
+    ) -> some View {
+        modifier(LoadingPlaceholder(isLoading: isLoading, cornerRadius: cornerRadius))
     }
 }
 
@@ -174,5 +194,17 @@ extension View {
         content()
             .padding(.horizontal)
             .padding(.bottom, 10)
+    }
+
+    @ViewBuilder
+    func optionalMatchedTransitionSource(
+        id: some Hashable,
+        in namespace: Namespace.ID?
+    ) -> some View {
+        if let namespace {
+            matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
     }
 }

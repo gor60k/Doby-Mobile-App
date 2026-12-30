@@ -1,21 +1,13 @@
 import SwiftUI
-import Kingfisher
 
 struct ProfileQRAvatarView: View {
     let avatarURL: URL?
 
     var body: some View {
-        Group {
-            if let avatarURL {
-                KFImage(avatarURL)
-                    .placeholder {
-                        PrimaryAvatarPlaceholder(icon: .tabProfile)
-                    }
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                PrimaryAvatarPlaceholder(icon: .tabProfile)
-            }
+        DSRemoteImage(url: avatarURL) {
+            PrimaryAvatarPlaceholder(icon: .tabProfile)
+        } fallback: {
+            PrimaryAvatarPlaceholder(icon: .tabProfile)
         }
         .frame(width: 80, height: 80)
         .clipShape(Circle())

@@ -1,11 +1,16 @@
 import SwiftUI
 
 struct ProfileContentView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let user: User
     let pets: [Pet]
     let orders: [Order]
     let target: ProfileTarget
     let isStale: Bool
+    let staleError: Error?
+    let isRefreshing: Bool
+    let heroTransitionNamespace: Namespace.ID?
     let profileNavigation: ProfileNavigation
     let onPhotoTap: (Int) -> Void
     let onQRTap: () -> Void
@@ -19,6 +24,9 @@ struct ProfileContentView: View {
         orders: [Order],
         target: ProfileTarget,
         isStale: Bool,
+        staleError: Error? = nil,
+        isRefreshing: Bool = false,
+        heroTransitionNamespace: Namespace.ID? = nil,
         profileNavigation: ProfileNavigation,
         onPhotoTap: @escaping (Int) -> Void,
         onQRTap: @escaping () -> Void,
@@ -29,6 +37,9 @@ struct ProfileContentView: View {
         self.orders = orders
         self.target = target
         self.isStale = isStale
+        self.staleError = staleError
+        self.isRefreshing = isRefreshing
+        self.heroTransitionNamespace = heroTransitionNamespace
         self.profileNavigation = profileNavigation
         self.onPhotoTap = onPhotoTap
         self.onQRTap = onQRTap
@@ -54,6 +65,7 @@ struct ProfileContentView: View {
                 height: 380,
                 onPhotoTap: onPhotoTap
             )
+            .optionalMatchedTransitionSource(id: "heroGallery", in: heroTransitionNamespace)
         } headerCard: { isCompact in
             ProfileIdentityCardView(
                 username: user.username,
@@ -66,8 +78,18 @@ struct ProfileContentView: View {
         } content: {
             VStack(spacing: DSSpacing.lg) {
                 if isStale {
-                    staleWarningBanner
-                        .padding(.horizontal, DSSpacing.screenHorizontal)
+                    DSStaleBanner(
+                        error: staleError,
+                        isRefreshing: isRefreshing,
+                        onRetry: onRefresh.map { refresh in
+                            {
+                                Task {
+                                    await refresh()
+                                }
+                            }
+                        }
+                    )
+                    .padding(.horizontal, DSSpacing.screenHorizontal)
                 }
 
                 statsRow
@@ -103,6 +125,10 @@ struct ProfileContentView: View {
                     .padding(.horizontal, DSSpacing.screenHorizontal)
                 }
             }
+            .animation(
+                DSMotion.resolved(DSMotion.standard, reduceMotion: reduceMotion),
+                value: isStale
+            )
         }
     }
 
@@ -130,21 +156,6 @@ struct ProfileContentView: View {
                 variant: .warmTint
             )
         }
-    }
-
-    private var staleWarningBanner: some View {
-        Label(
-            "Не удалось обновить данные",
-            systemImage: "exclamationmark.triangle"
-        )
-        .dsTextStyle(.caption1, color: DSColors.textSecondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, DSSpacing.sm)
-        .padding(.vertical, DSSpacing.xs)
-        .background(
-            RoundedRectangle.ds(DSRadius.xs)
-                .fill(DSColors.bgGrouped)
-        )
     }
 }
 
