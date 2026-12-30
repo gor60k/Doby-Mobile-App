@@ -6,7 +6,9 @@ struct SettingsAppView: View {
     let notificationsAction: () -> Void
     
     var body: some View {
-        Section("Приложение") {
+        Section(
+            header: PrimaryFormSectionHeader(title: "Приложение")
+        ) {
             Button(action: { appearanceAction() }) {
                 FormItemRow(title: "Оформление", icon: "paintbrush.fill")
             }

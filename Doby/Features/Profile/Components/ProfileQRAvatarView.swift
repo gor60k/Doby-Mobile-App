@@ -3,28 +3,29 @@ import Kingfisher
 
 struct ProfileQRAvatarView: View {
     let avatarURL: URL?
-    
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(.white.opacity(0.9))
-                .frame(width: 118, height: 118)
 
-            KFImage(avatarURL)
-                .placeholder {
-                    Circle()
-                        .fill(Color.secondary.opacity(0.12))
-                        .overlay {
-                            Image(systemName: "person.fill")
-                                .font(.system(size: 36))
-                                .foregroundStyle(.secondary)
-                        }
-                }
-                .resizable()
-                .scaledToFill()
-                .frame(width: 100, height: 100)
-                .clipShape(Circle())
+    var body: some View {
+        Group {
+            if let avatarURL {
+                KFImage(avatarURL)
+                    .placeholder {
+                        PrimaryAvatarPlaceholder(icon: "person.fill")
+                    }
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                PrimaryAvatarPlaceholder(icon: "person.fill")
+            }
         }
-        .padding(.top, 20)
+        .frame(width: 80, height: 80)
+        .clipShape(Circle())
+        .overlay(
+            Circle()
+                .stroke(DSColors.bgSurface, lineWidth: 4)
+        )
+        .overlay(
+            Circle()
+                .stroke(DSColors.borderHairline, lineWidth: 1)
+        )
     }
 }

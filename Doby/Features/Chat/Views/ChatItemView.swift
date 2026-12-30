@@ -1,52 +1,50 @@
 import SwiftUI
 
 struct ChatItemView: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
     let chatId: Int
     let userIcon: String
     let username: String
     let lastMessage: String
     let lastMessageTime: String
     let openChatroom: (Int) -> Void
-    
+
     var body: some View {
-        Button(action: {
+        Button {
             openChatroom(chatId)
-        }) {
-            VStack(spacing: 0) {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(userIcon)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 60, height: 60)
-                        .clipShape(Circle())
-                    
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .center) {
-                            Text(username)
-                                .font(.system(.headline, design: .rounded))
-                                .foregroundStyle(.primary)
-                            
-                            Spacer()
-                            
-                            Text(lastMessageTime)
-                                .font(.system(.footnote, design: .rounded))
-                                .foregroundStyle(.secondary)
-                        }
-                        
-                        Text(lastMessage)
-                            .font(.system(.body, design: .rounded))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
+        } label: {
+            HStack(alignment: .center, spacing: DSSpacing.sm) {
+                Image(userIcon)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 52, height: 52)
+                    .clipShape(Circle())
+                    .overlay(
+                        Circle()
+                            .stroke(DSColors.borderHairline, lineWidth: 1)
+                    )
+
+                VStack(alignment: .leading, spacing: DSSpacing.xxs) {
+                    HStack(alignment: .center) {
+                        Text(username)
+                            .dsTextStyle(.headline, color: DSColors.textPrimary)
+                            .lineLimit(1)
+
+                        Spacer(minLength: DSSpacing.xs)
+
+                        Text(lastMessageTime)
+                            .dsTextStyle(.caption1, color: DSColors.textMuted)
+                            .monospacedDigit()
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Text(lastMessage)
+                        .dsTextStyle(.subheadline, color: DSColors.textSecondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                 }
-                .padding(.vertical, 12)
-                
-                Divider()
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(.horizontal, DSSpacing.md)
+            .padding(.vertical, DSSpacing.sm)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -54,16 +52,17 @@ struct ChatItemView: View {
 }
 
 #Preview {
-    VStack {
+    DSInsetGroupedCard {
         ChatItemView(
             chatId: 1,
             userIcon: "MockUserIcon",
-            username: "User",
-            lastMessage: "привет, хочешь ко мне на остров?",
+            username: "Анна",
+            lastMessage: "Здравствуйте! Готова взять питомца на прогулку.",
             lastMessageTime: "11:56",
-            openChatroom: { id in }
+            openChatroom: { _ in }
         )
     }
     .padding()
+    .dsCanvasBackground()
     .PreviewAppEnvironment()
 }

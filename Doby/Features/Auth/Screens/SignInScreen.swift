@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SignInScreen: View {
     @Environment(AuthRouter.self) private var authRouter
+    @Environment(\.dsPalette) private var palette
 
     @State private var viewModel: AuthViewModel
 
@@ -28,6 +29,32 @@ struct SignInScreen: View {
         )
         .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .dsCanvasBackground()
+        .tint(palette.ink)
         .errorAlert(for: viewModel)
     }
+}
+
+#Preview("Пустая форма") {
+    NavigationStack {
+        SignInScreen(viewModel: .mock)
+    }
+    .environment(AuthRouter())
+    .PreviewAppEnvironment()
+}
+
+#Preview("Заполненная") {
+    NavigationStack {
+        SignInScreen(viewModel: .previewFilled)
+    }
+    .environment(AuthRouter())
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        SignInScreen(viewModel: .previewFilled)
+    }
+    .environment(AuthRouter())
+    .PreviewAppEnvironment(theme: .dark)
 }

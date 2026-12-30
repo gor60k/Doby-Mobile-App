@@ -3,21 +3,17 @@ import SwiftUI
 struct PrimaryGalleryPagination: View {
     let currentPage: Int
     let itemsCount: Int
-    
+
     var body: some View {
         Text("\(currentPage + 1) / \(itemsCount)")
-            .font(.subheadline)
-            .fontWeight(.medium)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.black.opacity(0.5))
-            .clipShape(Capsule())
-//        HStack {
-//            
-//        }
-//        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-//        .padding(.horizontal)
-//        .padding(.bottom, 24)
+            .dsTextStyle(.caption1, color: .white)
+            .monospacedDigit()
+            .padding(.horizontal, DSSpacing.sm)
+            .padding(.vertical, DSSpacing.xxs)
+            .background(Color.black.opacity(0.56), in: Capsule())
+            .overlay(
+                Capsule()
+                    .stroke(Color.white.opacity(0.16), lineWidth: 1)
+            )
     }
 }

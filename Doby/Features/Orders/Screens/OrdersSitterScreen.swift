@@ -19,7 +19,7 @@ struct OrdersSitterScreen: View {
         switch orderType {
         case .boarding: "Передержка"
         case .walking: "Выгул"
-        case .daycare: "Визиты"
+        case .daycare: "Няня"
         }
     }
 
@@ -58,15 +58,15 @@ struct OrdersSitterScreen: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 16) {
+            LazyVStack(spacing: DSSpacing.sm) {
                 ForEach(sitters) { sitter in
                     SitterCard(sitter: sitter, priceUnit: priceUnit)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 20)
+            .padding(.horizontal, DSSpacing.screenHorizontal)
+            .padding(.vertical, DSSpacing.md)
         }
-        .background(Color(.systemGroupedBackground))
+        .dsCanvasBackground()
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -76,75 +76,112 @@ private struct SitterCard: View {
     let sitter: DogSitter
     let priceUnit: String
 
-    private func starSymbol(for index: Int) -> String {
-        let value = Double(index)
-        if sitter.rating >= value + 0.75 {
-            return "star.fill"
-        } else if sitter.rating >= value + 0.25 {
-            return "star.leadinghalf.filled"
+    private static let ruLocale = Locale(identifier: "ru_RU")
+
+    private var formattedPrice: String {
+        "\(sitter.price.formatted(.number.locale(Self.ruLocale))) ₽"
+    }
+
+    private var formattedRating: String {
+        sitter.rating.formatted(
+            .number
+                .precision(.fractionLength(1))
+                .locale(Self.ruLocale)
+        )
+    }
+
+    private var reviewsLabel: String {
+        let count = abs(sitter.reviewsCount)
+        let mod100 = count % 100
+        let mod10 = count % 10
+        let word: String
+        if (11...14).contains(mod100) {
+            word = "отзывов"
+        } else if mod10 == 1 {
+            word = "отзыв"
+        } else if (2...4).contains(mod10) {
+            word = "отзыва"
         } else {
-            return "star"
+            word = "отзывов"
         }
+        return "\(sitter.reviewsCount) \(word)"
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: sitter.avatar)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 64, height: 64)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: DSSpacing.sm) {
+            HStack(alignment: .top, spacing: DSSpacing.sm) {
+                PrimaryAvatarPlaceholder(icon: "person.fill")
+                    .frame(width: 56, height: 56)
+                    .overlay(
+                        Circle()
+                            .stroke(DSColors.borderHairline, lineWidth: 1)
+                    )
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(sitter.name)
-                        .font(.headline)
+                VStack(alignment: .leading, spacing: DSSpacing.xxs) {
+                    HStack(spacing: DSSpacing.xxs) {
+                        Text(sitter.name)
+                            .dsTextStyle(.headline, color: DSColors.textPrimary)
 
-                    Label(sitter.city, systemImage: "mappin.and.ellipse")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 14))
+                            .foregroundStyle(DSColors.verified)
+                    }
+
+                    HStack(spacing: DSSpacing.xxs) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.system(size: 12, weight: .medium))
+                        Text(sitter.city)
+                            .dsTextStyle(.footnote)
+                    }
+                    .foregroundStyle(DSColors.textSecondary)
                 }
 
-                Spacer()
+                Spacer(minLength: DSSpacing.xs)
 
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("\(sitter.price) ₽")
-                        .font(.title3.weight(.bold))
+                    Text(formattedPrice)
+                        .dsTextStyle(.price, color: DSColors.textPrimary)
 
                     Text(priceUnit)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .dsTextStyle(.caption1, color: DSColors.textMuted)
                 }
             }
 
-            HStack(spacing: 4) {
-                ForEach(0..<5, id: \.self) { index in
-                    Image(systemName: starSymbol(for: index))
-                        .font(.caption)
-                        .foregroundStyle(.yellow)
+            HStack(spacing: DSSpacing.xs) {
+                HStack(spacing: DSSpacing.xxs) {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(DSColors.star)
+
+                    Text(formattedRating)
+                        .dsTextStyle(.footnote, color: DSColors.textPrimary)
+                        .monospacedDigit()
                 }
 
-                Text(String(format: "%.1f", sitter.rating))
-                    .font(.subheadline.weight(.semibold))
+                Text("·")
+                    .dsTextStyle(.footnote, color: DSColors.textMuted)
 
-                Text("(\(sitter.reviewsCount) отзывов)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+                Text(reviewsLabel)
+                    .dsTextStyle(.footnote, color: DSColors.textSecondary)
+                    .monospacedDigit()
 
-            if let repeatOrders = sitter.repeatOrders {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                    Text("Повторных заказов: \(repeatOrders)")
+                if let repeatOrders = sitter.repeatOrders {
+                    Spacer(minLength: DSSpacing.xs)
+
+                    HStack(spacing: DSSpacing.xxs) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 12, weight: .medium))
+                        Text("Повторных: \(repeatOrders)")
+                            .dsTextStyle(.caption1)
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(DSColors.textSecondary)
                 }
-                .font(.subheadline)
-                .foregroundStyle(.green)
             }
         }
-        .padding(16)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .shadow(color: .black.opacity(0.06), radius: 10, y: 4)
+        .padding(DSSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsCardSurface(radius: DSRadius.lg, hasShadow: true)
     }
 }
 
@@ -159,8 +196,23 @@ private struct DogSitter: Identifiable {
     let reviewsCount: Int
 }
 
-#Preview {
+#Preview("Передержка") {
     NavigationStack {
         OrdersSitterScreen(orderType: .boarding)
     }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Выгул") {
+    NavigationStack {
+        OrdersSitterScreen(orderType: .walking)
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        OrdersSitterScreen(orderType: .boarding)
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

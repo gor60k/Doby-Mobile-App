@@ -22,7 +22,7 @@ struct PrimaryQRScannerView: View {
                     description: Text("Разрешите доступ к камере в настройках устройства или используйте устройство с камерой.")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(.systemBackground))
+                .dsCanvasBackground()
             }
 
             Button(action: onClose) {
@@ -35,8 +35,8 @@ struct PrimaryQRScannerView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Закрыть сканер")
-            .padding(.top, 8)
-            .padding(.trailing, 12)
+            .padding(.top, DSSpacing.xs)
+            .padding(.trailing, DSSpacing.sm)
         }
     }
 }
@@ -61,4 +61,20 @@ private struct QRDataScannerRepresentable: UIViewControllerRepresentable {
     func makeCoordinator() -> PrimaryScannerCoordinator {
         PrimaryScannerCoordinator(onScan: onScan)
     }
+}
+
+#Preview("Сканер QR") {
+    PrimaryQRScannerView(
+        onScan: { _ in },
+        onClose: {}
+    )
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    PrimaryQRScannerView(
+        onScan: { _ in },
+        onClose: {}
+    )
+    .PreviewAppEnvironment(theme: .dark)
 }

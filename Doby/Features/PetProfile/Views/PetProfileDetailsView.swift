@@ -8,15 +8,15 @@ struct PetProfileDetailsView<Selection: Hashable>: View {
     let title: (Selection) -> String
     let description: String
     let buttonAction: () -> Void
-    
+
     var body: some View {
-        VStack {
+        VStack(spacing: DSSpacing.sm) {
             PrimaryPicker(
                 selection: $selection,
                 options: options,
                 title: title
             )
-            
+
             switch selection {
             case aboutValue:
                 PetProfileAboutView(
@@ -24,12 +24,13 @@ struct PetProfileDetailsView<Selection: Hashable>: View {
                     action: buttonAction
                 )
             case feedbackValue:
-                VStack(spacing: 10) {
+                VStack(spacing: DSSpacing.sm) {
                     ForEach(0..<3, id: \.self) { _ in
                         PrimaryFeedback()
                     }
                 }
-            default: EmptyView()
+            default:
+                EmptyView()
             }
         }
     }

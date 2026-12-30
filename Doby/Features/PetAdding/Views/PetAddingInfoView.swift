@@ -30,6 +30,7 @@ struct PetAddingInfoView: View {
                 .textInputAutocapitalization(.words)
 
             Stepper("Возраст: \(age.yearsString)", value: $age, in: 0...30)
+                .monospacedDigit()
         }
     }
 }

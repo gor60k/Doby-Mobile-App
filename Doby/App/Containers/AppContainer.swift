@@ -18,7 +18,7 @@ final class AppContainer {
     
     // MARK: - Сервисы инфраструктуры
     let keychainService = KeychainService()
-    let sessionService = SessionService()
+    let sessionService: SessionService
     let tokenManager: TokenManager
     
     // MARK: - API
@@ -31,6 +31,7 @@ final class AppContainer {
     let petRepository: PetRepositoryProtocol
     
     init() throws {
+        self.sessionService = SessionService()
         authApiClient = AppContainer.makePlainClient()
         
         let dbURL = try Self.makeDatabaseURL()
@@ -93,6 +94,80 @@ final class AppContainer {
             petStorage.start(ownerUUID: userUUID)
         }
     }
+
+    // MARK: - Preview
+
+    private init(
+        previewDBPool: DatabasePool,
+        sessionService: SessionService,
+        authRepository: AuthRepositoryProtocol,
+        userRepository: UserRepositoryProtocol,
+        petRepository: PetRepositoryProtocol
+    ) {
+        self.sessionService = sessionService
+        self.authApiClient = AppContainer.makePlainClient()
+        self.dbPool = previewDBPool
+
+        self.userStorageActor = UserStorageActor(dbPool: previewDBPool)
+        let userStorage = UserStorage(actor: userStorageActor)
+        self.userStorage = userStorage
+
+        self.petStorageActor = PetStorageActor(dbPool: previewDBPool)
+        let petStorage = PetStorage(actor: petStorageActor)
+        self.petStorage = petStorage
+
+        self.cityStorageActor = CityStorageActor(dbPool: previewDBPool)
+        let cityStorage = CityStorage(actor: cityStorageActor)
+        self.cityStorage = cityStorage
+
+        self.tokenManager = TokenManager(
+            authAPI: AuthAPI(apiClient: authApiClient),
+            keychainService: keychainService,
+            sessionService: sessionService,
+            onSessionInvalidated: { _ in }
+        )
+
+        self.apiClient = AppContainer.makeAuthorizedClient(tokenManager: tokenManager)
+        self.authRepository = authRepository
+        self.userRepository = userRepository
+        self.petRepository = petRepository
+    }
+
+    static func makePreview(
+        authRepository: AuthRepositoryProtocol? = nil,
+        userRepository: UserRepositoryProtocol? = nil,
+        petRepository: PetRepositoryProtocol? = nil,
+        isRegistered: Bool = true,
+        isAuthenticated: Bool = true,
+        currentUserUUID: String? = "preview-user-current"
+    ) -> AppContainer {
+        AppContainer(
+            previewDBPool: sharedPreviewDBPool,
+            sessionService: SessionService(
+                isRegistered: isRegistered,
+                isAuthenticated: isAuthenticated,
+                currentUserUUID: currentUserUUID,
+                defaults: nil
+            ),
+            authRepository: authRepository ?? MockAuthRepository(),
+            userRepository: userRepository ?? MockUserRepository(),
+            petRepository: petRepository ?? MockPetRepository()
+        )
+    }
+
+    private static let sharedPreviewDBPool: DatabasePool = {
+        do {
+            let dir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("doby-previews", isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let dbURL = dir.appendingPathComponent("preview-\(ProcessInfo.processInfo.processIdentifier).sqlite")
+            let pool = try DatabasePool(path: dbURL.path)
+            try MigrationsManager.makeMigrator().migrate(pool)
+            return pool
+        } catch {
+            preconditionFailure("Failed to create preview DatabasePool: \(error)")
+        }
+    }()
 }
 
 private extension AppContainer {

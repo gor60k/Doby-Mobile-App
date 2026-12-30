@@ -1,27 +1,31 @@
 import SwiftUI
 
 struct FormItemRow: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-
     let title: String
     let icon: String
-    
+
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .foregroundStyle(primaryColorService.primaryColor.color)
-                .frame(width: 20)
-            
+        HStack(spacing: DSSpacing.sm) {
+            ZStack {
+                RoundedRectangle.ds(DSRadius.xs)
+                    .fill(DSColors.bgGrouped)
+                    .frame(width: 32, height: 32)
+
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(DSColors.textPrimary)
+            }
+
             Text(title)
-                .foregroundStyle(.primary)
-            
+                .dsTextStyle(.body, color: DSColors.textPrimary)
+
             Spacer()
-            
+
             Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(DSColors.textMuted)
         }
+        .frame(minHeight: DSSpacing.minTouchTarget)
         .contentShape(Rectangle())
-        .padding(.vertical, 4)
     }
 }

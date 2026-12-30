@@ -280,8 +280,7 @@ struct UIFoundationTests {
     @Test func profileQRViewModelCachesImageAndGuardsEmptyAvatarURL() {
         let viewModel = ProfileQRViewModel(
             userUUID: "user-42",
-            userImageURL: "",
-            primaryColor: .blue
+            userImageURL: ""
         )
 
         #expect(viewModel.avatarURL == nil)

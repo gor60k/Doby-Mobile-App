@@ -3,26 +3,26 @@ import Kingfisher
 import PhotosUI
 
 struct PrimaryPhotoPicker: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
+    @Environment(\.dsPalette) private var palette
     @State private var selectedPhotoItem: PhotosPickerItem?
 
     let viewModel: PrimaryPhotoPickerViewModel
     let currentPhotoURL: URL?
     let onImageReady: (Data) async -> Void
-    
+
     let placeholderIcon: String
     let title: String
     let subtitle: String
-    
+
     private var hasPhoto: Bool {
         viewModel.selectedPhotoImage != nil || currentPhotoURL != nil
     }
-    
+
     var body: some View {
         Section {
-            VStack(spacing: 16) {
+            VStack(spacing: DSSpacing.md) {
                 PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                    VStack(spacing: 10) {
+                    VStack(spacing: DSSpacing.xs) {
                         ZStack(alignment: .bottomTrailing) {
                             PrimaryPhotoPickerAvatar(
                                 selectedPhotoImage: viewModel.selectedPhotoImage,
@@ -34,8 +34,7 @@ struct PrimaryPhotoPicker: View {
                         }
 
                         Text(hasPhoto ? "Изменить фото" : "Загрузить фото")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(primaryColorService.primaryColor.color)
+                            .dsTextStyle(.subheadline, color: palette.ink)
                     }
                 }
                 .buttonStyle(.plain)
@@ -48,19 +47,26 @@ struct PrimaryPhotoPicker: View {
 
                     await onImageReady(data)
                 }
-                
-                VStack(spacing: 4) {
+
+                VStack(spacing: DSSpacing.xxs) {
                     Text(title)
-                        .font(.headline)
+                        .dsTextStyle(.headline, color: DSColors.textPrimary)
                     Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .dsTextStyle(.subheadline, color: DSColors.textSecondary)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
             }
             .frame(maxWidth: .infinity)
-            .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
+            .listRowInsets(
+                EdgeInsets(
+                    top: DSSpacing.md,
+                    leading: DSSpacing.md,
+                    bottom: DSSpacing.md,
+                    trailing: DSSpacing.md
+                )
+            )
+            .listRowBackground(DSColors.bgSurface)
         }
     }
 }

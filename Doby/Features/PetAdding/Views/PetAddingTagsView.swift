@@ -6,7 +6,7 @@ struct PetAddingTagsView: View {
 
     var body: some View {
         Section(
-            header: PrimaryFormSectionHeader(title: title, isRequired: true)
+            header: PrimaryFormSectionHeader(title: title, isRequired: false)
         ) {
             PrimaryTagsView(
                 viewModel: viewModel

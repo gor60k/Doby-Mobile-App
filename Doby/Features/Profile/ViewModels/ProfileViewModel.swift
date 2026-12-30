@@ -95,3 +95,47 @@ final class ProfileViewModel: ViewModel {
         }
     }
 }
+
+// MARK: - Preview
+
+extension ProfileViewModel {
+    static func preview(
+        user: User? = nil,
+        pets: [Pet]? = nil,
+        target: ProfileTarget = .currentUser
+    ) -> ProfileViewModel {
+        let resolvedUser = user ?? PreviewFixtures.currentUser
+        let resolvedPets = pets ?? PreviewFixtures.pets
+        let viewModel = ProfileViewModel(
+            userRepository: MockUserRepository(user: resolvedUser, otherUser: resolvedUser),
+            petRepository: MockPetRepository(pets: resolvedPets),
+            target: target
+        )
+        viewModel.loadable.update(ProfileContent(user: resolvedUser, pets: resolvedPets))
+        return viewModel
+    }
+
+    static var previewOtherUser: ProfileViewModel {
+        preview(
+            user: PreviewFixtures.otherUser,
+            pets: [PreviewFixtures.otherUserPet],
+            target: .user(uuid: PreviewFixtures.otherUserUUID)
+        )
+    }
+
+    static var previewEmptyPets: ProfileViewModel {
+        var userWithoutPets = PreviewFixtures.currentUser
+        userWithoutPets.pets = []
+        return preview(user: userWithoutPets, pets: [], target: .currentUser)
+    }
+
+    static var previewError: ProfileViewModel {
+        let viewModel = ProfileViewModel(
+            userRepository: MockUserRepository(useCache: false, fetchError: AppError.noInternet),
+            petRepository: MockPetRepository(pets: [], useCache: false, fetchError: AppError.noInternet),
+            target: .currentUser
+        )
+        viewModel.loadable.setError(AppError.noInternet)
+        return viewModel
+    }
+}

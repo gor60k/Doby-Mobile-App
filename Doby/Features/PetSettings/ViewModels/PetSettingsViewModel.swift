@@ -144,3 +144,21 @@ final class PetSettingsViewModel: ViewModel {
         return baseURL.appendingPathComponent(photoPath)
     }
 }
+
+// MARK: - Preview
+
+extension PetSettingsViewModel {
+    static func preview(pet: Pet? = nil) -> PetSettingsViewModel {
+        let resolvedPet = pet ?? PreviewFixtures.petVarya
+        let repository = MockPetRepository(pets: [resolvedPet])
+        let container = AppContainer.makePreview(petRepository: repository)
+        let viewModel = PetSettingsViewModel(
+            petRepository: repository,
+            petStorage: container.petStorage,
+            petId: resolvedPet.id,
+            ownerUUID: resolvedPet.ownerUUID
+        )
+        viewModel.applyPet(resolvedPet, overwriteForm: true)
+        return viewModel
+    }
+}

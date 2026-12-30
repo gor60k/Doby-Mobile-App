@@ -50,6 +50,7 @@ struct PetScreen: View {
         ScrollView {
             content
         }
+        .dsCanvasBackground()
         .navigationTitle("Питомцы")
         .navigationBarTitleDisplayMode(.inline)
         .petToolbar(isEditing: $isEditing) {
@@ -81,7 +82,7 @@ struct PetScreen: View {
                 petPendingDelete = nil
             }
         } message: { _ in
-            Text("Это действие нельзя отменить.")
+            Text("Это действие нельзя отменить")
         }
         .errorAlert(for: viewModel)
     }
@@ -96,6 +97,7 @@ struct PetScreen: View {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.vertical)
 
         case .loaded:
             PetContentView(
@@ -110,14 +112,62 @@ struct PetScreen: View {
             } description: {
                 Text(error.localizedDescription)
             } actions: {
-                Button("Повторить") {
-                    Task {
-                        await viewModel.refresh()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
+                PrimaryButton(
+                    title: "Повторить",
+                    action: {
+                        Task {
+                            await viewModel.refresh()
+                        }
+                    },
+                    size: .medium
+                )
+                .frame(maxWidth: 200)
             }
-            .padding(.top, 40)
+            .containerRelativeFrame(.vertical)
         }
     }
+}
+
+#Preview("Питомцы") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .preview(),
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Пустой список") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .previewEmpty,
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Ошибка") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .previewError,
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        PetScreen(
+            viewModel: .preview(),
+            openPetAdding: {},
+            openPetProfile: { _ in }
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

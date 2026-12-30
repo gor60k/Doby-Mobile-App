@@ -142,4 +142,21 @@ extension PetAddingViewModel {
     static var mock: PetAddingViewModel {
         PetAddingViewModel(repository: MockPetRepository())
     }
+
+    static var previewFilled: PetAddingViewModel {
+        let pet = PreviewFixtures.petVarya
+        let viewModel = PetAddingViewModel(repository: MockPetRepository())
+        viewModel.form = PetAddingFormData(pet: pet)
+        viewModel.warningTagsViewModel = PrimaryTagsViewModel(
+            type: .warning,
+            placeholder: "Например: аллергия",
+            tags: pet.warningTags
+        )
+        viewModel.featureTagsViewModel = PrimaryTagsViewModel(
+            type: .feature,
+            placeholder: "Например: любит детей",
+            tags: pet.specificTags
+        )
+        return viewModel
+    }
 }

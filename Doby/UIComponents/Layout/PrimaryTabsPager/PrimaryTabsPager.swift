@@ -22,7 +22,7 @@ struct PrimaryTabsPager<Content: View>: View {
                     .frame(width: geometry.size.width)
             }
             .offset(x: -CGFloat(selectedIndex) * geometry.size.width)
-            .animation(.easeInOut, value: selectedIndex)
+            .animation(DSMotion.standard, value: selectedIndex)
             .gesture(
                 DragGesture()
                     .onEnded { value in

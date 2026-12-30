@@ -1,16 +1,20 @@
 import SwiftUI
 
 struct PrimaryAvatarPlaceholder: View {
-    
     let icon: String
-    
+
     var body: some View {
-        Circle()
-            .fill(Color.secondary.opacity(0.12))
-            .overlay {
-                Image(systemName: icon)
-                    .font(.system(size: 36))
-                    .foregroundStyle(.secondary)
-            }
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            let iconSize = max(16, min(36, side * 0.42))
+
+            Circle()
+                .fill(DSColors.bgGrouped)
+                .overlay {
+                    Image(systemName: icon)
+                        .font(.system(size: iconSize, weight: .medium))
+                        .foregroundStyle(DSColors.textMuted)
+                }
+        }
     }
 }

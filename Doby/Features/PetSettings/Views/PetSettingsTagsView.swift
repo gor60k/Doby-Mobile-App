@@ -6,7 +6,9 @@ struct PetSettingsTagsView: View {
     let title: String
     
     var body: some View {
-        Section(title) {
+        Section(
+            header: PrimaryFormSectionHeader(title: title)
+        ) {
             PrimaryTagsView(viewModel: viewModel)
         }
     }

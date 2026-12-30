@@ -1,15 +1,17 @@
 import SwiftUI
 
 struct SettingsToolbarModifier: ViewModifier {
+    @Environment(\.dsPalette) private var palette
+
     let isSaveDisabled: Bool
     let onSave: () -> Void
-    
+
     func body(content: Content) -> some View {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Готово", action: onSave)
-                        .tint(.primary)
+                    Button("Готово", systemImage: "checkmark", action: onSave)
+                        .tint(palette.ink)
                         .disabled(isSaveDisabled)
                 }
             }

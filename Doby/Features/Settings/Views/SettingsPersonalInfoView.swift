@@ -9,7 +9,9 @@ struct SettingsPersonalInfoView: View {
     let cities: [City]
     
     var body: some View {
-        Section("Личные данные") {
+        Section(
+            header: PrimaryFormSectionHeader(title: "Личные данные")
+        ) {
             TextField("Имя", text: $name)
                 .textInputAutocapitalization(.words)
             

@@ -7,6 +7,11 @@ struct ProfileScreen: View {
         let imageURL: String?
     }
 
+    private struct GalleryPresentation: Identifiable {
+        let id = UUID()
+        let initialPage: Int
+    }
+
     // MARK: - ViewModels
 
     @State private var viewModel: ProfileViewModel
@@ -14,9 +19,8 @@ struct ProfileScreen: View {
 
     // MARK: - State
 
-    @State private var currentPage = 0
     @State private var qrPresentation: QRPresentation?
-    @State private var showPhotoGallery = false
+    @State private var galleryPresentation: GalleryPresentation?
 
     // MARK: - Dependencies
 
@@ -38,19 +42,15 @@ struct ProfileScreen: View {
 
     var body: some View {
         content
+            .dsSurfaceBackground()
             .environment(\.userTarget, viewModel.target)
-            .navigationTitle("Профиль")
-            .navigationBarTitleDisplayMode(.inline)
-            .scrollIndicators(.hidden)
             .toolbar(
                 viewModel.target.isCurrentUser ? .visible : .hidden,
                 for: .tabBar
             )
             .profileToolbar(
                 isCurrentUser: viewModel.target.isCurrentUser,
-                isQREnabled: viewModel.user != nil,
-                onEditTap: profileNavigation.openSettings,
-                onQRScanTap: openQRSheet
+                onEditTap: profileNavigation.openSettings
             )
             .fullScreenCover(item: $qrPresentation) { presentation in
                 ProfileQRScreen(
@@ -69,15 +69,17 @@ struct ProfileScreen: View {
                     }
                 )
             }
-            .fullScreenCover(isPresented: $showPhotoGallery) {
+            .fullScreenCover(item: $galleryPresentation) { presentation in
                 if let user = viewModel.user {
                     PrimaryGallary(
-                        fullName: user.username,
-                        photos: user.photos ?? [],
+                        fullName: userDisplayName(for: user),
+                        photos: ProfileGalleryPhotos.ordered(from: user.photos ?? []),
+                        initialPage: presentation.initialPage,
                         hidePhotoGallary: {
-                            showPhotoGallery = false
+                            galleryPresentation = nil
                         }
                     )
+                    .presentationBackground(.clear)
                 }
             }
             .task {
@@ -87,42 +89,35 @@ struct ProfileScreen: View {
                     await viewModel.loadIfNeeded()
                 }
             }
-            .refreshable {
-                await viewModel.refresh()
-            }
     }
 
     private func openQRSheet() {
         guard let user = viewModel.user else { return }
         qrPresentation = QRPresentation(
             id: user.uuid,
-            imageURL: user.photos?.first(where: \.isMain)?.imageURL ?? user.photos?.first?.imageURL
+            imageURL: ProfileGalleryPhotos.ordered(from: user.photos ?? []).first?.imageURL
         )
+    }
+
+    private func userDisplayName(for user: User) -> String {
+        let parts = [user.firstName, user.lastName]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if !parts.isEmpty {
+            return parts.joined(separator: " ")
+        }
+        return user.username.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // MARK: - Content
 
     @ViewBuilder
     private var content: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                staleWarning
-                screenContent
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var screenContent: some View {
         switch viewModel.loadable.state {
 
-        case .idle:
-            EmptyView()
-
-        case .loading:
+        case .idle, .loading:
             ProgressView()
-                .frame(maxWidth: .infinity)
-                .padding(.top, 40)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .loaded(let profile):
             ProfileContentView(
@@ -130,9 +125,15 @@ struct ProfileScreen: View {
                 pets: profile.pets,
                 orders: ordersViewModel.orders,
                 target: viewModel.target,
+                isStale: viewModel.loadable.isStale,
                 profileNavigation: profileNavigation,
-                onPhotoTap: { showPhotoGallery = true },
-                currentPage: $currentPage
+                onPhotoTap: { index in
+                    galleryPresentation = GalleryPresentation(initialPage: index)
+                },
+                onQRTap: openQRSheet,
+                onRefresh: {
+                    await viewModel.refresh()
+                }
             )
 
         case .error(let error):
@@ -141,30 +142,62 @@ struct ProfileScreen: View {
             } description: {
                 Text(error.localizedDescription)
             } actions: {
-                Button("Повторить") {
-                    Task {
-                        await viewModel.refresh()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
+                PrimaryButton(
+                    title: "Повторить",
+                    action: {
+                        Task {
+                            await viewModel.refresh()
+                        }
+                    },
+                    size: .medium
+                )
+                .frame(maxWidth: 200)
             }
-            .padding(.top, 40)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
+}
 
-    // MARK: - Stale Warning
-
-    @ViewBuilder
-    private var staleWarning: some View {
-        if viewModel.loadable.isStale {
-            Label(
-                "Не удалось обновить данные",
-                systemImage: "exclamationmark.triangle"
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-        }
+#Preview("Мой профиль") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .preview(),
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
     }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Чужой профиль") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .previewOtherUser,
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Ошибка") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .previewError,
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Тёмная") {
+    NavigationStack {
+        ProfileScreen(
+            viewModel: .preview(),
+            ordersViewModel: .mock,
+            profileNavigation: .preview
+        )
+    }
+    .PreviewAppEnvironment(theme: .dark)
 }

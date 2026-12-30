@@ -1,67 +1,79 @@
 import SwiftUI
 
 struct PrimaryEmptyView: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
+    @Environment(\.dsPalette) private var palette
     @Environment(\.userTarget) private var target
-    
+
     let icon: String
     let title: String
     let description: String
     let buttonTitle: String
     let buttonIcon: String
     let action: () -> Void
- 
+
     var body: some View {
-        VStack(alignment: .center, spacing: 16) {
-            Spacer()
-            
-            Image(systemName: icon)
-                .font(.system(size: 64))
-                .foregroundStyle(primaryColorService.primaryColor.color)
-            
-            VStack(spacing: 8) {
+        VStack(alignment: .center, spacing: DSSpacing.md) {
+            ZStack {
+                RoundedRectangle.ds(DSRadius.sm)
+                    .fill(DSColors.bgGrouped)
+                    .frame(width: 48, height: 48)
+
+                Image(systemName: icon)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(DSColors.textSecondary)
+            }
+
+            VStack(spacing: DSSpacing.xxs) {
                 Text(title)
-                    .font(.title3)
-                    .fontWeight(.semibold)
+                    .dsTextStyle(.headline, color: DSColors.textPrimary)
                     .multilineTextAlignment(.center)
-                
-                if target.isCurrentUser {
+
+                if target.isCurrentUser, !description.isEmpty {
                     Text(description)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .dsTextStyle(.subheadline, color: DSColors.textSecondary)
                         .multilineTextAlignment(.center)
                 }
             }
-            
-            if target.isCurrentUser {
-                PrimaryButton(
-                    title: buttonTitle,
-                    icon: buttonIcon,
-                    action: {
-                        action()
-                    },
-                    size: .medium
-                )
+
+            if target.isCurrentUser, !buttonTitle.isEmpty {
+                Button(action: action) {
+                    HStack(spacing: DSSpacing.xs) {
+                        if !buttonIcon.isEmpty {
+                            Image(systemName: buttonIcon)
+                                .font(.system(size: 14, weight: .semibold))
+                        }
+
+                        Text(buttonTitle)
+                            .dsTextStyle(.callout, color: palette.onPrimary)
+                    }
+                    .foregroundStyle(palette.onPrimary)
+                    .padding(.horizontal, DSSpacing.lg)
+                    .frame(minHeight: DSSpacing.mediumButtonHeight)
+                    .background(
+                        RoundedRectangle.ds(DSRadius.md)
+                            .fill(palette.primary)
+                    )
+                    .contentShape(RoundedRectangle.ds(DSRadius.md))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, DSSpacing.xxs)
             }
-            
-            Spacer()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, DSSpacing.xl)
+        .padding(.horizontal, DSSpacing.md)
     }
 }
 
 #Preview {
-    VStack(alignment: .center) {
-        PrimaryEmptyView(
-            icon: "person.fill",
-            title: "Title",
-            description: "Description",
-            buttonTitle: "Button",
-            buttonIcon: "pencil.fill",
-            action: {}
-        )
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    PrimaryEmptyView(
+        icon: "pawprint",
+        title: "Питомцев пока нет",
+        description: "Добавьте питомца, чтобы заполнить его карточку",
+        buttonTitle: "Добавить питомца",
+        buttonIcon: "plus",
+        action: {}
+    )
+    .dsCanvasBackground()
     .PreviewAppEnvironment()
 }

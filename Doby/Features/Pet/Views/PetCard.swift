@@ -7,22 +7,19 @@ struct PetCard: View {
     let name: String
     let breedName: String
     let age: Int
-    
+
     let openPetProfile: () -> Void
-    
+
     private let baseURL = APIConstants.getImageBaseURL()
-    
+
     private var fullImageURL: URL? {
         guard let imageURL, !imageURL.isEmpty else { return nil }
-        
         return baseURL.appendingPathComponent(imageURL)
     }
-    
+
     var body: some View {
-        Button(action: {
-            openPetProfile()
-        }) {
-            HStack(spacing: 12) {
+        Button(action: openPetProfile) {
+            HStack(spacing: DSSpacing.sm) {
                 Group {
                     if let fullImageURL {
                         KFImage(fullImageURL)
@@ -35,37 +32,33 @@ struct PetCard: View {
                         PrimaryAvatarPlaceholder(icon: "pawprint.fill")
                     }
                 }
-                .frame(width: 80, height: 80)
+                .frame(width: 68, height: 68)
                 .clipShape(Circle())
-                
-                VStack(alignment: .leading, spacing: 4) {
+                .overlay(
+                    Circle()
+                        .stroke(DSColors.borderHairline, lineWidth: 1)
+                )
+
+                VStack(alignment: .leading, spacing: DSSpacing.xxs) {
                     Text(name)
-                        .font(.headline)
-                    
-                    Text("Порода: \(breedName)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    
-                    Text(age.yearsString)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .dsTextStyle(.headline, color: DSColors.textPrimary)
+                        .lineLimit(1)
+
+                    Text("\(breedName) · \(age.yearsString)")
+                        .dsTextStyle(.subheadline, color: DSColors.textSecondary)
+                        .monospacedDigit()
+                        .lineLimit(2)
                 }
-                
-                Spacer()
-                
+
+                Spacer(minLength: DSSpacing.xs)
+
                 Image(systemName: "chevron.right")
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(DSColors.textMuted)
             }
-            .padding()
-            .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(Color(.secondarySystemBackground))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(.primary.opacity(0.06), lineWidth: 1)
-            )
+            .padding(DSSpacing.md)
+            .dsCardSurface(radius: DSRadius.lg, hasShadow: true)
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(.plain)
     }
 }

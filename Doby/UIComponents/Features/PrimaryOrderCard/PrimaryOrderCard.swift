@@ -1,58 +1,76 @@
 import SwiftUI
 
 struct PrimaryOrderCard: View {
-    @Environment(PrimaryColorService.self) private var primaryColorService
-    
+    @Environment(\.dsPalette) private var palette
+
     let order: Order
 
-    private var statusColor: Color {
+    private var statusForeground: Color {
         switch order.status {
         case .scheduled:
-            return .gray
+            return DSColors.textSecondary
         case .inProgress:
-            return primaryColorService.primaryColor.color
+            return palette.ink
         case .completed:
-            return .green
+            return DSColors.verified
         case .canceled:
-            return .red
+            return DSColors.danger
         }
     }
-    
+
+    private var statusBackground: Color {
+        switch order.status {
+        case .scheduled:
+            return DSColors.bgGrouped
+        case .inProgress:
+            return palette.soft
+        case .completed:
+            return DSColors.verifiedSoft
+        case .canceled:
+            return DSColors.dangerSoft
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DSSpacing.sm) {
+            HStack(alignment: .top, spacing: DSSpacing.sm) {
+                VStack(alignment: .leading, spacing: DSSpacing.xxs) {
                     Text(order.serviceText)
-                        .style(AppTextStyle.Presets.bodySemibold)
-                    
+                        .dsTextStyle(.headline, color: DSColors.textPrimary)
+
                     Text("Питомец: \(order.petName)")
-                        .style(AppTextStyle.Presets.captionRegular)
-                        .foregroundStyle(.secondary)
+                        .dsTextStyle(.footnote, color: DSColors.textSecondary)
                 }
-                
-                Spacer()
-                
+
+                Spacer(minLength: DSSpacing.xs)
+
                 Text(order.status.rawValue)
-                    .font(AppTextStyle.Presets.captionRegular.font)
-                    .foregroundStyle(statusColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(statusColor.opacity(0.12), in: Capsule())
+                    .dsTextStyle(.caption1, color: statusForeground)
+                    .padding(.horizontal, DSSpacing.sm)
+                    .padding(.vertical, DSSpacing.xxs)
+                    .background(
+                        RoundedRectangle.ds(DSRadius.xs)
+                            .fill(statusBackground)
+                    )
             }
-            
-            VStack(alignment: .leading, spacing: 10) {
+
+            Rectangle()
+                .fill(DSColors.borderHairline)
+                .frame(height: 1)
+
+            VStack(alignment: .leading, spacing: DSSpacing.xs) {
                 OrderHistoryInfoRow(
-                    icon: "person.fill",
+                    icon: "person",
                     title: "Исполнитель",
                     value: order.executorName
                 )
-                
+
                 OrderHistoryInfoRow(
                     icon: "calendar",
                     title: "Дата",
                     value: order.dateText
                 )
-                
+
                 OrderHistoryInfoRow(
                     icon: "clock",
                     title: "Время",
@@ -60,16 +78,9 @@ struct PrimaryOrderCard: View {
                 )
             }
         }
-        .padding(16)
+        .padding(DSSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(.primary.opacity(0.06), lineWidth: 1)
-        )
+        .dsCardSurface(radius: DSRadius.lg, hasShadow: true)
     }
 }
 
@@ -77,21 +88,22 @@ struct OrderHistoryInfoRow: View {
     let icon: String
     let title: String
     let value: String
-    
+
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: DSSpacing.xs) {
             Image(systemName: icon)
-                .frame(width: 18)
-                .foregroundStyle(.secondary)
-            
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 20)
+                .foregroundStyle(DSColors.textSecondary)
+
             Text(title)
-                .style(AppTextStyle.Presets.captionRegular)
-                .foregroundStyle(.secondary)
-            
-            Spacer()
-            
+                .dsTextStyle(.footnote, color: DSColors.textMuted)
+
+            Spacer(minLength: DSSpacing.xs)
+
             Text(value)
-                .style(AppTextStyle.Presets.bodyRegular)
+                .dsTextStyle(.subheadline, color: DSColors.textPrimary)
+                .monospacedDigit()
                 .multilineTextAlignment(.trailing)
         }
     }

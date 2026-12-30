@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SignUpScreen: View {
+    @Environment(\.dsPalette) private var palette
+
     @State private var viewModel: AuthViewModel
 
     init(viewModel: AuthViewModel) {
@@ -24,13 +26,24 @@ struct SignUpScreen: View {
             confirmPassword: $viewModel.confirmPassword,
             isLoading: viewModel.isLoading
         )
-        .padding(.horizontal, 16)
         .scrollDismissesKeyboard(.interactively)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .dsCanvasBackground()
+        .tint(palette.ink)
         .errorAlert(for: viewModel)
     }
 }
 
-#Preview {
-    SignUpScreen(viewModel: .mock)
-        .PreviewAppEnvironment()
+#Preview("Пустая форма") {
+    NavigationStack {
+        SignUpScreen(viewModel: .mock)
+    }
+    .PreviewAppEnvironment()
+}
+
+#Preview("Заполненная") {
+    NavigationStack {
+        SignUpScreen(viewModel: .previewFilled)
+    }
+    .PreviewAppEnvironment()
 }
