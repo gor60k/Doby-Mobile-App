@@ -36,11 +36,15 @@ struct PrimaryCollapsibleSection<Content: View>: View {
 }
 
 struct PlainDisclosureGroupStyle: DisclosureGroupStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var chevronIcon: String = "chevron.down"
 
     func makeBody(configuration: Configuration) -> some View {
+        let motion = DSMotion.resolved(DSMotion.standard, reduceMotion: reduceMotion)
+
         Button {
-            withAnimation(DSMotion.standard) {
+            DSMotion.withMotion(DSMotion.standard, reduceMotion: reduceMotion) {
                 configuration.isExpanded.toggle()
             }
         } label: {
@@ -51,15 +55,20 @@ struct PlainDisclosureGroupStyle: DisclosureGroupStyle {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(DSColors.textMuted)
                     .rotationEffect(.degrees(configuration.isExpanded ? 0 : -90))
+                    .animation(motion, value: configuration.isExpanded)
                     .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
             }
-            .frame(minHeight: DSSpacing.controlHeight)
+            .frame(minHeight: DSSpacing.minTouchTarget)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DSPressScaleButtonStyle(scale: 0.99, pressedOpacity: 0.85))
+        .accessibilityValue(configuration.isExpanded ? "Развёрнуто" : "Свёрнуто")
+        .sensoryFeedback(.selection, trigger: configuration.isExpanded)
 
         if configuration.isExpanded {
             configuration.content
+                .clipped()
                 .transition(.opacity)
         }
     }

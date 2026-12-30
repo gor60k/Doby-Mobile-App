@@ -9,6 +9,7 @@ struct PrimaryEmptyView: View {
     let description: String
     let buttonTitle: String
     let buttonIcon: DSIcon?
+    let showsAction: Bool?
     let action: () -> Void
 
     init(
@@ -17,6 +18,7 @@ struct PrimaryEmptyView: View {
         description: String,
         buttonTitle: String = "",
         buttonIcon: DSIcon? = nil,
+        showsAction: Bool? = nil,
         action: @escaping () -> Void = {}
     ) {
         self.icon = icon
@@ -24,9 +26,13 @@ struct PrimaryEmptyView: View {
         self.description = description
         self.buttonTitle = buttonTitle
         self.buttonIcon = buttonIcon
+        self.showsAction = showsAction
         self.action = action
     }
 
+    private var shouldShowDetails: Bool {
+        showsAction ?? target.isCurrentUser
+    }
     var body: some View {
         VStack(alignment: .center, spacing: DSSpacing.md) {
             if let icon {
@@ -38,6 +44,7 @@ struct PrimaryEmptyView: View {
                     DSIconView(icon, size: 22)
                         .foregroundStyle(DSColors.textSecondary)
                 }
+                .accessibilityHidden(true)
             }
 
             VStack(spacing: DSSpacing.xxs) {
@@ -45,14 +52,14 @@ struct PrimaryEmptyView: View {
                     .dsTextStyle(.headline, color: DSColors.textPrimary)
                     .multilineTextAlignment(.center)
 
-                if target.isCurrentUser, !description.isEmpty {
+                if shouldShowDetails, !description.isEmpty {
                     Text(description)
                         .dsTextStyle(.subheadline, color: DSColors.textSecondary)
                         .multilineTextAlignment(.center)
                 }
             }
 
-            if target.isCurrentUser, !buttonTitle.isEmpty {
+            if shouldShowDetails, !buttonTitle.isEmpty {
                 Button(action: action) {
                     HStack(spacing: DSSpacing.xs) {
                         if let buttonIcon {
@@ -71,7 +78,7 @@ struct PrimaryEmptyView: View {
                     )
                     .contentShape(RoundedRectangle.ds(DSRadius.md))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPressScale)
                 .padding(.top, DSSpacing.xxs)
             }
         }

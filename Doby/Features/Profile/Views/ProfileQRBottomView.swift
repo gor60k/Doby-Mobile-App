@@ -21,8 +21,9 @@ struct ProfileQRBottomView: View {
                         RoundedRectangle.ds(DSRadius.md)
                             .fill(palette.primary)
                     )
+                    .contentShape(RoundedRectangle.ds(DSRadius.md))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPressScale)
             }
 
             Button {
@@ -43,8 +44,9 @@ struct ProfileQRBottomView: View {
                     RoundedRectangle.ds(DSRadius.md)
                         .stroke(DSColors.borderHairline, lineWidth: 1)
                 )
+                .contentShape(RoundedRectangle.ds(DSRadius.md))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPressScale)
         }
         .padding(.horizontal, DSSpacing.xl)
         .padding(.bottom, DSSpacing.lg)

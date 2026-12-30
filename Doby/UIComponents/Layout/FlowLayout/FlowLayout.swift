@@ -8,26 +8,34 @@ struct FlowLayout: Layout {
         subviews: Subviews,
         cache: inout ()
     ) -> CGSize {
-        let width = proposal.width ?? 0
+        let maxWidth = proposal.width ?? .infinity
+        let childProposal = ProposedViewSize(
+            width: maxWidth.isFinite ? maxWidth : nil,
+            height: nil
+        )
+
         var currentX: CGFloat = 0
         var currentY: CGFloat = 0
         var rowHeight: CGFloat = 0
+        var usedWidth: CGFloat = 0
 
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(childProposal)
 
-            if currentX + size.width > width {
+            if currentX > 0, currentX + size.width > maxWidth {
                 currentX = 0
                 currentY += rowHeight + spacing
                 rowHeight = 0
             }
 
+            usedWidth = max(usedWidth, currentX + size.width)
             rowHeight = max(rowHeight, size.height)
             currentX += size.width + spacing
         }
 
+        let resolvedWidth = maxWidth.isFinite ? maxWidth : usedWidth
         return CGSize(
-            width: width,
+            width: resolvedWidth,
             height: currentY + rowHeight
         )
     }
@@ -38,14 +46,15 @@ struct FlowLayout: Layout {
         subviews: Subviews,
         cache: inout ()
     ) {
+        let childProposal = ProposedViewSize(width: bounds.width, height: nil)
         var currentX = bounds.minX
         var currentY = bounds.minY
         var rowHeight: CGFloat = 0
 
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(childProposal)
 
-            if currentX + size.width > bounds.maxX {
+            if currentX > bounds.minX, currentX + size.width > bounds.maxX {
                 currentX = bounds.minX
                 currentY += rowHeight + spacing
                 rowHeight = 0
@@ -53,7 +62,10 @@ struct FlowLayout: Layout {
 
             view.place(
                 at: CGPoint(x: currentX, y: currentY),
-                proposal: ProposedViewSize(size)
+                proposal: ProposedViewSize(
+                    width: min(size.width, bounds.width),
+                    height: size.height
+                )
             )
 
             rowHeight = max(rowHeight, size.height)

@@ -92,8 +92,9 @@ private struct ServiceCard: View {
             }
             .padding(DSSpacing.md)
             .dsCardSurface(radius: DSRadius.lg, hasShadow: true)
+            .contentShape(RoundedRectangle.ds(DSRadius.lg))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPressScale)
     }
 }
 

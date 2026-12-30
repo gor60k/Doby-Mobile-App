@@ -117,26 +117,44 @@ extension View {
 }
 
 extension View {
-    func errorAlert(_ error: Binding<Error?>) -> some View {
-        alert(
+    func errorAlert(
+        _ error: Binding<Error?>,
+        retryAction: (() -> Void)? = nil
+    ) -> some View {
+        let isPresented = error.wrappedValue != nil
+
+        return alert(
             "Ошибка",
             isPresented: Binding(
                 get: { error.wrappedValue != nil },
                 set: { if !$0 { error.wrappedValue = nil } }
             ),
             presenting: error.wrappedValue
-        ) { _ in
-            Button("ОК", role: .cancel) {}
+        ) { currentError in
+            if let retryAction, AppError.from(currentError).isRetryable {
+                Button("Повторить") {
+                    retryAction()
+                }
+                Button("Отмена", role: .cancel) {}
+            } else {
+                Button("ОК", role: .cancel) {}
+            }
         } message: { error in
             let local = error as? any LocalizedError
             Text([local?.errorDescription ?? error.localizedDescription, local?.recoverySuggestion]
                 .compactMap { $0 }
                 .joined(separator: "\n"))
         }
+        .sensoryFeedback(trigger: isPresented) { oldValue, newValue in
+            (!oldValue && newValue) ? .error : nil
+        }
     }
 
     @MainActor
-    func errorAlert(for viewModel: ViewModel) -> some View {
+    func errorAlert(
+        for viewModel: ViewModel,
+        retryAction: (() -> Void)? = nil
+    ) -> some View {
         errorAlert(
             Binding(
                 get: { viewModel.actionError },
@@ -145,7 +163,8 @@ extension View {
                         viewModel.clearActionError()
                     }
                 }
-            )
+            ),
+            retryAction: retryAction
         )
     }
 }

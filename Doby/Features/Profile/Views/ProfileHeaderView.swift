@@ -89,6 +89,8 @@ struct ProfileIdentityCardView: View {
     let isCompact: Bool
     let onQRTap: () -> Void
 
+    @State private var qrTapCount = 0
+
     init(
         username: String?,
         firstName: String?,
@@ -143,7 +145,10 @@ struct ProfileIdentityCardView: View {
                     .lineLimit(1)
             }
         } trailing: {
-            Button(action: onQRTap) {
+            Button {
+                qrTapCount += 1
+                onQRTap()
+            } label: {
                 DSIconView(.qrCode, size: iconSize)
                     .foregroundStyle(palette.onPrimary)
                     .frame(width: badgeSize, height: badgeSize)
@@ -154,7 +159,8 @@ struct ProfileIdentityCardView: View {
                     .frame(width: DSSpacing.minTouchTarget, height: DSSpacing.minTouchTarget)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPressScale)
+            .sensoryFeedback(.impact(weight: .light), trigger: qrTapCount)
             .accessibilityLabel("QR-код профиля")
         }
         .animation(DSMotion.standard, value: isCompact)

@@ -66,6 +66,15 @@ nonisolated enum AppError: LocalizedError, Sendable, Equatable {
         }
     }
 
+    var isRetryable: Bool {
+        switch self {
+        case .noInternet, .timeout, .serverUnavailable, .server, .rateLimited:
+            return true
+        default:
+            return false
+        }
+    }
+
     static func from(_ error: Error) -> AppError {
         if let appError = error as? AppError {
             return appError

@@ -37,8 +37,10 @@ struct DSSectionHeader: View {
                 Button(action: action) {
                     Text(actionTitle)
                         .dsTextStyle(.callout, color: palette.ink)
+                        .frame(minHeight: DSSpacing.minTouchTarget)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.dsPressScale)
             }
         }
     }

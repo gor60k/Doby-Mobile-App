@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// Сегментированный переключатель (40 pt, нейтральный трек `bgGrouped`, активный `bgSurface`).
+/// Сегментированный переключатель (40 pt визуальный трек, 44 pt зона касания, нейтральный трек `bgGrouped`, активный `bgSurface`).
 struct DSSegmentedControl<Option: Hashable>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @Binding var selection: Option
     let options: [Option]
     let title: (Option) -> String
@@ -13,7 +15,8 @@ struct DSSegmentedControl<Option: Hashable>: View {
             ForEach(options, id: \.self) { option in
                 let isSelected = selection == option
                 Button {
-                    withAnimation(DSMotion.fast) {
+                    guard selection != option else { return }
+                    DSMotion.withMotion(DSMotion.fast, reduceMotion: reduceMotion) {
                         selection = option
                     }
                 } label: {
@@ -29,23 +32,39 @@ struct DSSegmentedControl<Option: Hashable>: View {
                         .padding(.horizontal, DSSpacing.xs)
                         .background {
                             if isSelected {
-                                RoundedRectangle.ds(DSRadius.nested(outer: DSRadius.sm, padding: DSSpacing.xxs))
-                                    .fill(DSColors.bgSurface)
-                                    .dsShadow(.subtle)
-                                    .matchedGeometryEffect(id: "segmentIndicator", in: selectionNamespace)
+                                segmentIndicator
                             }
                         }
+                        .frame(minHeight: DSSpacing.minTouchTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(DSSpacing.xxs)
-        .frame(height: DSSpacing.controlHeight)
+        .padding(.horizontal, DSSpacing.xxs)
+        .frame(minHeight: DSSpacing.minTouchTarget)
         .background(
             RoundedRectangle.ds(DSRadius.sm)
                 .fill(DSColors.bgGrouped)
+                .frame(height: DSSpacing.controlHeight)
         )
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    @ViewBuilder
+    private var segmentIndicator: some View {
+        let shape = RoundedRectangle.ds(
+            DSRadius.nested(outer: DSRadius.sm, padding: DSSpacing.xxs)
+        )
+        .fill(DSColors.bgSurface)
+        .dsShadow(.subtle)
+
+        if reduceMotion {
+            shape
+        } else {
+            shape.matchedGeometryEffect(id: "segmentIndicator", in: selectionNamespace)
+        }
     }
 }
 

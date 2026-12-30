@@ -38,6 +38,20 @@ struct AppErrorTests {
         let metadataOnlyJSON = Data(#"{"trace_id": "abc-123", "code": "err_internal"}"#.utf8)
         #expect(AppError.serverMessage(from: metadataOnlyJSON) == nil)
     }
+
+    @Test func identifiesRetryableErrorsCorrectly() {
+        #expect(AppError.noInternet.isRetryable)
+        #expect(AppError.timeout.isRetryable)
+        #expect(AppError.serverUnavailable.isRetryable)
+        #expect(AppError.server(message: nil).isRetryable)
+        #expect(AppError.rateLimited.isRetryable)
+
+        #expect(!AppError.validation(message: "Invalid").isRetryable)
+        #expect(!AppError.unauthorized(message: nil).isRetryable)
+        #expect(!AppError.badRequest(message: nil).isRetryable)
+        #expect(!AppError.notFound(message: nil).isRetryable)
+        #expect(!AppError.cancelled.isRetryable)
+    }
 }
 
 @Suite("ViewModel, LoadableState & Forms")
@@ -86,6 +100,38 @@ struct UIFoundationTests {
 
         #expect(firstResult)
         #expect(secondResult == false)
+    }
+
+    @MainActor
+    @Test func primaryTagsViewModelRejectsCaseInsensitiveDuplicatesAndClearsHintOnEdit() {
+        let vm = PrimaryTagsViewModel(type: .warning, placeholder: "Аллергия")
+
+        vm.input = "  Курица  "
+        #expect(vm.addTag())
+        #expect(vm.tags == ["Курица"])
+        #expect(vm.input.isEmpty)
+        #expect(!vm.showDuplicateHint)
+        #expect(vm.duplicateAttemptCount == 0)
+
+        vm.input = "курица"
+        #expect(!vm.addTag())
+        #expect(vm.tags == ["Курица"])
+        #expect(vm.showDuplicateHint)
+        #expect(vm.duplicateAttemptCount == 1)
+
+        vm.removeTag("Курица")
+        #expect(!vm.showDuplicateHint)
+        #expect(vm.addTag())
+        #expect(vm.tags == ["курица"])
+
+        vm.input = "КУРИЦА"
+        #expect(!vm.addTag())
+        #expect(vm.showDuplicateHint)
+
+        vm.input = "Говядина"
+        #expect(!vm.showDuplicateHint)
+        #expect(vm.addTag())
+        #expect(vm.tags == ["курица", "Говядина"])
     }
 
     @MainActor

@@ -45,57 +45,63 @@ struct UtilityButton: View {
         }
     }
 
-    var body: some View {
-        let button = Button(action: action) {
-            HStack(spacing: DSSpacing.xs) {
-                if !icon.isEmpty {
-                    Image(systemName: icon)
-                        .font(.system(size: 16, weight: .semibold))
-                }
-
-                if !title.isEmpty {
-                    Text(title)
-                        .dsTextStyle(.callout)
-                }
+    private var labelContent: some View {
+        HStack(spacing: DSSpacing.xs) {
+            if !icon.isEmpty {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .semibold))
             }
-            .foregroundStyle(foregroundColor)
-            .padding(.horizontal, isIconOnly ? 0 : DSSpacing.md)
-            .frame(
-                minWidth: DSSpacing.minTouchTarget,
-                minHeight: DSSpacing.minTouchTarget
-            )
-            .contentShape(Capsule())
-        }
 
+            if !title.isEmpty {
+                Text(title)
+                    .dsTextStyle(.callout)
+            }
+        }
+        .foregroundStyle(foregroundColor)
+        .padding(.horizontal, isIconOnly ? 0 : DSSpacing.md)
+        .frame(
+            minWidth: DSSpacing.minTouchTarget,
+            minHeight: DSSpacing.minTouchTarget
+        )
+        .contentShape(Capsule())
+    }
+
+    var body: some View {
         switch variant {
         case .surface:
-            button
-                .buttonStyle(.plain)
-                .background(
-                    Capsule()
-                        .fill(tint ?? DSColors.bgSurface)
-                )
-                .overlay(
-                    Capsule()
-                        .stroke(DSColors.borderHairline, lineWidth: 1)
-                )
-                .dsShadow(.subtle)
+            Button(action: action) {
+                labelContent
+                    .background(
+                        Capsule()
+                            .fill(tint ?? DSColors.bgSurface)
+                    )
+                    .overlay(
+                        Capsule()
+                            .stroke(DSColors.borderHairline, lineWidth: 1)
+                    )
+                    .dsShadow(.subtle)
+            }
+            .buttonStyle(.dsPressScale)
 
         case .frosted:
-            button
-                .glassEffect(
-                    .regular
-                        .tint(tint ?? Color.clear)
-                        .interactive()
-                )
+            Button(action: action) {
+                labelContent
+            }
+            .glassEffect(
+                .regular
+                    .tint(tint ?? Color.clear)
+                    .interactive()
+            )
 
         case .accent:
-            button
-                .buttonStyle(.plain)
-                .background(
-                    Capsule()
-                        .fill(tint ?? palette.primary)
-                )
+            Button(action: action) {
+                labelContent
+                    .background(
+                        Capsule()
+                            .fill(tint ?? palette.primary)
+                    )
+            }
+            .buttonStyle(.dsPressScale)
         }
     }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PrimaryTextField<Content: View>: View {
     @Environment(\.dsPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let title: String
     private let leadingIcon: DSIcon?
@@ -43,7 +44,19 @@ struct PrimaryTextField<Content: View>: View {
         return DSColors.borderHairline
     }
 
+    private var leadingIconColor: Color {
+        if hasError {
+            return DSColors.danger
+        }
+        if isFocused {
+            return palette.ink
+        }
+        return DSColors.textMuted
+    }
+
     var body: some View {
+        let motion = DSMotion.resolved(DSMotion.fast, reduceMotion: reduceMotion)
+
         VStack(alignment: .leading, spacing: DSSpacing.xs) {
             Text(title)
                 .dsTextStyle(.footnote, color: DSColors.textSecondary)
@@ -51,7 +64,7 @@ struct PrimaryTextField<Content: View>: View {
             HStack(spacing: DSSpacing.sm) {
                 if let leadingIcon {
                     DSIconView(leadingIcon, size: 18)
-                        .foregroundStyle(hasError ? DSColors.danger : DSColors.textMuted)
+                        .foregroundStyle(leadingIconColor)
                         .frame(width: 20, alignment: .center)
                 }
 
@@ -72,9 +85,16 @@ struct PrimaryTextField<Content: View>: View {
             if let errorText, hasError {
                 Text(errorText)
                     .dsTextStyle(.caption1, color: DSColors.danger)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                    .accessibilityLabel("Ошибка: \(errorText)")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(motion, value: isFocused)
+        .animation(motion, value: hasError)
+        .sensoryFeedback(trigger: hasError) { oldValue, newValue in
+            (!oldValue && newValue) ? .error : nil
+        }
     }
 }
 
