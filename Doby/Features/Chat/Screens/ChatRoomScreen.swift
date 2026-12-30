@@ -204,8 +204,7 @@ struct ChatRoomScreen: View {
 
     private var voiceUnavailableBanner: some View {
         HStack(spacing: DSSpacing.xs) {
-            Image(systemName: "mic")
-                .font(.system(size: 14, weight: .medium))
+            DSIconView(.chatMic, size: 16)
                 .foregroundStyle(DSColors.textSecondary)
 
             Text("Голосовые сообщения появятся позже")

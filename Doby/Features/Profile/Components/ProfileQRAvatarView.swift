@@ -9,12 +9,12 @@ struct ProfileQRAvatarView: View {
             if let avatarURL {
                 KFImage(avatarURL)
                     .placeholder {
-                        PrimaryAvatarPlaceholder(icon: "person.fill")
+                        PrimaryAvatarPlaceholder(icon: .tabProfile)
                     }
                     .resizable()
                     .scaledToFill()
             } else {
-                PrimaryAvatarPlaceholder(icon: "person.fill")
+                PrimaryAvatarPlaceholder(icon: .tabProfile)
             }
         }
         .frame(width: 80, height: 80)

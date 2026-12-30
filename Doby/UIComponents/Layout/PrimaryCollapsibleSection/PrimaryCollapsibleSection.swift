@@ -2,14 +2,14 @@ import SwiftUI
 
 struct PrimaryCollapsibleSection<Content: View>: View {
     let title: String
-    let icon: String?
+    let icon: DSIcon?
     @ViewBuilder let content: () -> Content
 
     @State private var isExpanded = true
 
     init(
         title: String,
-        icon: String? = nil,
+        icon: DSIcon? = nil,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.title = title
@@ -48,7 +48,7 @@ struct PlainDisclosureGroupStyle: DisclosureGroupStyle {
                 configuration.label
 
                 Image(systemName: chevronIcon)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(DSColors.textMuted)
                     .rotationEffect(.degrees(configuration.isExpanded ? 0 : -90))
                     .frame(width: 24, height: 24)

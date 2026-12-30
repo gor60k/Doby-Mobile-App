@@ -35,4 +35,19 @@ struct UserRecordMapper {
             photos: snapshot.photos.map(UserPhotoRecordMapper.mapToDomain(from:))
         )
     }
+
+    nonisolated static func mapToDomain(from snapshot: UserProfileSnapshot) -> User {
+        User(
+            uuid: snapshot.user.uuid,
+            username: snapshot.user.username,
+            firstName: snapshot.user.firstName,
+            lastName: snapshot.user.lastName,
+            patronymic: snapshot.user.patronymic,
+            phone: snapshot.user.phone,
+            city: snapshot.city.map(CityRecordMapper.mapToDomain(from:)),
+            bio: snapshot.user.bio,
+            pets: nil,
+            photos: snapshot.photos.map(UserPhotoRecordMapper.mapToDomain(from:))
+        )
+    }
 }

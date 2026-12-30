@@ -69,8 +69,7 @@ struct ProfileHeroMediaView: View {
                         .font(.system(size: 36, weight: .semibold, design: .rounded))
                         .foregroundStyle(palette.ink)
                 } else {
-                    Image(systemName: "person.fill")
-                        .font(.system(size: 40, weight: .medium))
+                    DSIconView(.tabProfile, size: 42)
                         .foregroundStyle(palette.ink)
                 }
             }
@@ -130,7 +129,7 @@ struct ProfileIdentityCardView: View {
 
     var body: some View {
         let badgeSize: CGFloat = isCompact ? 36 : 40
-        let iconSize: CGFloat = isCompact ? 16 : 18
+        let iconSize: CGFloat = isCompact ? 20 : 23
 
         DSFrostedHeroCard(isCompact: isCompact) {
             VStack(alignment: .leading, spacing: isCompact ? 2 : DSSpacing.xxs) {
@@ -139,20 +138,13 @@ struct ProfileIdentityCardView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
 
-                HStack(spacing: DSSpacing.xxs) {
-                    Image(systemName: "mappin.and.ellipse")
-                        .font(.system(size: isCompact ? 11 : 13, weight: .medium))
-                        .foregroundStyle(DSColors.textSecondary)
-
-                    Text(citySubtitle)
-                        .dsTextStyle(isCompact ? .caption1 : .subheadline, color: DSColors.textSecondary)
-                        .lineLimit(1)
-                }
+                Text(citySubtitle)
+                    .dsTextStyle(isCompact ? .caption1 : .subheadline, color: DSColors.textSecondary)
+                    .lineLimit(1)
             }
         } trailing: {
             Button(action: onQRTap) {
-                Image(systemName: "qrcode")
-                    .font(.system(size: iconSize, weight: .semibold))
+                DSIconView(.qrCode, size: iconSize)
                     .foregroundStyle(palette.onPrimary)
                     .frame(width: badgeSize, height: badgeSize)
                     .background(

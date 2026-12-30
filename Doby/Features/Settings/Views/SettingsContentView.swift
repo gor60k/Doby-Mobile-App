@@ -17,7 +17,7 @@ struct SettingsContentView: View {
                 onImageReady: { data in
                     await actions.uploadPhoto(data)
                 },
-                placeholderIcon: "person.fill",
+                placeholderIcon: .tabProfile,
                 title: "Фото профиля",
                 subtitle: "Отображается в вашем профиле и чатах"
             )

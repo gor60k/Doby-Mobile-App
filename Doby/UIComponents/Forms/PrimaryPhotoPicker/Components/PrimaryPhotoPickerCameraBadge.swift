@@ -13,8 +13,7 @@ struct PrimaryPhotoPickerCameraBadge: View {
                         .stroke(DSColors.bgSurface, lineWidth: 2)
                 )
 
-            Image(systemName: "camera.fill")
-                .font(.system(size: 12, weight: .semibold))
+            DSIconView(.cameraPhoto, size: 18)
                 .foregroundStyle(palette.onPrimary)
         }
     }

@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct OrdersToolbarModifier: ViewModifier {
-    @Environment(\.dsPalette) private var palette
-
     let onAddTap: () -> Void
 
     func body(content: Content) -> some View {
@@ -10,7 +8,8 @@ struct OrdersToolbarModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Новый заказ", systemImage: "plus", action: onAddTap)
-                        .tint(palette.ink)
+                        .foregroundStyle(DSColors.textPrimary)
+                        .tint(DSColors.textPrimary)
                 }
             }
     }

@@ -10,7 +10,7 @@ struct PrimaryPhotoPicker: View {
     let currentPhotoURL: URL?
     let onImageReady: (Data) async -> Void
 
-    let placeholderIcon: String
+    let placeholderIcon: DSIcon
     let title: String
     let subtitle: String
 

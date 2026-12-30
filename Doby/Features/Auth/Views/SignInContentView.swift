@@ -89,7 +89,7 @@ struct SignInContentView: View {
 
                     PrimaryButton(
                         title: "Войти с Telegram",
-                        icon: "paperplane",
+                        dsIcon: .authTelegram,
                         isEnabled: true,
                         action: {
                             comingSoonMessage = "Вход через Telegram появится в ближайшем обновлении."

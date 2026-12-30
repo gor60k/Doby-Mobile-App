@@ -3,10 +3,6 @@ import GRDB
 import Observation
 import os
 
-enum UserStorageError: Error {
-    case noCurrentUser
-}
-
 @MainActor
 @Observable
 final class UserStorage {
@@ -14,12 +10,16 @@ final class UserStorage {
     private let logService = LogService.shared
     private var userUUID: String?
 
-    @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var observationTask: Task<Void, Never>?
 
     private(set) var user: User?
 
     init(actor: UserStorageActor) {
         self.actor = actor
+    }
+
+    deinit {
+        observationTask?.cancel()
     }
 
     func start(userUUID: String) {
@@ -69,10 +69,6 @@ final class UserStorage {
         }
     }
 
-    func restore(userUUID: String?) {
-        if let userUUID { start(userUUID: userUUID) }
-    }
-
     func updateProfile(_ user: User) async throws {
         let snapshot = UserRecordMapper.mapToRecord(from: user)
         try await actor.updateProfile(snapshot.user, city: snapshot.city)
@@ -96,8 +92,10 @@ final class UserStorage {
     func clear(userUUID: String?) async throws {
         let targetUUID = userUUID ?? self.userUUID
         stop()
-        if let targetUUID {
-            try await actor.delete(uuid: targetUUID)
+        guard let targetUUID else {
+            logService.database.warning("UserStorage.clear skipped: target userUUID is nil")
+            return
         }
+        try await actor.delete(uuid: targetUUID)
     }
 }

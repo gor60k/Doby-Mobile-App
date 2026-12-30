@@ -190,15 +190,17 @@ struct ProfilePetCardView: View {
     }
 
     private var genderBadge: some View {
-        Text(gender == .male ? "♂" : "♀")
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(palette.onPrimary)
-            .frame(width: 28, height: 28)
-            .background(
-                RoundedRectangle.ds(DSRadius.xs)
-                    .fill(palette.primary)
-            )
-            .accessibilityLabel(gender.displayName)
+        DSIconView(
+            gender == .male ? .petGenderMale : .petGenderFemale,
+            size: 20,
+            accessibilityLabel: gender.displayName
+        )
+        .foregroundStyle(palette.onPrimary)
+        .frame(width: 28, height: 28)
+        .background(
+            RoundedRectangle.ds(DSRadius.xs)
+                .fill(palette.primary)
+        )
     }
 
     private var metricsRow: some View {

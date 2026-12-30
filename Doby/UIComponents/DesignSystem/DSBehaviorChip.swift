@@ -14,14 +14,14 @@ struct DSBehaviorChip: View {
     @Environment(\.dsPalette) private var palette
 
     let title: String
-    let icon: String?
+    let icon: DSIcon?
     let style: Style
     let onTap: (() -> Void)?
     let onRemove: (() -> Void)?
 
     init(
         title: String,
-        icon: String? = nil,
+        icon: DSIcon? = nil,
         style: Style = .standard(isSelected: false),
         onTap: (() -> Void)? = nil,
         onRemove: (() -> Void)? = nil
@@ -68,9 +68,8 @@ struct DSBehaviorChip: View {
 
     private var chipBody: some View {
         HStack(spacing: DSSpacing.xs) {
-            if let icon, !icon.isEmpty {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .semibold))
+            if let icon {
+                DSIconView(icon, size: 15)
             }
 
             Text(title)
@@ -111,8 +110,8 @@ struct DSBehaviorChip: View {
     FlowLayout(spacing: DSSpacing.xs) {
         DSBehaviorChip(title: "Дружелюбный")
         DSBehaviorChip(title: "Любит детей", style: .standard(isSelected: true))
-        DSBehaviorChip(title: "Аллергия на курицу", icon: "exclamationmark.triangle.fill", style: .danger)
-        DSBehaviorChip(title: "Привит", icon: "checkmark.seal.fill", style: .verified)
+        DSBehaviorChip(title: "Аллергия на курицу", icon: .petCareNote, style: .danger)
+        DSBehaviorChip(title: "Привит", icon: .sitterVerified, style: .verified)
         DSBehaviorChip(title: "Тянет поводок", onRemove: {})
     }
     .padding()

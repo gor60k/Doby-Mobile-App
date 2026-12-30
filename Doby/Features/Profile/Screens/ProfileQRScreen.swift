@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ProfileQRScreen: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.dsPalette) private var palette
 
     @Binding var showQRSheet: Bool
 
@@ -56,6 +57,7 @@ struct ProfileQRScreen: View {
                     shareURL: viewModel?.shareURL
                 )
             }
+            .background(palette.soft)
         }
         .fullScreenCover(isPresented: $showScanner) {
             PrimaryQRScannerView(

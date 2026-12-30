@@ -60,19 +60,16 @@ struct PrimaryOrderCard: View {
 
             VStack(alignment: .leading, spacing: DSSpacing.xs) {
                 OrderHistoryInfoRow(
-                    icon: "person",
                     title: "Исполнитель",
                     value: order.executorName
                 )
 
                 OrderHistoryInfoRow(
-                    icon: "calendar",
                     title: "Дата",
                     value: order.dateText
                 )
 
                 OrderHistoryInfoRow(
-                    icon: "clock",
                     title: "Время",
                     value: order.timeText
                 )
@@ -85,17 +82,11 @@ struct PrimaryOrderCard: View {
 }
 
 struct OrderHistoryInfoRow: View {
-    let icon: String
     let title: String
     let value: String
 
     var body: some View {
         HStack(spacing: DSSpacing.xs) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .medium))
-                .frame(width: 20)
-                .foregroundStyle(DSColors.textSecondary)
-
             Text(title)
                 .dsTextStyle(.footnote, color: DSColors.textMuted)
 

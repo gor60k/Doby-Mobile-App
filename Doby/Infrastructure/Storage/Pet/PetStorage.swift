@@ -9,13 +9,17 @@ final class PetStorage {
     private let actor: PetStorageActor
     private let logService = LogService.shared
     private var ownerUUID: String?
-    @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var observationTask: Task<Void, Never>?
 
     /// nil, пока первая выборка из БД не пришла
     private(set) var pets: [Pet]?
 
     init(actor: PetStorageActor) {
         self.actor = actor
+    }
+
+    deinit {
+        observationTask?.cancel()
     }
 
     // MARK: - Подписка
@@ -53,7 +57,7 @@ final class PetStorage {
 
     func cachedPets(ownerUUID: String) async -> [Pet]? {
         if self.ownerUUID == ownerUUID, let pets {
-            return pets
+            return pets.isEmpty ? nil : pets
         }
 
         do {
@@ -82,7 +86,10 @@ final class PetStorage {
     // MARK: - CRUD
 
     func set(_ pets: [Pet], ownerUUID: String? = nil) async throws {
-        guard let targetOwnerUUID = ownerUUID ?? self.ownerUUID else { return }
+        guard let targetOwnerUUID = ownerUUID ?? self.ownerUUID else {
+            logService.database.warning("PetStorage.set skipped: target ownerUUID is nil")
+            return
+        }
         let items = PetRecordMapper.mapToRecord(from: pets)
         try await actor.replaceAll(items, ownerUUID: targetOwnerUUID)
     }
@@ -92,14 +99,8 @@ final class PetStorage {
         try await actor.save(snapshot.pet, with: snapshot.photos)
     }
 
-    func patch(with petId: Int, mutate: (inout Pet) -> Void) async throws {
-        var existingPet = pets?.first(where: { $0.id == petId })
-        if existingPet == nil {
-            existingPet = try await pet(id: petId)
-        }
-        guard var pet = existingPet else { return }
-        mutate(&pet)
-        try await update(pet)
+    func patch(with petId: Int, mutate: @escaping @Sendable (inout Pet) -> Void) async throws {
+        try await actor.patch(with: petId, mutate: mutate)
     }
 
     func remove(id: Int) async throws {
@@ -107,7 +108,10 @@ final class PetStorage {
     }
 
     func clear(ownerUUID: String? = nil) async throws {
-        guard let targetOwnerUUID = ownerUUID ?? self.ownerUUID else { return }
+        guard let targetOwnerUUID = ownerUUID ?? self.ownerUUID else {
+            logService.database.warning("PetStorage.clear skipped: target ownerUUID is nil")
+            return
+        }
         try await actor.deleteAll(ownerUUID: targetOwnerUUID)
     }
 

@@ -12,7 +12,6 @@ struct AuthEmailFieldView: View {
     var body: some View {
         PrimaryTextField(
             title: title,
-            leadingIcon: "envelope",
             isFocused: isFocused,
             isValid: isValid,
             showsError: showsError,

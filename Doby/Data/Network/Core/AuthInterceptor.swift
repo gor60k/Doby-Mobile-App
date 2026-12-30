@@ -1,18 +1,7 @@
 import Alamofire
 import Foundation
 
-final class AuthInterceptor: RequestInterceptor {
-    private static let publicAuthPaths: Set<String> = [
-        "/auth/login",
-        "/auth/register",
-        "/auth/token",
-        "/auth/token/refresh"
-    ]
-
-    private static let nonRetriableAuthPaths: Set<String> = publicAuthPaths.union([
-        "/auth/logout"
-    ])
-
+nonisolated final class AuthInterceptor: RequestInterceptor {
     private let tokenManager: TokenManager
 
     init(tokenManager: TokenManager) {
@@ -22,21 +11,24 @@ final class AuthInterceptor: RequestInterceptor {
     func adapt(
         _ urlRequest: URLRequest,
         for session: Session,
-        completion: @escaping (Result<URLRequest, Error>) -> Void
+        completion: @escaping @Sendable (Result<URLRequest, Error>) -> Void
     ) {
-        if let path = normalizedAPIPath(from: urlRequest.url),
-           Self.publicAuthPaths.contains(path) {
+        if APIPathPolicy.isPublicAuthPath(urlRequest.url) {
             completion(.success(urlRequest))
             return
         }
 
         Task {
-            if let token = await tokenManager.getValidToken() {
-                var request = urlRequest
-                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-                completion(.success(request))
-            } else {
-                completion(.success(urlRequest))
+            do {
+                if let token = try await tokenManager.getValidToken() {
+                    var request = urlRequest
+                    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                    completion(.success(request))
+                } else {
+                    completion(.success(urlRequest))
+                }
+            } catch {
+                completion(.failure(error))
             }
         }
     }
@@ -45,7 +37,7 @@ final class AuthInterceptor: RequestInterceptor {
         _ request: Request,
         for session: Session,
         dueTo error: Error,
-        completion: @escaping (RetryResult) -> Void
+        completion: @escaping @Sendable (RetryResult) -> Void
     ) {
         guard let response = request.task?.response as? HTTPURLResponse,
               response.statusCode == 401,
@@ -54,8 +46,7 @@ final class AuthInterceptor: RequestInterceptor {
             return
         }
 
-        if let path = normalizedAPIPath(from: request.request?.url),
-           Self.nonRetriableAuthPaths.contains(path) {
+        if APIPathPolicy.isNonRetriableAuthPath(request.request?.url) {
             completion(.doNotRetry)
             return
         }
@@ -70,20 +61,6 @@ final class AuthInterceptor: RequestInterceptor {
                 completion(.doNotRetryWithError(error))
             }
         }
-    }
-
-    private func normalizedAPIPath(from url: URL?) -> String? {
-        guard var path = url?.path, !path.isEmpty else { return nil }
-
-        if path.hasPrefix("/api/") {
-            path = String(path.dropFirst(4))
-        }
-
-        while path.count > 1 && path.hasSuffix("/") {
-            path.removeLast()
-        }
-
-        return path
     }
 
     private func bearerToken(from request: URLRequest?) -> String? {

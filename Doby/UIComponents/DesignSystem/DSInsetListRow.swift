@@ -11,14 +11,14 @@ struct DSInsetListRow: View {
 
     @Environment(\.dsPalette) private var palette
 
-    let icon: String?
+    let icon: DSIcon?
     let title: String
     let subtitle: String?
     let accessory: Accessory
     let isDestructive: Bool
 
     init(
-        icon: String? = nil,
+        icon: DSIcon? = nil,
         title: String,
         subtitle: String? = nil,
         accessory: Accessory = .chevron,
@@ -41,14 +41,13 @@ struct DSInsetListRow: View {
 
     var body: some View {
         HStack(spacing: DSSpacing.sm) {
-            if let icon, !icon.isEmpty {
+            if let icon {
                 ZStack {
                     RoundedRectangle.ds(DSRadius.xs)
                         .fill(iconBackground)
                         .frame(width: 32, height: 32)
 
-                    Image(systemName: icon)
-                        .font(.system(size: 14, weight: .semibold))
+                    DSIconView(icon, size: 18)
                         .foregroundStyle(iconForeground)
                 }
             }
@@ -68,7 +67,7 @@ struct DSInsetListRow: View {
             switch accessory {
             case .chevron:
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DSColors.textMuted)
 
             case .value(let text):
@@ -126,11 +125,11 @@ struct DSListDivider: View {
 
 #Preview {
     DSInsetGroupedCard {
-        DSInsetListRow(icon: "paintbrush.fill", title: "Оформление", subtitle: "Янтарный · Светлая")
+        DSInsetListRow(icon: .settingsAppearance, title: "Оформление", subtitle: "Янтарный · Светлая")
         DSListDivider()
-        DSInsetListRow(icon: "bell.fill", title: "Уведомления", accessory: .value("Вкл"))
+        DSInsetListRow(icon: .settingsNotifications, title: "Уведомления", accessory: .value("Вкл"))
         DSListDivider()
-        DSInsetListRow(icon: "checkmark.shield.fill", title: "Безопасность", accessory: .check(true))
+        DSInsetListRow(icon: .settingsSecurity, title: "Безопасность", accessory: .check(true))
     }
     .padding()
     .dsCanvasBackground()

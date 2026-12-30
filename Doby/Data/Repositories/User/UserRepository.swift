@@ -60,17 +60,31 @@ final class UserRepository: UserRepositoryProtocol {
     }
 
     func getCities() async throws -> [City] {
-        if let cached = await cityStorage.cachedCities(), !cached.isEmpty {
-            return cached
+        if let fresh = await cityStorage.freshCachedCities(), !fresh.isEmpty {
+            return fresh
         }
-        let response = try await api.getCities()
-        let cities = CityMapper.mapToDomain(from: response)
+
         do {
-            try await cityStorage.save(cities)
+            let response = try await api.getCities()
+            let cities = CityMapper.mapToDomain(from: response)
+            do {
+                try await cityStorage.save(cities)
+            } catch {
+                logService.database.error("Failed to save cities cache: \(error.localizedDescription)")
+            }
+            return cities.sorted { $0.name < $1.name }
         } catch {
-            logService.database.error("Failed to save cities cache: \(error.localizedDescription)")
+            if AppError.isCancellation(error) {
+                throw error
+            }
+            if let fallback = await cityStorage.cachedCities(), !fallback.isEmpty {
+                logService.network.warning(
+                    "Failed to refresh cities from network, falling back to cached cities: \(error.localizedDescription, privacy: .public)"
+                )
+                return fallback
+            }
+            throw error
         }
-        return cities
     }
 
     func uploadPhoto(_ input: PhotoInput) async throws -> [Photo] {

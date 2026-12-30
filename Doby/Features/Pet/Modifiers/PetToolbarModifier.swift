@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct PetToolbarModifier: ViewModifier {
-    @Environment(\.dsPalette) private var palette
-
     @Binding var isEditing: Bool
     let onAddTap: () -> Void
 
@@ -10,22 +8,27 @@ struct PetToolbarModifier: ViewModifier {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(
-                        isEditing ? "Готово" : "Править",
-                        systemImage: isEditing ? "checkmark" : "pencil"
-                    ) {
+                    Button {
                         withAnimation(DSMotion.standard) {
                             isEditing.toggle()
                         }
+                    } label: {
+                        if isEditing {
+                            Image(systemName: "checkmark")
+                        } else {
+                            DSIconView(.actionEdit, size: 24)
+                        }
                     }
-                    .contentTransition(.symbolEffect(.replace))
-                    .tint(palette.ink)
+                    .foregroundStyle(DSColors.textPrimary)
+                    .tint(DSColors.textPrimary)
+                    .accessibilityLabel(isEditing ? "Готово" : "Править")
                 }
 
                 ToolbarItem(placement: .topBarLeading) {
                     if !isEditing {
                         Button("Добавить", systemImage: "plus", action: onAddTap)
-                            .tint(palette.ink)
+                            .foregroundStyle(DSColors.textPrimary)
+                            .tint(DSColors.textPrimary)
                     }
                 }
             }

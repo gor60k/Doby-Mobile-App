@@ -18,11 +18,9 @@ struct ProfileAboutView: View {
         Group {
             if bio.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 PrimaryEmptyView(
-                    icon: "person.text.rectangle",
                     title: emptyViewTitle,
                     description: "Добавьте пару слов о себе, интересах или опыте — это поможет другим узнать вас лучше",
                     buttonTitle: "Заполнить профиль",
-                    buttonIcon: "pencil",
                     action: action
                 )
             } else {

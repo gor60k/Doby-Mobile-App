@@ -17,7 +17,7 @@ struct ProfilePetsView: View {
         VStack(alignment: .leading, spacing: DSSpacing.sm) {
             DSSectionHeader(
                 title: "Питомцы",
-                icon: "pawprint",
+                icon: .petAbout,
                 actionTitle: target.isCurrentUser && !pets.isEmpty ? "Добавить" : nil,
                 action: openPetAdding
             )
@@ -64,32 +64,20 @@ struct ProfilePetsView: View {
 
     private var emptyPetsCard: some View {
         VStack(alignment: .leading, spacing: DSSpacing.sm) {
-            HStack(spacing: DSSpacing.sm) {
-                Image(systemName: "pawprint.fill")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(palette.ink)
-                    .frame(width: 44, height: 44)
-                    .background(
-                        RoundedRectangle.ds(DSRadius.sm)
-                            .fill(palette.soft)
-                    )
+            VStack(alignment: .leading, spacing: 2) {
+                Text(emptyTitle)
+                    .dsTextStyle(.headline, color: DSColors.textPrimary)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(emptyTitle)
-                        .dsTextStyle(.headline, color: DSColors.textPrimary)
-
-                    if target.isCurrentUser {
-                        Text("Добавьте питомца, чтобы создать его паспорт")
-                            .dsTextStyle(.footnote, color: DSColors.textSecondary)
-                    }
+                if target.isCurrentUser {
+                    Text("Добавьте питомца, чтобы создать его паспорт")
+                        .dsTextStyle(.footnote, color: DSColors.textSecondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if target.isCurrentUser {
                 PrimaryButton(
                     title: "Добавить питомца",
-                    icon: "plus",
                     action: openPetAdding,
                     size: .medium
                 )
