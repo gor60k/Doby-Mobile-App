@@ -4,7 +4,7 @@ struct PrimaryTextField<Content: View>: View {
     @Environment(\.dsPalette) private var palette
 
     private let title: String
-    private let leadingIcon: String?
+    private let leadingIcon: DSIcon?
     private let isFocused: Bool
     private let isValid: Bool
     private let showsError: Bool
@@ -13,7 +13,7 @@ struct PrimaryTextField<Content: View>: View {
 
     init(
         title: String,
-        leadingIcon: String? = nil,
+        leadingIcon: DSIcon? = nil,
         isFocused: Bool = false,
         isValid: Bool = true,
         showsError: Bool = false,
@@ -49,9 +49,8 @@ struct PrimaryTextField<Content: View>: View {
                 .dsTextStyle(.footnote, color: DSColors.textSecondary)
 
             HStack(spacing: DSSpacing.sm) {
-                if let leadingIcon, !leadingIcon.isEmpty {
-                    Image(systemName: leadingIcon)
-                        .font(.system(size: 16, weight: .medium))
+                if let leadingIcon {
+                    DSIconView(leadingIcon, size: 18)
                         .foregroundStyle(hasError ? DSColors.danger : DSColors.textMuted)
                         .frame(width: 20, alignment: .center)
                 }
@@ -81,7 +80,7 @@ struct PrimaryTextField<Content: View>: View {
 
 #Preview {
     VStack(spacing: DSSpacing.md) {
-        PrimaryTextField(title: "Почта", leadingIcon: "envelope") {
+        PrimaryTextField(title: "Почта") {
             TextField("name@example.com", text: .constant(""))
         }
         PrimaryTextField(title: "Имя питомца", isFocused: true) {

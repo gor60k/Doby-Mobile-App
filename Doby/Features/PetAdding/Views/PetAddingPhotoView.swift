@@ -3,7 +3,7 @@ import PhotosUI
 
 struct PetAddingPhotoView: View {
     @Binding var selectedPhotoItems: [PhotosPickerItem]
-    
+
     var body: some View {
         Section(
             header: PrimaryFormSectionHeader(title: "Фотографии", isRequired: true)
@@ -13,7 +13,12 @@ struct PetAddingPhotoView: View {
                 maxSelectionCount: 10,
                 matching: .images
             ) {
-                Label("Добавить фото", systemImage: "photo.on.rectangle.angled")
+                Label {
+                    Text("Добавить фото")
+                } icon: {
+                    DSIconView(.chatPhoto, size: 23)
+                }
+                .foregroundStyle(DSColors.textPrimary)
             }
 
             if !selectedPhotoItems.isEmpty {

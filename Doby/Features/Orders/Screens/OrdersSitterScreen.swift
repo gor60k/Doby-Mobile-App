@@ -110,7 +110,7 @@ private struct SitterCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpacing.sm) {
             HStack(alignment: .top, spacing: DSSpacing.sm) {
-                PrimaryAvatarPlaceholder(icon: "person.fill")
+                PrimaryAvatarPlaceholder(icon: .tabProfile)
                     .frame(width: 56, height: 56)
                     .overlay(
                         Circle()
@@ -122,18 +122,12 @@ private struct SitterCard: View {
                         Text(sitter.name)
                             .dsTextStyle(.headline, color: DSColors.textPrimary)
 
-                        Image(systemName: "checkmark.seal.fill")
-                            .font(.system(size: 14))
+                        DSIconView(.sitterVerified, size: 16, accessibilityLabel: "Проверенный ситтер")
                             .foregroundStyle(DSColors.verified)
                     }
 
-                    HStack(spacing: DSSpacing.xxs) {
-                        Image(systemName: "mappin.and.ellipse")
-                            .font(.system(size: 12, weight: .medium))
-                        Text(sitter.city)
-                            .dsTextStyle(.footnote)
-                    }
-                    .foregroundStyle(DSColors.textSecondary)
+                    Text(sitter.city)
+                        .dsTextStyle(.footnote, color: DSColors.textSecondary)
                 }
 
                 Spacer(minLength: DSSpacing.xs)
@@ -149,8 +143,7 @@ private struct SitterCard: View {
 
             HStack(spacing: DSSpacing.xs) {
                 HStack(spacing: DSSpacing.xxs) {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                    DSIconView(.ratingStarFilled, size: 14)
                         .foregroundStyle(DSColors.star)
 
                     Text(formattedRating)
@@ -168,14 +161,9 @@ private struct SitterCard: View {
                 if let repeatOrders = sitter.repeatOrders {
                     Spacer(minLength: DSSpacing.xs)
 
-                    HStack(spacing: DSSpacing.xxs) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 12, weight: .medium))
-                        Text("Повторных: \(repeatOrders)")
-                            .dsTextStyle(.caption1)
-                            .monospacedDigit()
-                    }
-                    .foregroundStyle(DSColors.textSecondary)
+                    Text("Повторных: \(repeatOrders)")
+                        .dsTextStyle(.caption1, color: DSColors.textSecondary)
+                        .monospacedDigit()
                 }
             }
         }

@@ -21,7 +21,7 @@ struct OrdersChooseScreen: View {
                     ServiceCard(
                         title: "Передержка",
                         subtitle: "Питомец живёт у ситтера дома",
-                        icon: "house",
+                        icon: .serviceBoarding,
                         iconBackground: palette.soft,
                         iconForeground: palette.ink,
                         action: { openSitters(.boarding) }
@@ -30,7 +30,7 @@ struct OrdersChooseScreen: View {
                     ServiceCard(
                         title: "Выгул",
                         subtitle: "Прогулки в удобное время",
-                        icon: "figure.walk",
+                        icon: .serviceWalking,
                         iconBackground: palette.soft,
                         iconForeground: palette.ink,
                         action: { openSitters(.walking) }
@@ -39,7 +39,7 @@ struct OrdersChooseScreen: View {
                     ServiceCard(
                         title: "Няня",
                         subtitle: "Кормление и уход у вас дома",
-                        icon: "heart.text.square",
+                        icon: .serviceNanny,
                         iconBackground: palette.soft,
                         iconForeground: palette.ink,
                         action: { openSitters(.daycare) }
@@ -57,7 +57,7 @@ struct OrdersChooseScreen: View {
 private struct ServiceCard: View {
     let title: String
     let subtitle: String
-    let icon: String
+    let icon: DSIcon
     let iconBackground: Color
     let iconForeground: Color
 
@@ -70,8 +70,7 @@ private struct ServiceCard: View {
                     RoundedRectangle.ds(DSRadius.sm)
                         .fill(iconBackground)
 
-                    Image(systemName: icon)
-                        .font(.system(size: 22, weight: .semibold))
+                    DSIconView(icon, size: 26)
                         .foregroundStyle(iconForeground)
                 }
                 .frame(width: 52, height: 52)
@@ -88,7 +87,7 @@ private struct ServiceCard: View {
                 Spacer(minLength: DSSpacing.xs)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DSColors.textMuted)
             }
             .padding(DSSpacing.md)

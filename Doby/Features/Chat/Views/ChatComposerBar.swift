@@ -65,8 +65,7 @@ struct ChatComposerBar: View {
                             .stroke(DSColors.borderHairline, lineWidth: 1)
                     )
 
-                Image(systemName: "paperclip")
-                    .font(.system(size: 18, weight: .medium))
+                DSIconView(.chatAttach, size: 23)
                     .foregroundStyle(DSColors.textSecondary)
             }
             .frame(width: DSSpacing.minTouchTarget, height: DSSpacing.minTouchTarget)
@@ -126,8 +125,7 @@ struct ChatComposerBar: View {
                     .opacity(canSend ? 1 : 0)
                     .scaleEffect(canSend ? 1 : 0.65)
 
-                Image(systemName: "mic")
-                    .font(.system(size: 18, weight: .medium))
+                DSIconView(.chatMic, size: 23)
                     .foregroundStyle(DSColors.textSecondary)
                     .opacity(canSend ? 0 : 1)
                     .scaleEffect(canSend ? 0.65 : 1)
@@ -205,8 +203,7 @@ private struct ChatPendingPhotoThumbnail: View {
             } else {
                 ZStack {
                     DSColors.bgGrouped
-                    Image(systemName: "photo")
-                        .font(.system(size: 18, weight: .medium))
+                    DSIconView(.chatPhoto, size: 20)
                         .foregroundStyle(DSColors.textMuted)
                 }
             }
@@ -226,8 +223,7 @@ private struct ChatPendingFileChip: View {
 
     var body: some View {
         HStack(spacing: DSSpacing.xs) {
-            Image(systemName: "doc.fill")
-                .font(.system(size: 16, weight: .medium))
+            DSIconView(.chatDoc, size: 18)
                 .foregroundStyle(DSColors.textSecondary)
 
             VStack(alignment: .leading, spacing: 2) {

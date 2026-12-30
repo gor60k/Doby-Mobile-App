@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct ProfileToolbarModifier: ViewModifier {
-    @Environment(\.dsPalette) private var palette
-
     let isCurrentUser: Bool
     let onEditTap: () -> Void
 
@@ -11,13 +9,21 @@ struct ProfileToolbarModifier: ViewModifier {
             .toolbar {
                 if isCurrentUser {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Настройки", systemImage: "gearshape", action: onEditTap)
-                            .tint(palette.ink)
+                        Button(action: onEditTap) {
+                            DSIconView(.settingsGear, size: 24)
+                        }
+                        .foregroundStyle(DSColors.textPrimary)
+                        .tint(DSColors.textPrimary)
+                        .accessibilityLabel("Настройки")
                     }
                 } else {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Написать", systemImage: "message", action: {})
-                            .tint(palette.ink)
+                        Button(action: {}) {
+                            DSIconView(.tabChat, size: 24)
+                        }
+                        .foregroundStyle(DSColors.textPrimary)
+                        .tint(DSColors.textPrimary)
+                        .accessibilityLabel("Написать")
                     }
 
                     ToolbarItem(placement: .topBarTrailing) {
@@ -41,8 +47,9 @@ struct ProfileToolbarModifier: ViewModifier {
                             }
                         } label: {
                             Image(systemName: "ellipsis")
-                                .foregroundStyle(palette.ink)
+                                .foregroundStyle(DSColors.textPrimary)
                         }
+                        .tint(DSColors.textPrimary)
                     }
                 }
             }

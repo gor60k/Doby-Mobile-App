@@ -20,7 +20,7 @@ struct SettingsAppearensScreen: View {
             VStack(alignment: .leading, spacing: DSSpacing.lg) {
                 // MARK: - Тема оформления (Светлая / Тёмная / Системная)
                 VStack(alignment: .leading, spacing: DSSpacing.sm) {
-                    DSSectionHeader(title: "Тема оформления", icon: "circle.lefthalf.filled")
+                    DSSectionHeader(title: "Тема оформления")
 
                     DSSegmentedControl(
                         selection: themeBinding,
@@ -31,7 +31,7 @@ struct SettingsAppearensScreen: View {
 
                 // MARK: - 3 палитры дизайн-системы
                 VStack(alignment: .leading, spacing: DSSpacing.sm) {
-                    DSSectionHeader(title: "Акцентная палитра", icon: "paintpalette")
+                    DSSectionHeader(title: "Акцентная палитра")
 
                     DSInsetGroupedCard {
                         ForEach(Array(primaryOptions.enumerated()), id: \.element) { index, option in
@@ -46,7 +46,7 @@ struct SettingsAppearensScreen: View {
 
                 // MARK: - Живой предпросмотр паспорта питомца
                 VStack(alignment: .leading, spacing: DSSpacing.sm) {
-                    DSSectionHeader(title: "Предпросмотр", icon: "eye")
+                    DSSectionHeader(title: "Предпросмотр")
 
                     VStack(alignment: .leading, spacing: DSSpacing.md) {
                         HStack(alignment: .center, spacing: DSSpacing.sm) {
@@ -70,8 +70,7 @@ struct SettingsAppearensScreen: View {
 
                             Spacer(minLength: DSSpacing.xs)
 
-                            Text("♂")
-                                .font(.system(size: 16, weight: .semibold))
+                            DSIconView(.petGenderMale, size: 22)
                                 .foregroundStyle(palette.onPrimary)
                                 .frame(width: 36, height: 36)
                                 .background(

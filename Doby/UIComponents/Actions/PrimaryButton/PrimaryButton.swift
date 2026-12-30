@@ -5,6 +5,7 @@ struct PrimaryButton: View {
 
     let title: String
     let icon: String
+    let dsIcon: DSIcon?
     let isEnabled: Bool
     let action: () -> Void
     let buttonColor: Color?
@@ -15,6 +16,7 @@ struct PrimaryButton: View {
     init(
         title: String,
         icon: String = "",
+        dsIcon: DSIcon? = nil,
         isEnabled: Bool = true,
         action: @escaping () -> Void,
         buttonColor: Color? = nil,
@@ -24,6 +26,7 @@ struct PrimaryButton: View {
     ) {
         self.title = title
         self.icon = icon
+        self.dsIcon = dsIcon
         self.isEnabled = isEnabled
         self.action = action
         self.buttonColor = buttonColor
@@ -73,7 +76,9 @@ struct PrimaryButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: DSSpacing.xs) {
-                if !icon.isEmpty {
+                if let dsIcon {
+                    DSIconView(dsIcon, size: size == .small ? 19 : 22)
+                } else if !icon.isEmpty {
                     Image(systemName: icon)
                         .font(.system(size: size == .small ? 14 : 16, weight: .semibold))
                 }

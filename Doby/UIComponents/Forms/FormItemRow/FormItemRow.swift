@@ -2,7 +2,7 @@ import SwiftUI
 
 struct FormItemRow: View {
     let title: String
-    let icon: String
+    let icon: DSIcon
 
     var body: some View {
         HStack(spacing: DSSpacing.sm) {
@@ -11,8 +11,7 @@ struct FormItemRow: View {
                     .fill(DSColors.bgGrouped)
                     .frame(width: 32, height: 32)
 
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
+                DSIconView(icon, size: 18)
                     .foregroundStyle(DSColors.textPrimary)
             }
 
@@ -22,7 +21,7 @@ struct FormItemRow: View {
             Spacer()
 
             Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(DSColors.textMuted)
         }
         .frame(minHeight: DSSpacing.minTouchTarget)

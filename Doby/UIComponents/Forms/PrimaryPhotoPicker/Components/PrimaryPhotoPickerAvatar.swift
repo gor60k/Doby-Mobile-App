@@ -6,7 +6,7 @@ struct PrimaryPhotoPickerAvatar: View {
 
     let selectedPhotoImage: UIImage?
     let currentPhotoURL: URL?
-    let placeholderIcon: String
+    let placeholderIcon: DSIcon
 
     var body: some View {
         Group {

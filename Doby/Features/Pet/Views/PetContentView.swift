@@ -9,11 +9,10 @@ struct PetContentView: View {
     var body: some View {
         if pets.isEmpty {
             PrimaryEmptyView(
-                icon: "pawprint",
+                icon: .petAbout,
                 title: "У вас пока нет питомцев",
                 description: "Добавьте питомца, чтобы создать его паспорт",
                 buttonTitle: "Добавить питомца",
-                buttonIcon: "plus",
                 action: { actions.openPetAdding() }
             )
             .padding(.horizontal, DSSpacing.screenHorizontal)
@@ -26,8 +25,7 @@ struct PetContentView: View {
                             Button(role: .destructive) {
                                 actions.deletePet(pet.id)
                             } label: {
-                                Image(systemName: "trash.fill")
-                                    .font(.system(size: 16, weight: .semibold))
+                                DSIconView(.actionTrash, size: 23)
                                     .foregroundStyle(DSColors.danger)
                                     .frame(width: DSSpacing.minTouchTarget, height: DSSpacing.minTouchTarget)
                                     .background(
@@ -36,6 +34,7 @@ struct PetContentView: View {
                                     )
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Удалить \(pet.name)")
                             .transition(.move(edge: .leading).combined(with: .opacity))
                         }
 

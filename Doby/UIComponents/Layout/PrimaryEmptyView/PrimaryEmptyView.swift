@@ -4,23 +4,40 @@ struct PrimaryEmptyView: View {
     @Environment(\.dsPalette) private var palette
     @Environment(\.userTarget) private var target
 
-    let icon: String
+    let icon: DSIcon?
     let title: String
     let description: String
     let buttonTitle: String
-    let buttonIcon: String
+    let buttonIcon: DSIcon?
     let action: () -> Void
+
+    init(
+        icon: DSIcon? = nil,
+        title: String,
+        description: String,
+        buttonTitle: String = "",
+        buttonIcon: DSIcon? = nil,
+        action: @escaping () -> Void = {}
+    ) {
+        self.icon = icon
+        self.title = title
+        self.description = description
+        self.buttonTitle = buttonTitle
+        self.buttonIcon = buttonIcon
+        self.action = action
+    }
 
     var body: some View {
         VStack(alignment: .center, spacing: DSSpacing.md) {
-            ZStack {
-                RoundedRectangle.ds(DSRadius.sm)
-                    .fill(DSColors.bgGrouped)
-                    .frame(width: 48, height: 48)
+            if let icon {
+                ZStack {
+                    RoundedRectangle.ds(DSRadius.sm)
+                        .fill(DSColors.bgGrouped)
+                        .frame(width: 48, height: 48)
 
-                Image(systemName: icon)
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(DSColors.textSecondary)
+                    DSIconView(icon, size: 22)
+                        .foregroundStyle(DSColors.textSecondary)
+                }
             }
 
             VStack(spacing: DSSpacing.xxs) {
@@ -38,9 +55,8 @@ struct PrimaryEmptyView: View {
             if target.isCurrentUser, !buttonTitle.isEmpty {
                 Button(action: action) {
                     HStack(spacing: DSSpacing.xs) {
-                        if !buttonIcon.isEmpty {
-                            Image(systemName: buttonIcon)
-                                .font(.system(size: 14, weight: .semibold))
+                        if let buttonIcon {
+                            DSIconView(buttonIcon, size: 20)
                         }
 
                         Text(buttonTitle)
@@ -67,11 +83,10 @@ struct PrimaryEmptyView: View {
 
 #Preview {
     PrimaryEmptyView(
-        icon: "pawprint",
+        icon: .petAbout,
         title: "Питомцев пока нет",
         description: "Добавьте питомца, чтобы заполнить его карточку",
         buttonTitle: "Добавить питомца",
-        buttonIcon: "plus",
         action: {}
     )
     .dsCanvasBackground()

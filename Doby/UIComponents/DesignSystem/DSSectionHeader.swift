@@ -5,13 +5,13 @@ struct DSSectionHeader: View {
     @Environment(\.dsPalette) private var palette
 
     let title: String
-    let icon: String?
+    let icon: DSIcon?
     let actionTitle: String?
     let action: (() -> Void)?
 
     init(
         title: String,
-        icon: String? = nil,
+        icon: DSIcon? = nil,
         actionTitle: String? = nil,
         action: (() -> Void)? = nil
     ) {
@@ -23,11 +23,9 @@ struct DSSectionHeader: View {
 
     var body: some View {
         HStack(spacing: DSSpacing.xs) {
-            if let icon, !icon.isEmpty {
-                Image(systemName: icon)
-                    .font(.system(size: 17, weight: .semibold))
+            if let icon {
+                DSIconView(icon, size: 20)
                     .foregroundStyle(DSColors.textPrimary)
-                    .frame(width: 20, height: 20)
             }
 
             Text(title)
@@ -48,8 +46,8 @@ struct DSSectionHeader: View {
 
 #Preview {
     VStack(spacing: DSSpacing.md) {
-        DSSectionHeader(title: "О питомце", icon: "pawprint")
-        DSSectionHeader(title: "Особенности", icon: "tag", actionTitle: "Изменить") {}
+        DSSectionHeader(title: "О питомце", icon: .petAbout)
+        DSSectionHeader(title: "Особенности", icon: .petTraits, actionTitle: "Изменить") {}
     }
     .padding()
     .dsCanvasBackground()

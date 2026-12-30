@@ -8,19 +8,19 @@ struct RootTabView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Tab(RootTab.pet.title, systemImage: RootTab.pet.icon, value: RootTab.pet) {
+            Tab(RootTab.pet.title, image: RootTab.pet.icon.assetName, value: RootTab.pet) {
                 PetStack()
             }
 
-            Tab(RootTab.orders.title, systemImage: RootTab.orders.icon, value: RootTab.orders) {
+            Tab(RootTab.orders.title, image: RootTab.orders.icon.assetName, value: RootTab.orders) {
                 OrdersStack()
             }
 
-            Tab(RootTab.chat.title, systemImage: RootTab.chat.icon, value: RootTab.chat) {
+            Tab(RootTab.chat.title, image: RootTab.chat.icon.assetName, value: RootTab.chat) {
                 ChatStack()
             }
 
-            Tab(RootTab.profile.title, systemImage: RootTab.profile.icon, value: RootTab.profile) {
+            Tab(RootTab.profile.title, image: RootTab.profile.icon.assetName, value: RootTab.profile) {
                 ProfileStack(pendingProfileUUID: $pendingProfileUUID)
             }
         }

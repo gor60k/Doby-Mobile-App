@@ -210,8 +210,7 @@ struct ChatMessageBubbleView: View {
             ForEach(fileAttachments) { attachment in
                 if case .file(let name, let size) = attachment.kind {
                     HStack(spacing: DSSpacing.xs) {
-                        Image(systemName: "doc.fill")
-                            .font(.system(size: 16, weight: .medium))
+                        DSIconView(.chatDoc, size: 18)
                             .foregroundStyle(DSColors.textSecondary)
                             .frame(width: 32, height: 32)
                             .background(
@@ -324,8 +323,7 @@ private struct ChatAttachmentPhotoImage: View {
         } else {
             ZStack {
                 DSColors.bgGrouped
-                Image(systemName: "photo")
-                    .font(.system(size: 20, weight: .medium))
+                DSIconView(.chatPhoto, size: 22)
                     .foregroundStyle(DSColors.textMuted)
             }
             .frame(width: 160, height: 120)

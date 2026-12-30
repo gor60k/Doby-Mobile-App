@@ -29,7 +29,7 @@ struct PetCard: View {
                             .resizable()
                             .aspectRatio(contentMode: .fill)
                     } else {
-                        PrimaryAvatarPlaceholder(icon: "pawprint.fill")
+                        PrimaryAvatarPlaceholder(icon: .petAbout)
                     }
                 }
                 .frame(width: 68, height: 68)
@@ -53,7 +53,7 @@ struct PetCard: View {
                 Spacer(minLength: DSSpacing.xs)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DSColors.textMuted)
             }
             .padding(DSSpacing.md)

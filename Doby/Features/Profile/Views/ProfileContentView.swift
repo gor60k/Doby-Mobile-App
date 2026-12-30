@@ -79,7 +79,7 @@ struct ProfileContentView: View {
                     openPetProfile: profileNavigation.openPetProfile
                 )
 
-                PrimaryCollapsibleSection(title: "Подробнее", icon: "person.text.rectangle") {
+                PrimaryCollapsibleSection(title: "Подробнее", icon: .profileAbout) {
                     ProfileDetailsView(
                         selection: $selection,
                         aboutValue: .about,
@@ -93,7 +93,7 @@ struct ProfileContentView: View {
                 .padding(.horizontal, DSSpacing.screenHorizontal)
 
                 if isOwner {
-                    PrimaryCollapsibleSection(title: "История заказов", icon: "clock.arrow.circlepath") {
+                    PrimaryCollapsibleSection(title: "История заказов", icon: .profileHistory) {
                         VStack(spacing: DSSpacing.sm) {
                             ForEach(orders, id: \.self) { order in
                                 PrimaryOrderCard(order: order)

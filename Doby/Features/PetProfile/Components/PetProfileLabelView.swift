@@ -25,7 +25,7 @@ struct PetProfileLabelView: View {
 
     var body: some View {
         let badgeSize: CGFloat = isCompact ? 36 : 40
-        let iconSize: CGFloat = isCompact ? 16 : 18
+        let iconSize: CGFloat = isCompact ? 22 : 25
 
         DSFrostedHeroCard(isCompact: isCompact) {
             VStack(alignment: .leading, spacing: isCompact ? 2 : DSSpacing.xxs) {
@@ -39,15 +39,17 @@ struct PetProfileLabelView: View {
                     .lineLimit(1)
             }
         } trailing: {
-            Text(gender == .male ? "♂" : "♀")
-                .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(palette.onPrimary)
-                .frame(width: badgeSize, height: badgeSize)
-                .background(
-                    RoundedRectangle.ds(DSRadius.sm)
-                        .fill(palette.primary)
-                )
-                .accessibilityLabel(gender.displayName)
+            DSIconView(
+                gender == .male ? .petGenderMale : .petGenderFemale,
+                size: iconSize,
+                accessibilityLabel: gender.displayName
+            )
+            .foregroundStyle(palette.onPrimary)
+            .frame(width: badgeSize, height: badgeSize)
+            .background(
+                RoundedRectangle.ds(DSRadius.sm)
+                    .fill(palette.primary)
+            )
         }
         .animation(DSMotion.standard, value: isCompact)
     }

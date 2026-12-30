@@ -3,16 +3,16 @@ enum RootTab: Hashable {
     case orders
     case chat
     case profile
- 
-    var icon: String {
+
+    var icon: DSIcon {
         switch self {
-        case .pet: return "dog.fill"
-        case .orders: return "list.bullet.clipboard.fill"
-        case .chat: return "bubble.left.and.bubble.right.fill"
-        case .profile: return "person.fill"
+        case .pet: return .tabPets
+        case .orders: return .tabOrders
+        case .chat: return .tabChat
+        case .profile: return .tabProfile
         }
     }
-    
+
     var title: String {
         switch self {
         case .pet: return "Питомцы"

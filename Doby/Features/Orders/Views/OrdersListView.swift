@@ -12,12 +12,9 @@ struct OrdersListView: View {
         ScrollView {
             if filteredOrders.isEmpty {
                 PrimaryEmptyView(
-                    icon: "list.bullet.clipboard",
+                    icon: .tabOrders,
                     title: "Заказов пока нет",
-                    description: "Здесь появятся активные и завершённые заказы",
-                    buttonTitle: "",
-                    buttonIcon: "",
-                    action: {}
+                    description: "Здесь появятся активные и завершённые заказы"
                 )
                 .containerRelativeFrame(.vertical)
             } else {

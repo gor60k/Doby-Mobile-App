@@ -45,11 +45,15 @@ struct PrimaryFeedback: View {
 
                     HStack(spacing: DSSpacing.xxs) {
                         ForEach(0..<5, id: \.self) { index in
-                            Image(systemName: index < rating ? "star.fill" : "star")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(index < rating ? DSColors.star : DSColors.indicatorInactive)
+                            DSIconView(
+                                index < rating ? .ratingStarFilled : .ratingStar,
+                                size: 14
+                            )
+                            .foregroundStyle(index < rating ? DSColors.star : DSColors.indicatorInactive)
                         }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Оценка \(rating) из 5")
                 }
             }
 

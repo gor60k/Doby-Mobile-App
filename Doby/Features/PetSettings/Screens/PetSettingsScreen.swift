@@ -65,7 +65,7 @@ struct PetSettingsScreen: View {
                 onImageReady: { data in
                     await viewModel.uploadPhoto(data)
                 },
-                placeholderIcon: "pawprint.fill",
+                placeholderIcon: .petAbout,
                 title: "Фото питомца",
                 subtitle: "Отображается в паспорте и заказах"
             )

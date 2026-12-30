@@ -7,8 +7,6 @@ struct AuthPasswordFieldView: View {
         case plain
     }
 
-    @Environment(\.dsPalette) private var palette
-
     let title: String
     let placeholder: String
     let isValid: Bool
@@ -23,7 +21,6 @@ struct AuthPasswordFieldView: View {
     var body: some View {
         PrimaryTextField(
             title: title,
-            leadingIcon: "lock",
             isFocused: focusedField != nil,
             isValid: isValid,
             showsError: showsError,
@@ -50,9 +47,8 @@ struct AuthPasswordFieldView: View {
                         focusedField = isPasswordVisible ? .plain : .secure
                     }
                 } label: {
-                    Image(systemName: isPasswordVisible ? "eye.slash" : "eye")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(palette.ink)
+                    DSIconView(isPasswordVisible ? .eyeOff : .eye, size: 22)
+                        .foregroundStyle(DSColors.textPrimary)
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                 }

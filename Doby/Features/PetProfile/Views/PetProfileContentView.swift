@@ -45,7 +45,7 @@ struct PetProfileContentView: View {
             )
         } content: {
             VStack(spacing: DSSpacing.lg) {
-                PrimaryCollapsibleSection(title: "О питомце", icon: "pawprint") {
+                PrimaryCollapsibleSection(title: "О питомце", icon: .petAbout) {
                     VStack(spacing: DSSpacing.md) {
                         HStack(spacing: DSSpacing.xs) {
                             ForEach(Array(infoItems.enumerated()), id: \.offset) { _, item in
@@ -71,11 +71,11 @@ struct PetProfileContentView: View {
                     }
                 }
 
-                PrimaryCollapsibleSection(title: "Особенности", icon: "tag") {
+                PrimaryCollapsibleSection(title: "Особенности", icon: .petTraits) {
                     PetProfileTagsView(tags: pet.specificTags)
                 }
 
-                PrimaryCollapsibleSection(title: "Питание", icon: "fork.knife") {
+                PrimaryCollapsibleSection(title: "Питание", icon: .petNutrition) {
                     PetProfileDietView(
                         dietType: pet.dietType,
                         dietPatterns: pet.dietPatterns,
@@ -83,7 +83,7 @@ struct PetProfileContentView: View {
                     )
                 }
 
-                PrimaryCollapsibleSection(title: "Важные предупреждения", icon: "exclamationmark.triangle") {
+                PrimaryCollapsibleSection(title: "Важные предупреждения", icon: .petCareNote) {
                     PetProfileTagsView(
                         tags: pet.warningTags,
                         style: .danger
