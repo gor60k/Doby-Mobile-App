@@ -10,6 +10,7 @@ struct DSInsetListRow: View {
     }
 
     @Environment(\.dsPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let icon: DSIcon?
     let title: String
@@ -39,6 +40,13 @@ struct DSInsetListRow: View {
         isDestructive ? DSColors.danger : DSColors.textPrimary
     }
 
+    private var isSelectedCheck: Bool {
+        if case .check(true) = accessory {
+            return true
+        }
+        return false
+    }
+
     var body: some View {
         HStack(spacing: DSSpacing.sm) {
             if let icon {
@@ -50,6 +58,7 @@ struct DSInsetListRow: View {
                     DSIconView(icon, size: 18)
                         .foregroundStyle(iconForeground)
                 }
+                .accessibilityHidden(true)
             }
 
             VStack(alignment: .leading, spacing: 2) {
@@ -69,21 +78,22 @@ struct DSInsetListRow: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DSColors.textMuted)
+                    .accessibilityHidden(true)
 
             case .value(let text):
                 Text(text)
                     .dsTextStyle(.subheadline, color: DSColors.textSecondary)
 
             case .check(let isSelected):
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(palette.ink)
-                } else {
-                    Circle()
-                        .stroke(DSColors.borderHairline, lineWidth: 1.5)
-                        .frame(width: 20, height: 20)
-                }
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(isSelected ? palette.ink : DSColors.borderHairline)
+                    .contentTransition(.symbolEffect(.replace))
+                    .animation(
+                        DSMotion.resolved(DSMotion.fast, reduceMotion: reduceMotion),
+                        value: isSelected
+                    )
+                    .accessibilityHidden(true)
 
             case .none:
                 EmptyView()
@@ -92,6 +102,7 @@ struct DSInsetListRow: View {
         .padding(.horizontal, DSSpacing.md)
         .frame(minHeight: DSSpacing.insetRowHeight)
         .contentShape(Rectangle())
+        .accessibilityAddTraits(isSelectedCheck ? .isSelected : [])
     }
 }
 

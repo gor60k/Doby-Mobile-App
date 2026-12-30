@@ -47,7 +47,7 @@ struct ChatItemView: View {
             .padding(.vertical, DSSpacing.sm)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DSPressScaleButtonStyle(scale: 0.99, pressedOpacity: 0.88))
     }
 }
 

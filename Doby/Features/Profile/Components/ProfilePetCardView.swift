@@ -71,7 +71,7 @@ struct ProfilePetCardView: View {
                 carouselCard
             }
         }
-        .buttonStyle(PetCardPressStyle())
+        .buttonStyle(.dsPressScale)
     }
 
     // MARK: - Wide Layout (Single Pet)
@@ -227,14 +227,6 @@ struct ProfilePetCardView: View {
                 )
             }
         }
-    }
-}
-
-private struct PetCardPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? DSMotion.pressScale : 1)
-            .animation(DSMotion.fast, value: configuration.isPressed)
     }
 }
 

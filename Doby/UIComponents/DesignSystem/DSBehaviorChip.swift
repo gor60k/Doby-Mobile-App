@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Капсульный чипс поведения / тегов (`Behavior Chip` из Figma).
 struct DSBehaviorChip: View {
-    enum Style {
+    enum Style: Equatable {
         /// Обычный или выбранный чипс с акцентной обводкой
         case standard(isSelected: Bool = false)
         /// Предупреждающий чипс (аллергии, важные заметки)
@@ -12,12 +12,15 @@ struct DSBehaviorChip: View {
     }
 
     @Environment(\.dsPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let title: String
     let icon: DSIcon?
     let style: Style
     let onTap: (() -> Void)?
     let onRemove: (() -> Void)?
+
+    @State private var tapCount = 0
 
     init(
         title: String,
@@ -66,7 +69,7 @@ struct DSBehaviorChip: View {
         }
     }
 
-    private var chipBody: some View {
+    private var labelContent: some View {
         HStack(spacing: DSSpacing.xs) {
             if let icon {
                 DSIconView(icon, size: 15)
@@ -75,34 +78,71 @@ struct DSBehaviorChip: View {
             Text(title)
                 .dsTextStyle(.footnote)
                 .lineLimit(1)
-
-            if let onRemove {
-                Button(action: onRemove) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(DSColors.textMuted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Удалить \(title)")
-            }
         }
-        .foregroundStyle(foregroundColor)
-        .padding(.vertical, DSSpacing.xs)
-        .padding(.horizontal, DSSpacing.md)
-        .frame(minHeight: DSSpacing.chipHeight)
-        .background(Capsule().fill(backgroundColor))
-        .overlay(Capsule().stroke(borderColor, lineWidth: 1))
+    }
+
+    private func styledCapsule<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .foregroundStyle(foregroundColor)
+            .padding(.leading, DSSpacing.md)
+            .padding(.trailing, onRemove == nil ? DSSpacing.md : DSSpacing.xs)
+            .frame(minHeight: DSSpacing.chipHeight)
+            .background(Capsule().fill(backgroundColor))
+            .overlay(Capsule().stroke(borderColor, lineWidth: 1))
+            .animation(
+                DSMotion.resolved(DSMotion.fast, reduceMotion: reduceMotion),
+                value: style
+            )
     }
 
     var body: some View {
-        if let onTap {
-            Button(action: onTap) {
-                chipBody
+        Group {
+            if let onTap, onRemove == nil {
+                Button {
+                    tapCount += 1
+                    onTap()
+                } label: {
+                    styledCapsule {
+                        labelContent
+                            .padding(.vertical, DSSpacing.xs)
+                    }
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.dsPressScale)
+            } else {
+                styledCapsule {
+                    HStack(spacing: DSSpacing.xxs) {
+                        if let onTap {
+                            Button {
+                                tapCount += 1
+                                onTap()
+                            } label: {
+                                labelContent
+                                    .padding(.vertical, DSSpacing.xs)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.dsPressScale)
+                        } else {
+                            labelContent
+                                .padding(.vertical, DSSpacing.xs)
+                        }
+
+                        if let onRemove {
+                            Button(action: onRemove) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(style == .danger ? DSColors.danger.opacity(0.75) : DSColors.textMuted)
+                                    .frame(minWidth: 32, minHeight: DSSpacing.chipHeight)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.dsPressScale)
+                            .accessibilityLabel("Удалить \(title)")
+                        }
+                    }
+                }
             }
-            .buttonStyle(.plain)
-        } else {
-            chipBody
         }
+        .sensoryFeedback(.selection, trigger: tapCount)
     }
 }
 

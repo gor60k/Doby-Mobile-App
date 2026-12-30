@@ -71,7 +71,7 @@ struct ChatComposerBar: View {
             .frame(width: DSSpacing.minTouchTarget, height: DSSpacing.minTouchTarget)
             .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPressScale)
         .accessibilityLabel("Прикрепить данные")
         .accessibilityHint("Открывает выбор фото или файла")
     }
@@ -133,7 +133,7 @@ struct ChatComposerBar: View {
             .frame(width: DSSpacing.minTouchTarget, height: DSSpacing.minTouchTarget)
             .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPressScale)
         .accessibilityLabel(canSend ? "Отправить сообщение" : "Записать голосовое сообщение")
         .accessibilityHint(canSend ? "" : "Запись голосовых сообщений появится позже")
         .animation(DSMotion.fast, value: canSend)
@@ -184,7 +184,7 @@ private struct ChatAttachmentPreviewStrip: View {
                     )
                     .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dsPressScale)
             .offset(x: 6, y: -6)
             .accessibilityLabel("Удалить вложение")
         }
