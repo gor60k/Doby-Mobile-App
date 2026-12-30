@@ -68,7 +68,6 @@ struct PlainDisclosureGroupStyle: DisclosureGroupStyle {
 
         if configuration.isExpanded {
             configuration.content
-                .clipped()
                 .transition(.opacity)
         }
     }
