@@ -13,10 +13,7 @@ nonisolated final class NetworkLogService: EventMonitor {
         "x-api-key"
     ]
 
-    private let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.doby.app",
-        category: "network"
-    )
+    private let logger = LogService.shared.network
 
     func requestDidFinish(_ request: Request) {
         #if DEBUG

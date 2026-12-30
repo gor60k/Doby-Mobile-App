@@ -29,4 +29,10 @@ actor CityStorageActor {
             }
         }
     }
+
+    func deleteAll() async throws {
+        try await dbWriter.write { db in
+            _ = try CityRecord.deleteAll(db)
+        }
+    }
 }

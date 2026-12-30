@@ -3,10 +3,7 @@ import GRDB
 import os
 
 enum DatabaseManager {
-    private static let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.doby.app",
-        category: "database"
-    )
+    private static let logger = LogService.shared.database
 
     static func makeConfiguration() -> Configuration {
         var config = Configuration()

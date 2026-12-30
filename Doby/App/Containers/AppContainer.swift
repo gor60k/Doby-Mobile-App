@@ -59,11 +59,9 @@ final class AppContainer {
             do {
                 try await DatabaseManager.clearUserData(in: dbWriter)
             } catch {
-                await MainActor.run {
-                    LogService.shared.database.error(
-                        "Failed to clear local user data: \(error.localizedDescription, privacy: .public)"
-                    )
-                }
+                LogService.shared.database.error(
+                    "Failed to clear local user data: \(error.localizedDescription, privacy: .public)"
+                )
             }
         }
 
@@ -80,7 +78,10 @@ final class AppContainer {
         apiClient = AppContainer.makeAuthorizedClient(tokenManager: tokenManager)
 
         authRepository = AuthRepository(
-            api: AuthAPI(apiClient: apiClient),
+            api: AuthAPI(
+                publicClient: authApiClient,
+                authorizedClient: apiClient
+            ),
             storage: userStorage,
             petStorage: petStorage,
             session: sessionService,
@@ -139,7 +140,7 @@ final class AppContainer {
         self.petStorage = petStorage
 
         self.cityStorageActor = CityStorageActor(dbWriter: previewDBWriter)
-        let cityStorage = CityStorage(actor: cityStorageActor)
+        let cityStorage = CityStorage(actor: cityStorageActor, defaults: nil)
         self.cityStorage = cityStorage
 
         self.tokenManager = TokenManager(
@@ -187,8 +188,18 @@ final class AppContainer {
 }
 
 private extension AppContainer {
+    static func makeSessionConfiguration() -> URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.af.default
+        configuration.timeoutIntervalForRequest = 30
+        configuration.timeoutIntervalForResource = 120
+        return configuration
+    }
+
     static func makePlainClient() -> APIClient {
-        let session = Session(eventMonitors: [NetworkLogService()])
+        let session = Session(
+            configuration: makeSessionConfiguration(),
+            eventMonitors: [NetworkLogService()]
+        )
 
         return APIClient(session: session)
     }
@@ -197,6 +208,7 @@ private extension AppContainer {
         let interceptor = AuthInterceptor(tokenManager: tokenManager)
 
         let session = Session(
+            configuration: makeSessionConfiguration(),
             interceptor: interceptor,
             eventMonitors: [NetworkLogService()]
         )

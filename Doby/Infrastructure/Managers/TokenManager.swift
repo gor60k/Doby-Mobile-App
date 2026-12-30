@@ -9,10 +9,7 @@ actor TokenManager {
     private let keychainService: any KeychainServiceProtocol
     private let sessionService: SessionService
     private let onSessionInvalidated: (@Sendable (String?) async -> Void)?
-    private let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.doby.app",
-        category: "auth"
-    )
+    private let logger = LogService.shared.auth
 
     init(
         authAPI: AuthAPIProtocol,

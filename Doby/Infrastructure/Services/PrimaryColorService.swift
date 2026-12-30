@@ -3,11 +3,14 @@ import Observation
 
 @Observable
 final class PrimaryColorService {
+    private static let storageKey = "primaryColor"
+
     private let defaults: UserDefaults?
 
     var primaryColor: AppPrimaryColor {
         didSet {
-            defaults?.set(primaryColor.rawValue, forKey: "primaryColor")
+            guard oldValue != primaryColor else { return }
+            defaults?.set(primaryColor.rawValue, forKey: Self.storageKey)
         }
     }
 
@@ -15,10 +18,10 @@ final class PrimaryColorService {
     var palette: DSAccentPalette {
         primaryColor.palette
     }
-    
-    init() {
-        self.defaults = .standard
-        let saved = UserDefaults.standard.string(forKey: "primaryColor")
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let saved = defaults.string(forKey: Self.storageKey)
         self.primaryColor = AppPrimaryColor(rawValue: saved ?? "") ?? .yellow
     }
 
@@ -26,7 +29,7 @@ final class PrimaryColorService {
         self.defaults = defaults
         self.primaryColor = primaryColor
     }
-    
+
     func setPrimaryColor(_ newColor: AppPrimaryColor) {
         guard primaryColor != newColor else { return }
         primaryColor = newColor

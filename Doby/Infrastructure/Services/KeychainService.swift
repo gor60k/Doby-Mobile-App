@@ -22,10 +22,7 @@ actor KeychainService: KeychainServiceProtocol {
     typealias TokenKey = KeychainTokenKey
 
     private let service: String
-    private let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.doby.app",
-        category: "auth"
-    )
+    private let logger = LogService.shared.auth
 
     init(service: String = Bundle.main.bundleIdentifier ?? "com.doby.app") {
         self.service = service
