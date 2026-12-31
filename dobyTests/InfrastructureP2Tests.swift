@@ -68,7 +68,11 @@ struct CityStorageTTLTests {
             return try await citiesHandler()
         }
 
-        func uploadPhoto(_ request: PhotoRequest) async throws -> [PhotoDTO] {
+        func uploadPhoto(_ request: PhotoRequest) async throws -> PhotoDTO {
+            throw AppError.unknown(message: "Not implemented in test")
+        }
+
+        func deletePhoto(photoId: Int) async throws -> EmptyDTO {
             throw AppError.unknown(message: "Not implemented in test")
         }
     }

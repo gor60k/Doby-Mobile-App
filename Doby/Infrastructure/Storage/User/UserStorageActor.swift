@@ -48,6 +48,25 @@ actor UserStorageActor {
         }
     }
 
+    func patchPhotos(
+        userUUID: String,
+        mutate: @escaping @Sendable (inout [Photo]) -> Void
+    ) async throws -> [Photo] {
+        try await dbWriter.write { db in
+            let existingRecords = try UserPhotoRecord
+                .filter(UserPhotoRecord.Columns.userUUID == userUUID)
+                .order(UserPhotoRecord.Columns.orderNumber.asc)
+                .fetchAll(db)
+
+            var photos = existingRecords.map(UserPhotoRecordMapper.mapToDomain(from:))
+            mutate(&photos)
+
+            let updatedRecords = UserPhotoRecordMapper.mapToRecord(from: photos, userUUID: userUUID)
+            try Self.replacePhotos(updatedRecords, userUUID: userUUID, in: db)
+            return photos
+        }
+    }
+
     func fetch(uuid: String) async throws -> UserSnapshot? {
         try await dbWriter.read { db in
             try Self.fullRequest(uuid: uuid).fetchOne(db)

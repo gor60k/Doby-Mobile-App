@@ -33,17 +33,18 @@ actor PetStorageActor {
         }
     }
 
+    @discardableResult
     func patch(
         with petId: Int,
         mutate: @escaping @Sendable (inout Pet) -> Void
-    ) async throws {
+    ) async throws -> Pet? {
         try await dbWriter.write { db in
             guard let snapshot = try PetRecord
                 .filter(id: petId)
                 .including(all: PetRecord.photos)
                 .asRequest(of: PetSnapshot.self)
                 .fetchOne(db) else {
-                return
+                return nil
             }
 
             var pet = PetRecordMapper.mapToDomain(from: snapshot)
@@ -57,6 +58,7 @@ actor PetStorageActor {
             for photo in updated.photos {
                 try photo.save(db)
             }
+            return pet
         }
     }
 

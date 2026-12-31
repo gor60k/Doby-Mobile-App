@@ -74,12 +74,13 @@ final class PetRepository: PetRepositoryProtocol {
         try await storage.update(pet)
     }
 
-    func uploadPetPhoto(_ input: PhotoInput, with petId: Int) async throws {
+    @discardableResult
+    func uploadPetPhoto(_ input: PhotoInput, with petId: Int) async throws -> [Photo] {
         let request = PetPhotoMapper.mapToRequest(from: input)
         let response = try await api.uploadPetPhoto(request, with: petId)
         let petPhoto = PetPhotoMapper.mapToDomain(from: response)
 
-        try await storage.patch(with: petId) { pet in
+        let updatedPet = try await storage.patch(with: petId) { pet in
             var photos = pet.photos.filter { $0.id != petPhoto.id }
             if petPhoto.isMain {
                 photos = photos.map {
@@ -95,5 +96,30 @@ final class PetRepository: PetRepositoryProtocol {
             photos.sort { $0.orderNumber < $1.orderNumber }
             pet.photos = photos
         }
+
+        return updatedPet?.photos ?? [petPhoto]
+    }
+
+    @discardableResult
+    func deletePetPhoto(photoId: Int, petId: Int) async throws -> [Photo] {
+        _ = try await api.deletePetPhoto(photoId: photoId)
+
+        let updatedPet = try await storage.patch(with: petId) { pet in
+            let removedWasMain = pet.photos.first(where: { $0.id == photoId })?.isMain ?? false
+            var photos = pet.photos.filter { $0.id != photoId }
+            photos.sort { $0.orderNumber < $1.orderNumber }
+            if removedWasMain, !photos.isEmpty, !photos.contains(where: \.isMain) {
+                let first = photos[0]
+                photos[0] = Photo(
+                    id: first.id,
+                    imageURL: first.imageURL,
+                    orderNumber: first.orderNumber,
+                    isMain: true
+                )
+            }
+            pet.photos = photos
+        }
+
+        return updatedPet?.photos ?? []
     }
 }

@@ -81,6 +81,14 @@ final class UserStorage {
         try await actor.updatePhotos(records, userUUID: userUUID)
     }
 
+    @discardableResult
+    func patchPhotos(
+        userUUID: String,
+        mutate: @escaping @Sendable (inout [Photo]) -> Void
+    ) async throws -> [Photo] {
+        try await actor.patchPhotos(userUUID: userUUID, mutate: mutate)
+    }
+
     func user(uuid: String) async throws -> User? {
         try await actor.fetch(uuid: uuid).map(UserRecordMapper.mapToDomain(from:))
     }

@@ -2,7 +2,7 @@ import Alamofire
 import Foundation
 
 nonisolated struct UploadUserPhotoEndpoint: APIEndpointProtocol {
-    typealias Response = [PhotoDTO]
+    typealias Response = PhotoDTO
 
     let request: PhotoRequest
 
@@ -20,6 +20,6 @@ nonisolated struct UploadUserPhotoEndpoint: APIEndpointProtocol {
         )
 
         formData.append(Data("\(request.order_number)".utf8), withName: "order_number")
-        formData.append(Data("\(request.is_main, default: "false")".utf8), withName: "is_main")
+        formData.append(Data((request.is_main ? "true" : "false").utf8), withName: "is_main")
     }
 }

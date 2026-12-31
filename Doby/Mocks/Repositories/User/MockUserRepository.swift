@@ -55,6 +55,67 @@ final class MockUserRepository: UserRepositoryProtocol {
 
     func uploadPhoto(_ input: PhotoInput) async throws -> [Photo] {
         if let fetchError { throw fetchError }
-        return user?.photos ?? []
+        var currentPhotos = user?.photos ?? []
+        let nextId = (currentPhotos.map(\.id).max() ?? 0) + 1
+        let newPhoto = Photo(
+            id: nextId,
+            imageURL: "",
+            orderNumber: input.orderNumber,
+            isMain: input.isMain || currentPhotos.isEmpty
+        )
+        if newPhoto.isMain {
+            currentPhotos = currentPhotos.map {
+                Photo(id: $0.id, imageURL: $0.imageURL, orderNumber: $0.orderNumber, isMain: false)
+            }
+        }
+        currentPhotos.append(newPhoto)
+        currentPhotos.sort { $0.orderNumber < $1.orderNumber }
+        if let currentUser = user {
+            user = User(
+                uuid: currentUser.uuid,
+                username: currentUser.username,
+                firstName: currentUser.firstName,
+                lastName: currentUser.lastName,
+                patronymic: currentUser.patronymic,
+                phone: currentUser.phone,
+                city: currentUser.city,
+                bio: currentUser.bio,
+                pets: currentUser.pets,
+                photos: currentPhotos
+            )
+        }
+        return currentPhotos
+    }
+
+    func deletePhoto(photoId: Int) async throws -> [Photo] {
+        if let fetchError { throw fetchError }
+        var currentPhotos = user?.photos ?? []
+        let removedWasMain = currentPhotos.first(where: { $0.id == photoId })?.isMain ?? false
+        currentPhotos.removeAll { $0.id == photoId }
+        currentPhotos.sort { $0.orderNumber < $1.orderNumber }
+        if removedWasMain, !currentPhotos.isEmpty, !currentPhotos.contains(where: \.isMain) {
+            let first = currentPhotos[0]
+            currentPhotos[0] = Photo(
+                id: first.id,
+                imageURL: first.imageURL,
+                orderNumber: first.orderNumber,
+                isMain: true
+            )
+        }
+        if let currentUser = user {
+            user = User(
+                uuid: currentUser.uuid,
+                username: currentUser.username,
+                firstName: currentUser.firstName,
+                lastName: currentUser.lastName,
+                patronymic: currentUser.patronymic,
+                phone: currentUser.phone,
+                city: currentUser.city,
+                bio: currentUser.bio,
+                pets: currentUser.pets,
+                photos: currentPhotos
+            )
+        }
+        return currentPhotos
     }
 }

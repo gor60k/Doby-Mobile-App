@@ -99,7 +99,8 @@ final class PetStorage {
         try await actor.save(snapshot.pet, with: snapshot.photos)
     }
 
-    func patch(with petId: Int, mutate: @escaping @Sendable (inout Pet) -> Void) async throws {
+    @discardableResult
+    func patch(with petId: Int, mutate: @escaping @Sendable (inout Pet) -> Void) async throws -> Pet? {
         try await actor.patch(with: petId, mutate: mutate)
     }
 

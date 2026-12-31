@@ -23,11 +23,18 @@ struct PetAddingScreen: View {
     var body: some View {
         PetAddingContentView(
             form: $viewModel.form,
-            selectedPhotoItems: $viewModel.selectedPhotoItems,
+            photoItems: viewModel.photoItems,
+            isProcessingPhotos: viewModel.isProcessingPhotos,
             warningTagsViewModel: $viewModel.warningTagsViewModel,
             featureTagsViewModel: $viewModel.featureTagsViewModel,
+            onAddPhotos: { items in
+                await viewModel.addPhotos(from: items)
+            },
+            onDeletePhoto: { id in
+                viewModel.removePhoto(id: id)
+            },
             addPet: addPet,
-            isLoading: viewModel.isLoading
+            isLoading: viewModel.isLoading || viewModel.isProcessingPhotos
         )
         .scrollContentBackground(.hidden)
         .dsCanvasBackground()

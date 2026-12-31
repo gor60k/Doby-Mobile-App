@@ -30,4 +30,8 @@ final class PetAPI: PetAPIProtocol {
     func uploadPetPhoto(_ request: PhotoRequest, with petId: Int) async throws -> PhotoDTO {
         try await apiClient.request(UploadPetPhotoEndpoint(request: request, petId: petId))
     }
+
+    func deletePetPhoto(photoId: Int) async throws -> EmptyDTO {
+        try await apiClient.request(DeletePetPhotoEndpoint(photoId: photoId))
+    }
 }

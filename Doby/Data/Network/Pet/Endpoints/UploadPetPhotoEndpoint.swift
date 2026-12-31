@@ -20,6 +20,6 @@ nonisolated struct UploadPetPhotoEndpoint: APIEndpointProtocol {
             mimeType: "image/jpeg"
         )
         formData.append(Data("\(request.order_number)".utf8), withName: "order_number")
-        formData.append(Data("\(request.is_main, default: "false")".utf8), withName: "is_main")
+        formData.append(Data((request.is_main ? "true" : "false").utf8), withName: "is_main")
     }
 }

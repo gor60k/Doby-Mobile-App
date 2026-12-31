@@ -44,7 +44,7 @@ struct PetSettingsScreen: View {
             .safeAreaBar(edge: .bottom) {
                 PrimaryButton(
                     title: viewModel.isLoading ? "Сохраняем…" : "Сохранить",
-                    isEnabled: !viewModel.isLoading && viewModel.pet != nil,
+                    isEnabled: !viewModel.isLoading && !viewModel.isMutatingPhotos && viewModel.pet != nil,
                     action: savePet
                 )
                 .padding(.horizontal, DSSpacing.screenHorizontal)
@@ -59,15 +59,23 @@ struct PetSettingsScreen: View {
     @ViewBuilder
     private var content: some View {
         Form {
-            PrimaryPhotoPicker(
-                viewModel: viewModel.photoPickerViewModel,
-                currentPhotoURL: viewModel.currentPhotoURL,
-                onImageReady: { data in
-                    await viewModel.uploadPhoto(data)
-                },
-                placeholderIcon: .petAbout,
+            PrimaryPhotoGalleryEditor(
                 title: "Фото питомца",
-                subtitle: "Отображается в паспорте и заказах"
+                subtitle: "Отображается в паспорте и заказах",
+                items: viewModel.photoItems,
+                placeholderIcon: .petAbout,
+                maxCount: PetSettingsViewModel.maxPhotosCount,
+                isEnabled: viewModel.pet != nil,
+                isUploading: viewModel.isUploadingPhotos,
+                deletingItemIDs: viewModel.deletingPhotoItemIDs,
+                requiresDeleteConfirmation: true,
+                onAddPhotos: { items in
+                    await viewModel.uploadPhotos(from: items)
+                },
+                onDeleteItem: { item in
+                    guard let photoId = item.remoteId else { return }
+                    await viewModel.deletePhoto(id: photoId)
+                }
             )
 
             PetSettingsDetailsView(
