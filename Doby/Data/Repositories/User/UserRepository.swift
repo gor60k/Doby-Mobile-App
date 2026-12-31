@@ -93,8 +93,44 @@ final class UserRepository: UserRepositoryProtocol {
         }
         let request = UserPhotoMapper.mapToRequest(from: input)
         let response = try await api.uploadPhoto(request)
-        let photos = UserPhotoMapper.mapToDomain(from: response)
-        try await userStorage.updatePhotos(photos, userUUID: uuid)
-        return photos
+        let uploadedPhoto = UserPhotoMapper.mapToDomain(from: response)
+
+        return try await userStorage.patchPhotos(userUUID: uuid) { photos in
+            photos.removeAll { $0.id == uploadedPhoto.id }
+            if uploadedPhoto.isMain {
+                photos = photos.map {
+                    Photo(
+                        id: $0.id,
+                        imageURL: $0.imageURL,
+                        orderNumber: $0.orderNumber,
+                        isMain: false
+                    )
+                }
+            }
+            photos.append(uploadedPhoto)
+            photos.sort { $0.orderNumber < $1.orderNumber }
+        }
+    }
+
+    func deletePhoto(photoId: Int) async throws -> [Photo] {
+        guard let uuid = session.currentUserUUID ?? userStorage.user?.uuid else {
+            throw AppError.unauthorized(message: nil)
+        }
+        _ = try await api.deletePhoto(photoId: photoId)
+
+        return try await userStorage.patchPhotos(userUUID: uuid) { photos in
+            let removedWasMain = photos.first(where: { $0.id == photoId })?.isMain ?? false
+            photos.removeAll { $0.id == photoId }
+            photos.sort { $0.orderNumber < $1.orderNumber }
+            if removedWasMain, !photos.isEmpty, !photos.contains(where: \.isMain) {
+                let first = photos[0]
+                photos[0] = Photo(
+                    id: first.id,
+                    imageURL: first.imageURL,
+                    orderNumber: first.orderNumber,
+                    isMain: true
+                )
+            }
+        }
     }
 }

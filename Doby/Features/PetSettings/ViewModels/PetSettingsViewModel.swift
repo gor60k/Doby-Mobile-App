@@ -1,20 +1,27 @@
 import SwiftUI
 import Foundation
 import Observation
+import PhotosUI
 
 @MainActor
 @Observable
 final class PetSettingsViewModel: ViewModel {
+    // MARK: - Constants
+
+    static let maxPhotosCount = 10
+
     // MARK: - Dependencies
+
     private let petRepository: PetRepositoryProtocol
     private let petStorage: PetStorage
-    
+
     // MARK: - Единая форма редактирования
+
     var form = PetSettingsForm()
     private var loadedFormSnapshot: PetSettingsForm?
-    
+
     // MARK: - Child ViewModels
-    let photoPickerViewModel = PrimaryPhotoPickerViewModel()
+
     var warningTagsViewModel = PrimaryTagsViewModel(
         type: .warning,
         placeholder: "Например: аллергия"
@@ -23,16 +30,38 @@ final class PetSettingsViewModel: ViewModel {
         type: .feature,
         placeholder: "Например: любит детей"
     )
-    
-    // MARK: - Read-only данные питомца (URL фото, имя для title)
+
+    // MARK: - Read-only данные питомца
+
     private(set) var pet: Pet?
-    var currentPhotoURL: URL?
-    
+    private(set) var photos: [Photo] = []
+    private(set) var isUploadingPhotos = false
+    private(set) var deletingPhotoIDs: Set<Int> = []
+
     // MARK: - Meta
+
     let petId: Int
     let ownerUUID: String
-    
+
     private let baseURL = APIConstants.getImageBaseURL()
+
+    var photoItems: [PhotoGalleryEditorItem] {
+        photos.map { photo in
+            .remote(
+                id: photo.id,
+                url: makePhotoURL(for: photo.imageURL),
+                isMain: photo.isMain
+            )
+        }
+    }
+
+    var deletingPhotoItemIDs: Set<String> {
+        Set(deletingPhotoIDs.map { "remote-\($0)" })
+    }
+
+    var isMutatingPhotos: Bool {
+        isUploadingPhotos || !deletingPhotoIDs.isEmpty
+    }
 
     private var hasUserEdits: Bool {
         guard let loadedFormSnapshot else { return false }
@@ -43,8 +72,9 @@ final class PetSettingsViewModel: ViewModel {
             || !warningTagsViewModel.input.isEmpty
             || !featureTagsViewModel.input.isEmpty
     }
-    
+
     // MARK: - Initialization
+
     init(
         petRepository: PetRepositoryProtocol,
         petStorage: PetStorage,
@@ -56,9 +86,9 @@ final class PetSettingsViewModel: ViewModel {
         self.petId = petId
         self.ownerUUID = ownerUUID
     }
-    
+
     // MARK: - Публичные методы
-    
+
     /// Загружает питомца и инициализирует форму
     func loadPet() async {
         if pet == nil, let cached = await petRepository.cachedPet(with: petId) {
@@ -70,7 +100,7 @@ final class PetSettingsViewModel: ViewModel {
             self.applyPet(freshPet, overwriteForm: !self.hasUserEdits)
         }
     }
-    
+
     /// Сохраняет изменения на сервер
     @discardableResult
     func updatePet() async -> Bool {
@@ -81,7 +111,7 @@ final class PetSettingsViewModel: ViewModel {
         // Синхронизируем теги из child ViewModels в форму перед отправкой
         form.warningTags = warningTagsViewModel.tags
         form.featureTags = featureTagsViewModel.tags
-        
+
         let didSave = await perform {
             let input = form.toUpdateInput()
             try await petRepository.updatePet(input, with: petId)
@@ -93,30 +123,68 @@ final class PetSettingsViewModel: ViewModel {
 
         return didSave
     }
-    
-    func uploadPhoto(_ data: Data) async {
-        let didUpload = await perform {
-            let input = PhotoInput(
-                image: data,
-                orderNumber: (pet?.photos.count ?? 0) + 1,
-                isMain: true
-            )
-            try await petRepository.uploadPetPhoto(input, with: petId)
-            if let updatedPet = await petRepository.cachedPet(with: petId) {
-                self.pet = updatedPet
-                self.currentPhotoURL = self.makeCurrentPhotoURL(from: updatedPet)
-            }
+
+    func uploadPhotos(from items: [PhotosPickerItem]) async {
+        guard pet != nil else { return }
+        let remainingSlots = max(0, Self.maxPhotosCount - photos.count)
+        let limitedItems = Array(items.prefix(remainingSlots))
+        guard !limitedItems.isEmpty, !isMutatingPhotos else { return }
+
+        isUploadingPhotos = true
+        clearActionError()
+        defer { isUploadingPhotos = false }
+
+        let processedPhotos = await PhotoImageProcessor.loadAndProcess(limitedItems)
+        guard !Task.isCancelled else { return }
+
+        guard !processedPhotos.isEmpty else {
+            setActionError(PetError.photoUploadFailed)
+            return
         }
 
-        if !didUpload {
-            photoPickerViewModel.selectedPhotoImage = nil
+        for processed in processedPhotos {
+            guard !Task.isCancelled else { return }
+            do {
+                let input = PhotoInput(
+                    image: processed.data,
+                    orderNumber: Photo.nextOrderNumber(for: photos),
+                    isMain: photos.isEmpty
+                )
+                let updatedPhotos = try await petRepository.uploadPetPhoto(input, with: petId)
+                applyPhotos(updatedPhotos)
+            } catch {
+                if AppError.isCancellation(error) {
+                    return
+                }
+                setActionError(error)
+                return
+            }
         }
     }
-    
+
+    func deletePhoto(id: Int) async {
+        guard pet != nil, !isUploadingPhotos, !deletingPhotoIDs.contains(id) else { return }
+
+        deletingPhotoIDs.insert(id)
+        clearActionError()
+        defer { deletingPhotoIDs.remove(id) }
+
+        do {
+            let updatedPhotos = try await petRepository.deletePetPhoto(photoId: id, petId: petId)
+            applyPhotos(updatedPhotos)
+        } catch {
+            if AppError.isCancellation(error) {
+                return
+            }
+            setActionError(error)
+        }
+    }
+
     // MARK: - Приватные методы
+
     private func applyPet(_ pet: Pet, overwriteForm: Bool) {
         self.pet = pet
-        self.currentPhotoURL = makeCurrentPhotoURL(from: pet)
+        applyPhotos(pet.photos)
 
         guard overwriteForm else { return }
 
@@ -136,12 +204,23 @@ final class PetSettingsViewModel: ViewModel {
         )
     }
 
-    private func makeCurrentPhotoURL(from pet: Pet) -> URL? {
-        guard let photoPath = pet.photos.first(where: \.isMain)?.imageURL
-              ?? pet.photos.first?.imageURL,
-              !photoPath.isEmpty else { return nil }
-        
-        return baseURL.appendingPathComponent(photoPath)
+    private func applyPhotos(_ rawPhotos: [Photo]) {
+        let sorted = rawPhotos.sorted { $0.orderNumber < $1.orderNumber }
+        if let mainIndex = sorted.firstIndex(where: \.isMain), mainIndex > 0 {
+            var reordered = sorted
+            let mainPhoto = reordered.remove(at: mainIndex)
+            reordered.insert(mainPhoto, at: 0)
+            photos = reordered
+        } else {
+            photos = sorted
+        }
+        pet?.photos = photos
+    }
+
+    private func makePhotoURL(for path: String) -> URL? {
+        let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return baseURL.appendingPathComponent(trimmed)
     }
 }
 

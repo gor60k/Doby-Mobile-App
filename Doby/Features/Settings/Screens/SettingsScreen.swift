@@ -32,7 +32,8 @@ struct SettingsScreen: View {
 
     private var actions: SettingsContentActions {
         .init(
-            uploadPhoto: viewModel.uploadPhoto(_:),
+            uploadPhotos: viewModel.uploadPhotos(from:),
+            deletePhoto: viewModel.deletePhoto(id:),
             openAppearance: settingsNavigation.openSettingsAppearance,
             openPrivacy: settingsNavigation.openSettingsPrivacy,
             openNotifications: settingsNavigation.openSettingsNotifications,
@@ -74,8 +75,9 @@ struct SettingsScreen: View {
                     SettingsContentView(
                         form: $viewModel.form,
                         cities: viewModel.cities,
-                        photoURL: viewModel.photoURL,
-                        photoPickerViewModel: viewModel.photoPickerViewModel,
+                        photoItems: viewModel.photoItems,
+                        isUploadingPhotos: viewModel.isUploadingPhotos,
+                        deletingPhotoItemIDs: viewModel.deletingPhotoItemIDs,
                         actions: actions
                     )
                 }
@@ -117,7 +119,7 @@ struct SettingsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .settingsToolbar(
-            isSaveDisabled: !viewModel.loadable.isLoaded || viewModel.isLoading,
+            isSaveDisabled: !viewModel.loadable.isLoaded || viewModel.isLoading || viewModel.isMutatingPhotos,
             onSave: saveChanges
         )
         .task {

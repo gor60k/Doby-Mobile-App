@@ -1,16 +1,20 @@
 import Foundation
 import Observation
+import PhotosUI
+import SwiftUI
 
 @MainActor
 @Observable
 final class SettingsViewModel: ViewModel {
 
+    // MARK: - Constants
+
+    static let maxPhotosCount = 10
+
     // MARK: - Dependencies
 
     private let authRepository: AuthRepositoryProtocol
     private let userRepository: UserRepositoryProtocol
-
-    let photoPickerViewModel = PrimaryPhotoPickerViewModel()
 
     // MARK: - State
 
@@ -28,11 +32,29 @@ final class SettingsViewModel: ViewModel {
     }
 
     private(set) var cities: [City] = []
-    private(set) var photoURL: URL?
-
-    private var photosCount = 0
+    private(set) var photos: [Photo] = []
+    private(set) var isUploadingPhotos = false
+    private(set) var deletingPhotoIDs: Set<Int> = []
 
     private let baseURL = APIConstants.getImageBaseURL()
+
+    var photoItems: [PhotoGalleryEditorItem] {
+        photos.map { photo in
+            .remote(
+                id: photo.id,
+                url: makePhotoURL(for: photo.imageURL),
+                isMain: photo.isMain
+            )
+        }
+    }
+
+    var deletingPhotoItemIDs: Set<String> {
+        Set(deletingPhotoIDs.map { "remote-\($0)" })
+    }
+
+    var isMutatingPhotos: Bool {
+        isUploadingPhotos || !deletingPhotoIDs.isEmpty
+    }
 
     private var hasUserEdits: Bool {
         guard let loadedFormSnapshot, let current = loadable.content else {
@@ -85,20 +107,58 @@ final class SettingsViewModel: ViewModel {
         return didSave
     }
 
-    func uploadPhoto(_ data: Data) async {
-        let didUpload = await perform {
-            let input = PhotoInput(
-                image: data,
-                orderNumber: photosCount + 1,
-                isMain: true
-            )
+    func uploadPhotos(from items: [PhotosPickerItem]) async {
+        let remainingSlots = max(0, Self.maxPhotosCount - photos.count)
+        let limitedItems = Array(items.prefix(remainingSlots))
+        guard !limitedItems.isEmpty, !isMutatingPhotos else { return }
 
-            let photos = try await userRepository.uploadPhoto(input)
-            applyPhotos(photos)
+        isUploadingPhotos = true
+        clearActionError()
+        defer { isUploadingPhotos = false }
+
+        let processedPhotos = await PhotoImageProcessor.loadAndProcess(limitedItems)
+        guard !Task.isCancelled else { return }
+
+        guard !processedPhotos.isEmpty else {
+            setActionError(AppError.unknown(message: "Не удалось обработать выбранные фотографии"))
+            return
         }
 
-        if !didUpload {
-            photoPickerViewModel.selectedPhotoImage = nil
+        for processed in processedPhotos {
+            guard !Task.isCancelled else { return }
+            do {
+                let input = PhotoInput(
+                    image: processed.data,
+                    orderNumber: Photo.nextOrderNumber(for: photos),
+                    isMain: photos.isEmpty
+                )
+                let updatedPhotos = try await userRepository.uploadPhoto(input)
+                applyPhotos(updatedPhotos)
+            } catch {
+                if AppError.isCancellation(error) {
+                    return
+                }
+                setActionError(error)
+                return
+            }
+        }
+    }
+
+    func deletePhoto(id: Int) async {
+        guard !isUploadingPhotos, !deletingPhotoIDs.contains(id) else { return }
+
+        deletingPhotoIDs.insert(id)
+        clearActionError()
+        defer { deletingPhotoIDs.remove(id) }
+
+        do {
+            let updatedPhotos = try await userRepository.deletePhoto(photoId: id)
+            applyPhotos(updatedPhotos)
+        } catch {
+            if AppError.isCancellation(error) {
+                return
+            }
+            setActionError(error)
         }
     }
 
@@ -165,19 +225,22 @@ final class SettingsViewModel: ViewModel {
 
     // MARK: - Photos
 
-    private func applyPhotos(_ photos: [Photo]) {
-        photosCount = photos.count
-        photoURL = makePhotoURL(from: photos)
+    private func applyPhotos(_ rawPhotos: [Photo]) {
+        let sorted = rawPhotos.sorted { $0.orderNumber < $1.orderNumber }
+        if let mainIndex = sorted.firstIndex(where: \.isMain), mainIndex > 0 {
+            var reordered = sorted
+            let mainPhoto = reordered.remove(at: mainIndex)
+            reordered.insert(mainPhoto, at: 0)
+            photos = reordered
+        } else {
+            photos = sorted
+        }
     }
 
-    private func makePhotoURL(from photos: [Photo]) -> URL? {
-        guard let path = photos.first(where: { $0.isMain })?.imageURL
-                ?? photos.first?.imageURL,
-              !path.isEmpty else {
-            return nil
-        }
-
-        return baseURL.appendingPathComponent(path)
+    private func makePhotoURL(for path: String) -> URL? {
+        let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return baseURL.appendingPathComponent(trimmed)
     }
 }
 

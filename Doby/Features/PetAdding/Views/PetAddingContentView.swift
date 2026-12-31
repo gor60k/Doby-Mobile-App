@@ -2,15 +2,18 @@ import SwiftUI
 import PhotosUI
 
 struct PetAddingContentView: View {
-    
+
     @Binding var form: PetAddingFormData
-    @Binding var selectedPhotoItems: [PhotosPickerItem]
+    let photoItems: [PhotoGalleryEditorItem]
+    let isProcessingPhotos: Bool
     @Binding var warningTagsViewModel: PrimaryTagsViewModel
     @Binding var featureTagsViewModel: PrimaryTagsViewModel
-    
+
+    let onAddPhotos: ([PhotosPickerItem]) async -> Void
+    let onDeletePhoto: (UUID) -> Void
     let addPet: () -> Void
     let isLoading: Bool
-    
+
     var body: some View {
         Form {
             PetAddingInfoView(
@@ -37,9 +40,12 @@ struct PetAddingContentView: View {
             .listRowBackground(DSColors.bgSurface)
 
             PetAddingPhotoView(
-                selectedPhotoItems: $selectedPhotoItems
+                photoItems: photoItems,
+                isEnabled: !isLoading,
+                isProcessingPhotos: isProcessingPhotos,
+                onAddPhotos: onAddPhotos,
+                onDeletePhoto: onDeletePhoto
             )
-            .listRowBackground(DSColors.bgSurface)
 
             PetAddingTagsView(
                 viewModel: $warningTagsViewModel,
@@ -52,7 +58,7 @@ struct PetAddingContentView: View {
                 title: "Особенности"
             )
             .listRowBackground(DSColors.bgSurface)
-        
+
             PetAddingSubmitView(
                 addPet: {
                     addPet()
@@ -65,7 +71,6 @@ struct PetAddingContentView: View {
 
 #Preview("Пустая форма") {
     @Previewable @State var form = PetAddingFormData()
-    @Previewable @State var selectedPhotoItems: [PhotosPickerItem] = []
     @Previewable @State var warningTags = PrimaryTagsViewModel(
         type: .warning,
         placeholder: "Например: аллергия"
@@ -78,9 +83,12 @@ struct PetAddingContentView: View {
     NavigationStack {
         PetAddingContentView(
             form: $form,
-            selectedPhotoItems: $selectedPhotoItems,
+            photoItems: [],
+            isProcessingPhotos: false,
             warningTagsViewModel: $warningTags,
             featureTagsViewModel: $featureTags,
+            onAddPhotos: { _ in },
+            onDeletePhoto: { _ in },
             addPet: {},
             isLoading: false
         )
@@ -92,7 +100,6 @@ struct PetAddingContentView: View {
 
 #Preview("Заполненная") {
     @Previewable @State var form = PetAddingFormData(pet: PreviewFixtures.petVarya)
-    @Previewable @State var selectedPhotoItems: [PhotosPickerItem] = []
     @Previewable @State var warningTags = PrimaryTagsViewModel(
         type: .warning,
         placeholder: "Например: аллергия",
@@ -107,9 +114,12 @@ struct PetAddingContentView: View {
     NavigationStack {
         PetAddingContentView(
             form: $form,
-            selectedPhotoItems: $selectedPhotoItems,
+            photoItems: [],
+            isProcessingPhotos: false,
             warningTagsViewModel: $warningTags,
             featureTagsViewModel: $featureTags,
+            onAddPhotos: { _ in },
+            onDeletePhoto: { _ in },
             addPet: {},
             isLoading: false
         )
@@ -121,7 +131,6 @@ struct PetAddingContentView: View {
 
 #Preview("Тёмная") {
     @Previewable @State var form = PetAddingFormData(pet: PreviewFixtures.petVarya)
-    @Previewable @State var selectedPhotoItems: [PhotosPickerItem] = []
     @Previewable @State var warningTags = PrimaryTagsViewModel(
         type: .warning,
         placeholder: "Например: аллергия",
@@ -136,9 +145,12 @@ struct PetAddingContentView: View {
     NavigationStack {
         PetAddingContentView(
             form: $form,
-            selectedPhotoItems: $selectedPhotoItems,
+            photoItems: [],
+            isProcessingPhotos: false,
             warningTagsViewModel: $warningTags,
             featureTagsViewModel: $featureTags,
+            onAddPhotos: { _ in },
+            onDeletePhoto: { _ in },
             addPet: {},
             isLoading: false
         )

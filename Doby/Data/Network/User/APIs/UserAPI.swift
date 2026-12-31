@@ -23,7 +23,11 @@ final class UserAPI: UserAPIProtocol {
         try await apiClient.request(GetCitiesEndpoint())
     }
 
-    func uploadPhoto(_ request: PhotoRequest) async throws -> [PhotoDTO] {
+    func uploadPhoto(_ request: PhotoRequest) async throws -> PhotoDTO {
         try await apiClient.request(UploadUserPhotoEndpoint(request: request))
+    }
+
+    func deletePhoto(photoId: Int) async throws -> EmptyDTO {
+        try await apiClient.request(DeleteUserPhotoEndpoint(photoId: photoId))
     }
 }

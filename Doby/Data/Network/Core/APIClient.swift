@@ -59,7 +59,7 @@ nonisolated final class APIClient: APIClientProtocol {
 
         let data = response.data ?? Data()
 
-        if data.isEmpty, let emptyResponse = EmptyDTO() as? Response {
+        if let emptyResponse = EmptyDTO() as? Response {
             return emptyResponse
         }
 

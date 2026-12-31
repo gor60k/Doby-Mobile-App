@@ -5,21 +5,29 @@ struct SettingsContentView: View {
 
     @Binding var form: SettingsFormData
     let cities: [City]
-    let photoURL: URL?
-    let photoPickerViewModel: PrimaryPhotoPickerViewModel
+    let photoItems: [PhotoGalleryEditorItem]
+    let isUploadingPhotos: Bool
+    let deletingPhotoItemIDs: Set<String>
     let actions: SettingsContentActions
 
     var body: some View {
         Form {
-            PrimaryPhotoPicker(
-                viewModel: photoPickerViewModel,
-                currentPhotoURL: photoURL,
-                onImageReady: { data in
-                    await actions.uploadPhoto(data)
-                },
-                placeholderIcon: .tabProfile,
+            PrimaryPhotoGalleryEditor(
                 title: "Фото профиля",
-                subtitle: "Отображается в вашем профиле и чатах"
+                subtitle: "Отображается в вашем профиле и чатах",
+                items: photoItems,
+                placeholderIcon: .tabProfile,
+                maxCount: SettingsViewModel.maxPhotosCount,
+                isUploading: isUploadingPhotos,
+                deletingItemIDs: deletingPhotoItemIDs,
+                requiresDeleteConfirmation: true,
+                onAddPhotos: { items in
+                    await actions.uploadPhotos(items)
+                },
+                onDeleteItem: { item in
+                    guard let photoId = item.remoteId else { return }
+                    await actions.deletePhoto(photoId)
+                }
             )
 
             SettingsPersonalInfoView(
@@ -63,16 +71,20 @@ struct SettingsContentView: View {
 
 #Preview("Настройки") {
     @Previewable @State var form = SettingsFormData(user: PreviewFixtures.currentUser)
-    @Previewable @State var photoPickerViewModel = PrimaryPhotoPickerViewModel()
 
     NavigationStack {
         SettingsContentView(
             form: $form,
             cities: PreviewFixtures.cities,
-            photoURL: nil,
-            photoPickerViewModel: photoPickerViewModel,
+            photoItems: [
+                .remote(id: 1, url: nil, isMain: true),
+                .remote(id: 2, url: nil, isMain: false)
+            ],
+            isUploadingPhotos: false,
+            deletingPhotoItemIDs: [],
             actions: SettingsContentActions(
-                uploadPhoto: { _ in },
+                uploadPhotos: { _ in },
+                deletePhoto: { _ in },
                 openAppearance: {},
                 openPrivacy: {},
                 openNotifications: {},
@@ -86,16 +98,17 @@ struct SettingsContentView: View {
 
 #Preview("Тёмная") {
     @Previewable @State var form = SettingsFormData(user: PreviewFixtures.currentUser)
-    @Previewable @State var photoPickerViewModel = PrimaryPhotoPickerViewModel()
 
     NavigationStack {
         SettingsContentView(
             form: $form,
             cities: PreviewFixtures.cities,
-            photoURL: nil,
-            photoPickerViewModel: photoPickerViewModel,
+            photoItems: [],
+            isUploadingPhotos: false,
+            deletingPhotoItemIDs: [],
             actions: SettingsContentActions(
-                uploadPhoto: { _ in },
+                uploadPhotos: { _ in },
+                deletePhoto: { _ in },
                 openAppearance: {},
                 openPrivacy: {},
                 openNotifications: {},

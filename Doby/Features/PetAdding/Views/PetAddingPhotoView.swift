@@ -1,31 +1,29 @@
-import SwiftUI
 import PhotosUI
+import SwiftUI
 
 struct PetAddingPhotoView: View {
-    @Binding var selectedPhotoItems: [PhotosPickerItem]
+    let photoItems: [PhotoGalleryEditorItem]
+    let isEnabled: Bool
+    let isProcessingPhotos: Bool
+    let onAddPhotos: ([PhotosPickerItem]) async -> Void
+    let onDeletePhoto: (UUID) -> Void
 
     var body: some View {
-        Section(
-            header: PrimaryFormSectionHeader(title: "Фотографии", isRequired: true)
-        ) {
-            PhotosPicker(
-                selection: $selectedPhotoItems,
-                maxSelectionCount: 10,
-                matching: .images
-            ) {
-                Label {
-                    Text("Добавить фото")
-                } icon: {
-                    DSIconView(.chatPhoto, size: 23)
-                }
-                .foregroundStyle(DSColors.textPrimary)
+        PrimaryPhotoGalleryEditor(
+            title: "Фотографии",
+            subtitle: "Первое фото станет главным в паспорте питомца",
+            items: photoItems,
+            placeholderIcon: .petAbout,
+            isRequired: true,
+            maxCount: PetAddingViewModel.maxPhotosCount,
+            isEnabled: isEnabled,
+            isUploading: isProcessingPhotos,
+            requiresDeleteConfirmation: false,
+            onAddPhotos: onAddPhotos,
+            onDeleteItem: { item in
+                guard let id = item.localId else { return }
+                onDeletePhoto(id)
             }
-
-            if !selectedPhotoItems.isEmpty {
-                Text("Выбрано фото: \(selectedPhotoItems.count)")
-                    .dsTextStyle(.footnote, color: DSColors.textSecondary)
-                    .monospacedDigit()
-            }
-        }
+        )
     }
 }

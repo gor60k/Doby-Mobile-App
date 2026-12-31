@@ -7,4 +7,5 @@ protocol PetAPIProtocol {
     func delete(_ petId: Int) async throws -> EmptyDTO
     func updatePet(_ request: UpdatePetRequest, with petId: Int) async throws -> PetDTO
     func uploadPetPhoto(_ request: PhotoRequest, with petId: Int) async throws -> PhotoDTO
+    func deletePetPhoto(photoId: Int) async throws -> EmptyDTO
 }

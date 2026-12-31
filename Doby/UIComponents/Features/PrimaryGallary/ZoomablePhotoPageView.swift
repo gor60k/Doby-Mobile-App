@@ -2,9 +2,10 @@ import SwiftUI
 import UIKit
 import Kingfisher
 
-/// Нативная страница фото на базе `UIScrollView` (как в Telegram / Apple Photos):
-/// сохраняет реальные пропорции фото (`scaleAspectFit`), плавный pinch-to-zoom (1x–4x),
-/// double-tap зум в точку касания, инерция, состояние ошибки с повтором и передача горизонтальных свайпов пейджеру.
+/// Нативная страница фото на базе `UIScrollView`:
+/// отображает все фото в единой рамке 4:5 (`scaleAspectFill`) без скачков размеров при свайпе,
+/// поддерживает плавный pinch-to-zoom (1x–4x), double-tap зум в точку касания, инерцию,
+/// состояние ошибки с повтором и передачу горизонтальных свайпов пейджеру.
 struct ZoomablePhotoPageView: UIViewRepresentable {
     let url: URL?
     let isCurrentPage: Bool
@@ -154,10 +155,16 @@ struct ZoomablePhotoPageView: UIViewRepresentable {
 // MARK: - ZoomablePhotoScrollView
 
 final class ZoomablePhotoScrollView: UIScrollView {
+    /// Единое соотношение сторон кадра в полноэкранной галерее (4:5).
+    nonisolated static let uniformAspectRatio: CGFloat = 4.0 / 5.0
+    nonisolated static let maxHeightFraction: CGFloat = 0.78
+
     let imageView: UIImageView = {
         let view = UIImageView()
-        view.contentMode = .scaleAspectFit
+        view.contentMode = .scaleAspectFill
         view.clipsToBounds = true
+        view.backgroundColor = UIColor(white: 0.10, alpha: 1.0)
+        view.isHidden = true
         return view
     }()
 
@@ -259,10 +266,13 @@ final class ZoomablePhotoScrollView: UIScrollView {
         guard let url else {
             imageView.kf.cancelDownloadTask()
             imageView.image = nil
+            imageView.isHidden = true
             activityIndicator.stopAnimating()
             return
         }
 
+        imageView.isHidden = false
+        imageView.backgroundColor = UIColor(white: 0.10, alpha: 1.0)
         activityIndicator.startAnimating()
         imageView.kf.setImage(
             with: url,
@@ -273,12 +283,15 @@ final class ZoomablePhotoScrollView: UIScrollView {
             case .success:
                 self.activityIndicator.stopAnimating()
                 self.errorStackView.isHidden = true
+                self.imageView.isHidden = false
+                self.imageView.backgroundColor = .clear
                 self.resetZoomProgrammatically()
                 self.updateImageFrame()
             case .failure(let error):
                 guard !error.isTaskCancelled, !error.isNotCurrentTask else { return }
                 self.activityIndicator.stopAnimating()
                 self.imageView.image = nil
+                self.imageView.isHidden = true
                 self.errorStackView.isHidden = false
                 self.setNeedsLayout()
             }
@@ -301,30 +314,33 @@ final class ZoomablePhotoScrollView: UIScrollView {
         contentOffset = CGPoint(x: -contentInset.left, y: -contentInset.top)
     }
 
+    /// Вычисляет единый размер кадра 4:5 внутри контейнера (по ширине экрана с ограничением по высоте).
+    nonisolated static func uniformFrameSize(
+        in containerSize: CGSize,
+        aspectRatio: CGFloat = uniformAspectRatio,
+        maxHeightFraction: CGFloat = maxHeightFraction
+    ) -> CGSize {
+        guard containerSize.width > 0, containerSize.height > 0, aspectRatio > 0 else {
+            return .zero
+        }
+
+        let maxWidth = containerSize.width
+        let maxHeight = containerSize.height * maxHeightFraction
+        let desiredHeight = floor(maxWidth / aspectRatio)
+
+        if desiredHeight <= maxHeight {
+            return CGSize(width: floor(maxWidth), height: desiredHeight)
+        } else {
+            let height = floor(maxHeight)
+            let width = floor(height * aspectRatio)
+            return CGSize(width: width, height: height)
+        }
+    }
+
     func updateImageFrame() {
         guard bounds.width > 0, bounds.height > 0 else { return }
 
-        let targetSize: CGSize
-        if let imageSize = imageView.image?.size, imageSize.width > 0, imageSize.height > 0 {
-            let widthRatio = bounds.width / imageSize.width
-            let heightRatio = bounds.height / imageSize.height
-            let scale = min(widthRatio, heightRatio)
-            targetSize = CGSize(
-                width: floor(imageSize.width * scale),
-                height: floor(imageSize.height * scale)
-            )
-        } else {
-            let maxWidth = bounds.width
-            let maxHeight = bounds.height * 0.78
-            let desiredHeight = floor(maxWidth * 1.25)
-            if desiredHeight <= maxHeight {
-                targetSize = CGSize(width: floor(maxWidth), height: desiredHeight)
-            } else {
-                let height = floor(maxHeight)
-                let width = floor(height * 0.8)
-                targetSize = CGSize(width: width, height: height)
-            }
-        }
+        let targetSize = Self.uniformFrameSize(in: bounds.size)
 
         isAdjustingZoomProgrammatically = true
         defer { isAdjustingZoomProgrammatically = false }

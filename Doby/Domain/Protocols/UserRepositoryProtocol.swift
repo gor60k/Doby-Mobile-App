@@ -6,4 +6,5 @@ protocol UserRepositoryProtocol {
     func updateMe(_ input: UpdateUserInput) async throws
     func getCities() async throws -> [City]
     func uploadPhoto(_ input: PhotoInput) async throws -> [Photo]
+    func deletePhoto(photoId: Int) async throws -> [Photo]
 }

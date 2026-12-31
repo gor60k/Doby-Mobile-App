@@ -8,10 +8,19 @@ import UIKit
 @Observable
 final class PetAddingViewModel: ViewModel {
 
+    static let maxPhotosCount = 10
+
     private let repository: PetRepositoryProtocol
 
     var form = PetAddingFormData()
-    var selectedPhotoItems: [PhotosPickerItem] = []
+    private(set) var draftPhotos: [ProcessedPhoto] = []
+    private(set) var isProcessingPhotos = false
+
+    var photoItems: [PhotoGalleryEditorItem] {
+        draftPhotos.enumerated().map { index, photo in
+            .local(id: photo.id, image: photo.image, isMain: index == 0)
+        }
+    }
 
     var warningTagsViewModel = PrimaryTagsViewModel(
         type: .warning,
@@ -47,27 +56,50 @@ final class PetAddingViewModel: ViewModel {
         return nil
     }
 
+    func addPhotos(from items: [PhotosPickerItem]) async {
+        guard !isLoading else { return }
+        let remainingSlots = max(0, Self.maxPhotosCount - draftPhotos.count)
+        let limitedItems = Array(items.prefix(remainingSlots))
+        guard !limitedItems.isEmpty, !isProcessingPhotos else { return }
+
+        isProcessingPhotos = true
+        clearActionError()
+        defer { isProcessingPhotos = false }
+
+        let processed = await PhotoImageProcessor.loadAndProcess(limitedItems)
+        guard !Task.isCancelled else { return }
+
+        guard !processed.isEmpty else {
+            setActionError(PetError.photoUploadFailed)
+            return
+        }
+
+        draftPhotos.append(contentsOf: processed)
+    }
+
+    func removePhoto(id: UUID) {
+        guard !isLoading else { return }
+        draftPhotos.removeAll { $0.id == id }
+    }
+
     /// Возвращает true, если питомец успешно создан.
     func addPet() async -> Bool {
         // Фиксируем незавершённый ввод тегов перед отправкой.
         warningTagsViewModel.addTag()
         featureTagsViewModel.addTag()
 
-        if let validationError = validateForm(hasPhotos: !selectedPhotoItems.isEmpty) {
+        if let validationError = validateForm(hasPhotos: !draftPhotos.isEmpty) {
             setActionError(validationError)
             return false
         }
 
         // Сохраняем состояние формы на момент отправки.
         let formData = form
-        let selectedPhotoItems = selectedPhotoItems
+        let photos = draftPhotos.map(\.data)
         let warningTags = warningTagsViewModel.tags
         let featureTags = featureTagsViewModel.tags
 
         return await perform {
-            let photos = await loadPhotosData(from: selectedPhotoItems)
-            try Task.checkCancellation()
-
             guard !photos.isEmpty else {
                 throw PetError.photoUploadFailed
             }
@@ -91,50 +123,6 @@ final class PetAddingViewModel: ViewModel {
 
             _ = try await repository.createPet(input: input)
         }
-    }
-
-    private func loadPhotosData(
-        from items: [PhotosPickerItem]
-    ) async -> [Data] {
-        var result: [Data] = []
-
-        for item in items {
-            guard let rawData = try? await item.loadTransferable(type: Data.self) else {
-                continue
-            }
-            if let compressed = Self.compressImageData(rawData) {
-                result.append(compressed)
-            }
-        }
-
-        return result
-    }
-
-    private static func compressImageData(_ data: Data) -> Data? {
-        guard let image = UIImage(data: data) else { return nil }
-
-        let maxDimension: CGFloat = 1200
-        let originalSize = image.size
-        guard originalSize.width > 0, originalSize.height > 0 else { return nil }
-
-        let scale = min(
-            maxDimension / originalSize.width,
-            maxDimension / originalSize.height,
-            1
-        )
-        let targetSize = CGSize(
-            width: originalSize.width * scale,
-            height: originalSize.height * scale
-        )
-
-        let format = UIGraphicsImageRendererFormat.default()
-        format.scale = 1
-        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
-        let resized = renderer.image { _ in
-            image.draw(in: CGRect(origin: .zero, size: targetSize))
-        }
-
-        return resized.jpegData(compressionQuality: 0.6)
     }
 }
 
